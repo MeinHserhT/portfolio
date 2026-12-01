@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <rect width="64" height="64" fill="#141413"/>
+  <rect x="0.75" y="0.75" width="62.5" height="62.5" stroke="#2A2A28" stroke-width="1.5"/>
+  <rect x="0" y="58" width="64" height="6" fill="#1F4E3D"/>
+  <!-- Editorial serif monogram "VM" (Playfair-inspired pure vector paths, optically tuned for 16px-180px) -->
+  <path fill="#FAFAF8" d="M5.5 14H15.8V15.7C14.3 15.9 13.7 16.5 14.1 18L18.6 35.4L22.9 18.2C23.3 16.6 22.6 15.9 21 15.7V14H27.2V15.7C25.9 15.9 25.3 16.6 24.8 18.4L16.8 46.4H15.7L7.7 18.1C7.3 16.5 6.7 15.9 5.5 15.7V14Z"/>
+  <path fill="#FAFAF8" d="M29.4 14H36.2L43.6 35.9L51 14H58.5V15.7C57 15.9 56.2 16.5 56.2 18.2V41.8C56.2 43.5 57 44.1 58.5 44.3V46H48.6V44.3C50.1 44.1 50.9 43.5 50.9 41.8V20.5L43 46.2H42.2L33.9 21.1V41.8C33.9 43.5 34.7 44.1 36.4 44.3V46H29.4V44.3C30.9 44.1 31.6 43.5 31.6 41.8V18.2C31.6 16.5 30.9 15.9 29.4 15.7V14Z"/>
+</svg>
