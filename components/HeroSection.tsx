@@ -9,7 +9,7 @@ export default function HeroSection() {
       className="pt-9 pb-12 sm:pt-20 sm:pb-20 border-b border-[#E5E5E0]"
     >
       <div className="max-w-3xl">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] sm:text-xs font-mono text-[#575754] mb-4 sm:mb-5">
+        <div className="rise flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] sm:text-xs font-mono text-[#575754] mb-4 sm:mb-5">
           <span>{HERO_CONTENT.location}</span>
           <span aria-hidden="true">·</span>
           <span>{HERO_CONTENT.currentFocus}</span>
@@ -17,31 +17,31 @@ export default function HeroSection() {
 
         <h1
           id="hero-heading"
-          className="font-serif text-3xl sm:text-5xl lg:text-[56px] font-normal tracking-tight text-[#141413] leading-[1.1]"
+          className="rise [animation-delay:90ms] font-serif text-3xl sm:text-5xl lg:text-[56px] font-normal tracking-tight text-[#141413] leading-[1.1]"
         >
           {HERO_CONTENT.name}
         </h1>
 
-        <p className="font-serif text-xl sm:text-3xl lg:text-[32px] font-normal tracking-tight text-[#333330] leading-[1.28] mt-2 mb-5 sm:mb-6">
+        <p className="rise [animation-delay:180ms] font-serif text-xl sm:text-3xl lg:text-[32px] font-normal tracking-tight text-[#333330] leading-[1.28] mt-2 mb-5 sm:mb-6">
           {HERO_CONTENT.headline}
         </p>
 
-        <p className="text-sm sm:text-base text-[#575754] leading-[1.72] max-w-[60ch] mb-7 sm:mb-8">
+        <p className="rise [animation-delay:270ms] text-sm sm:text-base text-[#575754] leading-[1.72] max-w-[60ch] mb-7 sm:mb-8">
           {HERO_CONTENT.subheadline}
         </p>
 
-        <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-3 sm:gap-3.5">
+        <div className="rise [animation-delay:360ms] grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-3 sm:gap-3.5">
           <a
             href="#projects"
-            className="inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[44px] text-xs font-medium text-white bg-[#1F4E3D] hover:bg-[#173B2E] transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F4E3D]"
+            className="sweep group inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[44px] text-xs font-medium text-white bg-[#1F4E3D] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F4E3D]"
           >
             <span>{HERO_CONTENT.primaryCta}</span>
-            <ArrowDownRight className="w-3.5 h-3.5" aria-hidden="true" />
+            <ArrowDownRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5 group-hover:translate-y-0.5" aria-hidden="true" />
           </a>
 
           <a
             href={CONTACT_DETAILS.emailHref}
-            className="inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[44px] text-xs font-medium text-[#141413] bg-white border border-[#E5E5E0] hover:border-[#141413] transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F4E3D]"
+            className="sweep [--sweep:#141413] inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[44px] text-xs font-medium text-[#141413] hover:text-white bg-white border border-[#E5E5E0] hover:border-[#141413] transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F4E3D]"
           >
             <Mail className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{HERO_CONTENT.secondaryCta}</span>
@@ -49,7 +49,7 @@ export default function HeroSection() {
         </div>
       </div>
 
-      <dl className="mt-10 sm:mt-14 grid grid-cols-2 lg:grid-cols-4 border-t border-l border-[#E5E5E0] bg-white">
+      <dl className="rise [animation-delay:450ms] mt-10 sm:mt-14 grid grid-cols-2 lg:grid-cols-4 border-t border-l border-[#E5E5E0] bg-white">
         <div className="p-3.5 sm:p-5 border-r border-b border-[#E5E5E0]">
           <dt className="text-[11px] font-mono text-[#575754] mb-1">
             Current Role

@@ -21,7 +21,7 @@ export default function ArchiveSection() {
       aria-labelledby="archive-heading"
       className="py-12 sm:py-24 border-b border-[#E5E5E0]"
     >
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 sm:gap-6 mb-8 sm:mb-10">
+      <div className="reveal flex flex-col md:flex-row md:items-end justify-between gap-5 sm:gap-6 mb-8 sm:mb-10">
         <div>
           <p className="text-xs font-mono text-[#575754] mb-2">
             03 · Secondary Engineering Archive
@@ -64,11 +64,11 @@ export default function ArchiveSection() {
         {filteredItems.map((item) => (
           <article
             key={item.id}
-            className="py-7 border-b border-[#E5E5E0] grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-8 items-start"
+            className="reveal row group py-7 border-b border-[#E5E5E0] grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-8 items-start"
           >
             <div className="lg:col-span-4">
               <div className="flex items-center gap-2 text-xs font-mono text-[#575754] tabular-nums mb-1.5">
-                <span className="text-[#141413] font-semibold">{item.index}</span>
+                <span className="text-[#141413] font-semibold transition group-hover:translate-x-1 group-hover:text-[#1F4E3D]">{item.index}</span>
                 <span aria-hidden="true">·</span>
                 <span>{item.period}</span>
               </div>

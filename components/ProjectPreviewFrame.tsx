@@ -41,7 +41,7 @@ export default function ProjectPreviewFrame({
         width={1408}
         height={792}
         referrerPolicy="no-referrer"
-        className="w-full h-auto block"
+        className="w-full h-auto block transition-transform duration-700 ease-out group-hover:scale-[1.03]"
       />
     </div>
   );

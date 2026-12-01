@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Menu, X } from 'lucide-react';
 import { CONTACT_DETAILS } from '@/lib/portfolio-data';
 
@@ -14,6 +14,25 @@ const NAV_LINKS = [
 
 export default function TopNav() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeHref, setActiveHref] = useState('');
+
+  useEffect(() => {
+    // A thin band across the middle of the viewport decides which section is current
+    const observer = new IntersectionObserver(
+      (entries) =>
+        entries.forEach((entry) => {
+          const href = `#${entry.target.id}`;
+          if (entry.isIntersecting) setActiveHref(href);
+          else setActiveHref((current) => (current === href ? '' : current));
+        }),
+      { rootMargin: '-45% 0px -50% 0px' }
+    );
+    NAV_LINKS.forEach(({ href }) => {
+      const section = document.querySelector(href);
+      if (section) observer.observe(section);
+    });
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <header className="sticky top-0 z-40 bg-[#FAFAF8]/95 backdrop-blur-sm border-b border-[#E5E5E0]">
@@ -34,7 +53,8 @@ export default function TopNav() {
             <a
               key={link.href}
               href={link.href}
-              className="py-1 hover:text-[#141413] underline-offset-4 hover:underline transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1F4E3D]"
+              aria-current={activeHref === link.href ? 'true' : undefined}
+              className="draw-line py-1 hover:text-[#141413] aria-[current]:text-[#141413] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1F4E3D]"
             >
               {link.label}
             </a>
@@ -44,7 +64,7 @@ export default function TopNav() {
         <div className="flex items-center gap-2.5 shrink-0">
           <a
             href={CONTACT_DETAILS.emailHref}
-            className="inline-flex items-center justify-center px-3.5 sm:px-4 py-2 text-xs font-medium text-white bg-[#1F4E3D] hover:bg-[#173B2E] transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F4E3D]"
+            className="sweep inline-flex items-center justify-center px-3.5 sm:px-4 py-2 text-xs font-medium text-white bg-[#1F4E3D] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F4E3D]"
           >
             Email Minh
           </a>

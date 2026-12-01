@@ -8,7 +8,7 @@ export default function CapabilitiesSection() {
       aria-labelledby="capabilities-heading"
       className="py-16 sm:py-24 border-b border-[#E5E5E0]"
     >
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
+      <div className="reveal flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
         <div>
           <p className="text-xs font-mono text-[#575754] mb-2">
             02 · Core Capabilities & Skills
@@ -29,11 +29,11 @@ export default function CapabilitiesSection() {
         {CAPABILITY_GROUPS.map((group) => (
           <div
             key={group.id}
-            className="border-r border-b border-[#E5E5E0] bg-white p-6 sm:p-8 flex flex-col justify-between"
+            className="reveal group border-r border-b border-[#E5E5E0] bg-white hover:bg-[#F4F6F2] transition-colors p-6 sm:p-8 flex flex-col justify-between"
           >
             <div>
               <div className="flex items-center justify-between gap-2 text-xs font-mono text-[#575754] mb-3">
-                <span>{group.index}</span>
+                <span className="transition group-hover:translate-x-1 group-hover:text-[#1F4E3D]">{group.index}</span>
                 <span>{group.skills.length} areas</span>
               </div>
 

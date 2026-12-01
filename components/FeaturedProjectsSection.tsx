@@ -10,7 +10,7 @@ export default function FeaturedProjectsSection() {
       aria-labelledby="projects-heading"
       className="py-12 sm:py-24 border-b border-[#E5E5E0]"
     >
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4 mb-8 sm:mb-12">
+      <div className="reveal flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4 mb-8 sm:mb-12">
         <div>
           <p className="text-xs font-mono text-[#575754] mb-2">
             01 · Selected Production Builds
@@ -31,7 +31,7 @@ export default function FeaturedProjectsSection() {
         {FEATURED_PROJECTS.map((project) => (
           <article
             key={project.id}
-            className="border border-[#E5E5E0] bg-white p-4 sm:p-8 lg:p-10"
+            className="reveal border border-[#E5E5E0] bg-white p-4 sm:p-8 lg:p-10"
           >
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-10 items-start">
               <div className="lg:col-span-5 min-w-0 flex flex-col justify-between h-full">
@@ -75,10 +75,10 @@ export default function FeaturedProjectsSection() {
                     href={project.liveUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] text-xs font-medium text-white bg-[#1F4E3D] hover:bg-[#173B2E] transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F4E3D]"
+                    className="sweep group flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] text-xs font-medium text-white bg-[#1F4E3D] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F4E3D]"
                   >
                     <span>{project.liveCta}</span>
-                    <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+                    <ArrowUpRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
                   </a>
 
                   {project.repoUrl && project.repoCta && (
@@ -86,7 +86,7 @@ export default function FeaturedProjectsSection() {
                       href={project.repoUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] text-xs font-medium text-[#141413] bg-[#FAFAF8] border border-[#E5E5E0] hover:border-[#141413] transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F4E3D]"
+                      className="sweep [--sweep:#141413] flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] text-xs font-medium text-[#141413] hover:text-white bg-[#FAFAF8] border border-[#E5E5E0] hover:border-[#141413] transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F4E3D]"
                     >
                       <Code2 className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>{project.repoCta}</span>
@@ -96,7 +96,22 @@ export default function FeaturedProjectsSection() {
               </div>
 
               <div className="lg:col-span-7 min-w-0">
-                <ProjectPreviewFrame projectId={project.id} />
+                <a
+                  href={project.liveUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${project.liveCta} (opens in new tab)`}
+                  className="group relative block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F4E3D]"
+                >
+                  <ProjectPreviewFrame projectId={project.id} />
+                  <span
+                    aria-hidden="true"
+                    className="peek absolute left-3 bottom-3 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-[#1F4E3D]"
+                  >
+                    Open live
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </span>
+                </a>
               </div>
             </div>
           </article>
