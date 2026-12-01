@@ -91,6 +91,10 @@
   transition: opacity 0.3s, translate 0.3s;
 }
 
+.hero-figure {
+  transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
 @media (hover: hover) {
   .sweep:hover::before {
     transform: scaleX(1);
@@ -100,6 +104,9 @@
   }
   .row:hover::before {
     opacity: 1;
+  }
+  .hero-figure:hover {
+    transform: translateY(-4px) scale(1.015);
   }
   /* Touch screens keep the label visible; hover screens reveal it */
   .peek {
