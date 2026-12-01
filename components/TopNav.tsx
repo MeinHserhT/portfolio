@@ -36,6 +36,7 @@ export default function TopNav() {
 
   return (
     <header className="sticky top-0 z-40 bg-[#FAFAF8]/95 backdrop-blur-sm border-b border-[#E5E5E0]">
+      <div aria-hidden="true" className="read-progress absolute left-0 right-0 -bottom-px h-0.5 bg-[#1F4E3D]" />
       <div className="max-w-[1120px] mx-auto h-14 px-4 sm:px-8 flex items-center justify-between gap-4 sm:gap-8">
         <a
           href="#top"

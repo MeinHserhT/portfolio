@@ -116,3 +116,50 @@
 .paper {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.07'/%3E%3C/svg%3E");
 }
+
+/* Arrival cue: eyebrow label flashes green, a short rule draws under the heading */
+@keyframes cue-label {
+  30%, 60% { color: #1f4e3d; }
+}
+@keyframes cue-line {
+  0% { transform: scaleX(0); opacity: 1; }
+  35%, 70% { transform: scaleX(1); opacity: 1; }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+[data-arrived] p:has(+ h2) {
+  animation: cue-label 1.6s ease;
+}
+[data-arrived] h2 {
+  position: relative;
+}
+[data-arrived] h2::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -0.4rem;
+  width: 3rem;
+  height: 2px;
+  background: #1f4e3d;
+  transform-origin: left;
+  animation: cue-line 1.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+[tabindex='-1']:focus {
+  outline: none;
+}
+
+/* Reading progress along the bottom of the sticky nav; hidden where scroll timelines aren't supported */
+.read-progress {
+  display: none;
+}
+@supports (animation-timeline: scroll()) {
+  .read-progress {
+    display: block;
+    transform-origin: left;
+    animation: read-progress linear both;
+    animation-timeline: scroll(root);
+  }
+}
+@keyframes read-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}

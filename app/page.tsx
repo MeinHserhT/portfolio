@@ -6,6 +6,7 @@ import CapabilitiesSection from '@/components/CapabilitiesSection';
 import ArchiveSection from '@/components/ArchiveSection';
 import ExperienceSection from '@/components/ExperienceSection';
 import ContactFooter from '@/components/ContactFooter';
+import SmoothScroll from '@/components/SmoothScroll';
 
 export default function HomePage() {
   return (
@@ -19,6 +20,7 @@ export default function HomePage() {
         <ExperienceSection />
         <ContactFooter />
       </main>
+      <SmoothScroll />
     </div>
   );
 }
