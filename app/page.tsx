@@ -9,7 +9,7 @@ import ContactFooter from '@/components/ContactFooter';
 
 export default function HomePage() {
   return (
-    <div id="top" className="min-h-screen overflow-x-clip bg-[#FAFAF8] text-[#141413] selection:bg-[#1F4E3D] selection:text-white">
+    <div id="top" className="paper min-h-screen overflow-x-clip bg-[#FAFAF8] text-[#141413] selection:bg-[#1F4E3D] selection:text-white">
       <TopNav />
       <main className="max-w-[1120px] mx-auto px-4 sm:px-8">
         <HeroSection />

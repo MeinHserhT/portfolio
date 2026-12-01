@@ -8,7 +8,7 @@ export default function ExperienceSection() {
       aria-labelledby="experience-heading"
       className="py-16 sm:py-24 border-b border-[#E5E5E0]"
     >
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
+      <div className="reveal flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
         <div>
           <p className="text-xs font-mono text-[#575754] mb-2">
             04 · Career & Academic Timeline
@@ -29,7 +29,7 @@ export default function ExperienceSection() {
         {EXPERIENCE_ITEMS.map((role) => (
           <article
             key={role.id}
-            className="py-8 sm:py-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8"
+            className="reveal py-8 sm:py-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8"
           >
             <div className="lg:col-span-4">
               <p className="text-xs font-mono text-[#575754] tabular-nums mb-1.5">
