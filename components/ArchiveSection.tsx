@@ -5,6 +5,7 @@ import { ARCHIVE_ITEMS, filterArchiveItems } from '@/lib/portfolio-data';
 
 const CATEGORIES = [
   'All',
+  'Automation & AI',
   'Tracking & Web',
   'Data & Cloud',
   'Computer Vision & Web',
@@ -21,7 +22,7 @@ export default function ArchiveSection() {
       aria-labelledby="archive-heading"
       className="py-12 sm:py-24 border-b border-[#E5E5E0]"
     >
-      <div className="reveal flex flex-col md:flex-row md:items-end justify-between gap-5 sm:gap-6 mb-8 sm:mb-10">
+      <div className="reveal flex flex-col lg:flex-row lg:items-end justify-between gap-5 sm:gap-6 mb-8 sm:mb-10">
         <div>
           <p className="text-xs font-mono text-[#575754] mb-2">
             03 · Secondary Engineering Archive
@@ -37,7 +38,7 @@ export default function ArchiveSection() {
         <div
           role="group"
           aria-label="Filter earlier engineering work by domain"
-          className="grid grid-cols-2 sm:inline-flex items-center gap-1.5 border border-[#E5E5E0] bg-white p-1 w-full sm:w-auto"
+          className="grid grid-cols-2 sm:inline-flex sm:flex-wrap items-center gap-1.5 border border-[#E5E5E0] bg-white p-1 w-full sm:w-auto"
         >
           {CATEGORIES.map((category) => {
             const isActive = selectedCategory === category;
@@ -47,7 +48,7 @@ export default function ArchiveSection() {
                 type="button"
                 onClick={() => setSelectedCategory(category)}
                 aria-pressed={isActive}
-                className={`px-2.5 sm:px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-[11px] sm:text-xs font-mono text-center transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#1F4E3D] ${
+                className={`${category === 'All' ? 'col-span-2' : ''} px-2.5 sm:px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-[11px] sm:text-xs font-mono text-center transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#1F4E3D] ${
                   isActive
                     ? 'bg-[#141413] text-[#FAFAF8]'
                     : 'text-[#575754] hover:text-[#141413]'
