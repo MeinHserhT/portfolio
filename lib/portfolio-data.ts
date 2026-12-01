@@ -27,7 +27,7 @@ export interface ArchiveItem {
   title: string;
   organization: string;
   period: string;
-  category: 'Tracking & Web' | 'Data & Cloud' | 'Computer Vision & Web';
+  category: 'Automation & AI' | 'Tracking & Web' | 'Data & Cloud' | 'Computer Vision & Web';
   summary: string;
   technologies: string[];
 }
@@ -135,12 +135,37 @@ export const CAPABILITY_GROUPS: CapabilityGroup[] = [
     description:
       'Production tag auditing, cross-domain attribution diagnostics, privacy-compliant measurement implementation, and clear guidance for technical and non-technical teams.',
   },
+  {
+    id: 'ai-workflow-automation',
+    index: '03',
+    category: 'AI-Assisted Workflow Automation',
+    skills: [
+      'AI Coding Assistants',
+      'Bookmarklets',
+      'DOM Automation',
+      'MutationObserver',
+      'Trusted Types',
+    ],
+    description:
+      'Using AI coding assistants to design and ship browser tools that remove repetitive steps from daily support work: note generation, form autofill, tag lookups, and live status views on top of existing internal tools.',
+  },
 ];
 
 export const ARCHIVE_ITEMS: ArchiveItem[] = [
   {
-    id: 'google-ads-tracking',
+    id: 'omnitool',
     index: '01',
+    title: 'Omnitool: AI-Assisted Support Tooling',
+    organization: 'TDCX / Google Project',
+    period: '2024 to Present',
+    category: 'Automation & AI',
+    summary:
+      'Built a suite of 5 browser tools (about 3,000 lines of JavaScript) with AI coding assistants to automate daily work on internal case-management, QA, and team-status tools. Includes a case-note builder with 18 presets and business-day follow-up scheduling, one-click QA form autofill, a GTM / GA4 / Google Ads tag ID scanner, and a live team-availability panel.',
+    technologies: ['JavaScript', 'Bookmarklets', 'MutationObserver', 'Trusted Types', 'AI Coding Assistants'],
+  },
+  {
+    id: 'google-ads-tracking',
+    index: '02',
     title: 'Google Ads & Web Tracking Implementations',
     organization: 'TDCX / Google Project',
     period: '2024 to Present',
@@ -151,7 +176,7 @@ export const ARCHIVE_ITEMS: ArchiveItem[] = [
   },
   {
     id: 'azure-synapse-pipeline',
-    index: '02',
+    index: '03',
     title: 'Enterprise Medallion Data Architecture & SAP Migration',
     organization: 'Rackspace',
     period: '2023 to 2024',
@@ -162,7 +187,7 @@ export const ARCHIVE_ITEMS: ArchiveItem[] = [
   },
   {
     id: 'video-search-cv',
-    index: '03',
+    index: '04',
     title: 'Real-Time Video Search & Computer Vision Web App',
     organization: 'Vietbando',
     period: '2021',

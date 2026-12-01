@@ -37,8 +37,9 @@ test('featured projects match exact 2-project specification and URLs', () => {
 });
 
 test('archive filtering returns accurate subsets by engineering domain', () => {
-  assert.equal(ARCHIVE_ITEMS.length, 3);
-  assert.equal(filterArchiveItems(ARCHIVE_ITEMS, 'All').length, 3);
+  assert.equal(ARCHIVE_ITEMS.length, 4);
+  assert.equal(filterArchiveItems(ARCHIVE_ITEMS, 'All').length, 4);
+  assert.equal(filterArchiveItems(ARCHIVE_ITEMS, 'Automation & AI').length, 1);
   assert.equal(filterArchiveItems(ARCHIVE_ITEMS, 'Tracking & Web').length, 1);
   assert.equal(filterArchiveItems(ARCHIVE_ITEMS, 'Data & Cloud').length, 1);
   assert.equal(filterArchiveItems(ARCHIVE_ITEMS, 'Computer Vision & Web').length, 1);
@@ -46,10 +47,10 @@ test('archive filtering returns accurate subsets by engineering domain', () => {
 
 test('experience, capabilities, education, and contact details are complete and exclude removed section 3 & 4 skills', () => {
   assert.equal(HERO_CONTENT.name, 'Vo Ngoc Minh');
-  assert.equal(CAPABILITY_GROUPS.length, 2);
+  assert.equal(CAPABILITY_GROUPS.length, 3);
   assert.deepEqual(
     CAPABILITY_GROUPS.map((g) => g.id),
-    ['web-development', 'technical-consulting']
+    ['web-development', 'technical-consulting', 'ai-workflow-automation']
   );
   assert.equal(EXPERIENCE_ITEMS.length, 3);
   assert.equal(EDUCATION_ITEM.institution, 'VNUHCM - University of Science');
@@ -77,5 +78,23 @@ test('experience, capabilities, education, and contact details are complete and 
       false,
       `Expected removed skill "${skill}" not to appear in portfolio copy`
     );
+  }
+});
+
+test('public copy never mentions internal hosts, tools, or IDs from work tooling', () => {
+  const allText = collectAllVisibleStrings().join(' ').toLowerCase();
+  const internalTerms = [
+    'corp.google',
+    'script.google.com',
+    'vongoc',
+    'casemon',
+    'speakeasy',
+    'gearloose',
+    'toolytics',
+    'qualdash',
+    'q+',
+  ];
+  for (const term of internalTerms) {
+    assert.equal(allText.includes(term), false, `Internal term "${term}" must not appear in public copy`);
   }
 });

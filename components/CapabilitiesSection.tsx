@@ -21,11 +21,11 @@ export default function CapabilitiesSection() {
           </h2>
         </div>
         <p className="text-sm text-[#575754] max-w-md">
-          Practical engineering stack across front-end web applications and conversion tracking diagnostics.
+          Practical engineering stack across front-end web applications, conversion tracking diagnostics, and AI-assisted workflow automation.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 border-t border-l border-[#E5E5E0]">
+      <div className="grid grid-cols-1 lg:grid-cols-3 border-t border-l border-[#E5E5E0]">
         {CAPABILITY_GROUPS.map((group) => (
           <div
             key={group.id}
