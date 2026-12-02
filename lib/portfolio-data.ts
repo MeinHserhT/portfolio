@@ -243,7 +243,7 @@ export const ARCHIVE_ITEMS: ArchiveItem[] = [
       'Case-note helper with follow-up scheduling and quick QA form autofill',
       'GTM, GA4, and Google Ads tag scanner plus a live team availability view',
     ],
-    technologies: ['JavaScript', 'Bookmarklets', 'MutationObserver', 'Trusted Types'],
+    technologies: ['JavaScript', 'Bookmarklets'],
   },
   {
     id: 'google-ads-tracking',
@@ -569,7 +569,7 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
             'Hỗ trợ tạo ghi chú kèm lịch hẹn theo ngày làm việc và điền nhanh biểu mẫu QA',
             'Quét nhanh ID thẻ GTM, GA4, Google Ads và xem trạng thái trực tiếp của nhóm',
           ],
-          technologies: ['JavaScript', 'Bookmarklets', 'MutationObserver', 'Trusted Types'],
+          technologies: ['JavaScript', 'Bookmarklets'],
         },
         {
           id: 'google-ads-tracking',
