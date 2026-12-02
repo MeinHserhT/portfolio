@@ -130,10 +130,10 @@ export default function ArchiveSection() {
               {filteredItems.map((item) => (
                 <article
                   key={item.id}
-                  className="row py-8 border-b border-[var(--border)] grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-10 items-start"
+                  className="row py-6 sm:py-7 border-b border-[var(--border)] grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-8 items-start"
                 >
-                  <div className="lg:col-span-4">
-                    <p className="text-sm text-[var(--ink-muted)] tabular-nums mb-1.5">
+                  <div className="lg:col-span-4 min-w-0">
+                    <p className="text-sm text-[var(--ink-muted)] tabular-nums mb-1">
                       {item.period}
                     </p>
                     <h3 className="font-serif text-lg sm:text-xl font-normal text-[var(--ink)] leading-snug">
@@ -144,11 +144,15 @@ export default function ArchiveSection() {
                     </p>
                   </div>
 
-                  <p className="lg:col-span-5 text-[15px] text-[var(--ink-secondary)] leading-relaxed">
-                    {item.summary}
-                  </p>
+                  <ul className="lg:col-span-5 min-w-0 space-y-1.5 list-disc pl-4 marker:text-[var(--ink-muted)] text-sm text-[var(--ink-secondary)] leading-relaxed">
+                    {item.highlights.map((point) => (
+                      <li key={point} className="pl-1">
+                        {point}
+                      </li>
+                    ))}
+                  </ul>
 
-                  <p className="lg:col-span-3 text-sm text-[var(--ink-muted)] leading-relaxed">
+                  <p className="lg:col-span-3 min-w-0 text-sm text-[var(--ink-muted)] leading-relaxed">
                     {item.technologies.join(', ')}
                   </p>
                 </article>

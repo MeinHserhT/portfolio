@@ -39,7 +39,7 @@ export interface ArchiveItem {
   organization: string;
   period: string;
   category: ArchiveCategory;
-  summary: string;
+  highlights: string[];
   technologies: string[];
 }
 
@@ -238,9 +238,12 @@ export const ARCHIVE_ITEMS: ArchiveItem[] = [
     organization: 'TDCX / Google Project',
     period: '2024 to Present',
     category: 'Automation & AI',
-    summary:
-      'Built a suite of 5 browser tools (about 3,000 lines of JavaScript) with AI coding assistants to automate daily work on internal case-management, QA, and team-status tools. Includes a case-note builder with 18 presets and business-day follow-up scheduling, one-click QA form autofill, a GTM / GA4 / Google Ads tag ID scanner, and a live team-availability panel.',
-    technologies: ['JavaScript', 'Bookmarklets', 'MutationObserver', 'Trusted Types', 'AI Coding Assistants'],
+    highlights: [
+      'Small browser scripts built with AI assistants to cut repetitive support tasks',
+      'Case-note helper with follow-up scheduling and quick QA form autofill',
+      'GTM, GA4, and Google Ads tag scanner plus a live team availability view',
+    ],
+    technologies: ['JavaScript', 'Bookmarklets', 'MutationObserver', 'Trusted Types'],
   },
   {
     id: 'google-ads-tracking',
@@ -249,31 +252,38 @@ export const ARCHIVE_ITEMS: ArchiveItem[] = [
     organization: 'TDCX / Google Project',
     period: '2024 to Present',
     category: 'Tracking & Web',
-    summary:
-      'Debugged and optimized JavaScript and HTML implementations for Vietnamese clients and architected privacy-compliant tracking setups across Google Tag Manager, GA4, and Google Ads Conversion Tracking.',
-    technologies: ['JavaScript', 'HTML', 'Google Tag Manager', 'GA4', 'Google Ads'],
+    highlights: [
+      'Debugged JavaScript and HTML tracking issues on live client sites',
+      'Set up and verified privacy-compliant GTM, GA4, and Google Ads conversion tags',
+    ],
+    technologies: ['JavaScript', 'HTML', 'GTM', 'GA4', 'Google Ads'],
   },
   {
     id: 'azure-synapse-pipeline',
     index: '03',
-    title: 'Enterprise Medallion Data Architecture & SAP Migration',
+    title: 'Cloud Data Pipelines & SAP Migration',
     organization: 'Rackspace',
     period: '2023 to 2024',
     category: 'Data & Cloud',
-    summary:
-      'Architected end-to-end cloud data pipelines using a Medallion Architecture, automated batch ingestion workflows from SAP and Oracle DMS, and migrated legacy SAP queries to cloud analytical engines with 100% data integrity.',
-    technologies: ['Cloud Architecture', 'Medallion Architecture', 'SAP Migration', 'Oracle DMS', 'BI Reporting'],
+    highlights: [
+      'Built cloud data pipelines using Medallion layers for BI reporting',
+      'Automated batch ingestion from SAP and Oracle DMS',
+      'Migrated legacy SAP queries to cloud engines and verified data parity',
+    ],
+    technologies: ['Medallion Architecture', 'SAP Migration', 'Oracle DMS', 'BI Reporting'],
   },
   {
     id: 'video-search-cv',
     index: '04',
-    title: 'Real-Time Video Search & Computer Vision Web App',
+    title: 'Video Search & Computer Vision Web App',
     organization: 'Vietbando',
     period: '2021',
     category: 'Computer Vision & Web',
-    summary:
-      'Built a full-stack React.js application for video upload and real-time feature extraction using fine-tuned YOLO and ResNet models (Market-1501 and Duke MTMC datasets) paired with a custom natural-language metadata search engine.',
-    technologies: ['React.js', 'JavaScript', 'YOLO', 'ResNet', 'Metadata Search'],
+    highlights: [
+      'Built a React.js web app for uploading footage and reviewing frame detections',
+      'Connected YOLO and ResNet models to natural-language metadata search',
+    ],
+    technologies: ['React.js', 'JavaScript', 'YOLO', 'ResNet'],
   },
 ];
 
@@ -550,13 +560,16 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
         {
           id: 'omnitool',
           index: '01',
-          title: 'Omnitool: Bộ công cụ hỗ trợ tự động với AI',
+          title: 'Omnitool: Công cụ hỗ trợ tự động với AI',
           organization: 'TDCX / Dự án Google',
           period: '2024 đến nay',
           category: 'Automation & AI',
-          summary:
-            'Xây dựng bộ 5 công cụ trình duyệt (khoảng 3.000 dòng JavaScript) cùng trợ lý lập trình AI để tự động hóa công việc hằng ngày trên hệ thống xử lý yêu cầu, kiểm tra chất lượng và theo dõi trạng thái nhóm. Gồm trình tạo ghi chú với 18 mẫu sẵn kèm lịch hẹn theo ngày làm việc, tự điền biểu mẫu QA một chạm, quét nhanh ID thẻ GTM / GA4 / Google Ads và bảng trạng thái trực tiếp của nhóm.',
-          technologies: ['JavaScript', 'Bookmarklets', 'MutationObserver', 'Trusted Types', 'AI Coding Assistants'],
+          highlights: [
+            'Các script trình duyệt làm cùng trợ lý AI để giảm thao tác lặp lại hằng ngày',
+            'Hỗ trợ tạo ghi chú kèm lịch hẹn theo ngày làm việc và điền nhanh biểu mẫu QA',
+            'Quét nhanh ID thẻ GTM, GA4, Google Ads và xem trạng thái trực tiếp của nhóm',
+          ],
+          technologies: ['JavaScript', 'Bookmarklets', 'MutationObserver', 'Trusted Types'],
         },
         {
           id: 'google-ads-tracking',
@@ -565,20 +578,25 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
           organization: 'TDCX / Dự án Google',
           period: '2024 đến nay',
           category: 'Tracking & Web',
-          summary:
-            'Gỡ lỗi và tối ưu mã JavaScript, HTML cho khách hàng Việt Nam, đồng thời thiết kế cấu trúc đo lường tuân thủ quyền riêng tư trên Google Tag Manager, GA4 và Google Ads Conversion Tracking.',
-          technologies: ['JavaScript', 'HTML', 'Google Tag Manager', 'GA4', 'Google Ads'],
+          highlights: [
+            'Gỡ lỗi JavaScript và HTML đo lường trực tiếp trên website khách hàng',
+            'Thiết lập và kiểm tra thẻ GTM, GA4 và Google Ads tuân thủ quyền riêng tư',
+          ],
+          technologies: ['JavaScript', 'HTML', 'GTM', 'GA4', 'Google Ads'],
         },
         {
           id: 'azure-synapse-pipeline',
           index: '03',
-          title: 'Kiến trúc dữ liệu Medallion & chuyển đổi SAP',
+          title: 'Đường ống dữ liệu Cloud & chuyển đổi SAP',
           organization: 'Rackspace',
           period: '2023 đến 2024',
           category: 'Data & Cloud',
-          summary:
-            'Thiết kế đường ống dữ liệu đám mây theo mô hình Medallion Architecture, tự động hóa nạp dữ liệu theo lô từ SAP và Oracle DMS, đồng thời chuyển các truy vấn SAP cũ sang hệ phân tích đám mây với độ toàn vẹn dữ liệu 100%.',
-          technologies: ['Cloud Architecture', 'Medallion Architecture', 'SAP Migration', 'Oracle DMS', 'BI Reporting'],
+          highlights: [
+            'Xây dựng pipeline dữ liệu đám mây theo mô hình Medallion cho báo cáo BI',
+            'Tự động nạp dữ liệu theo lô từ SAP và Oracle DMS',
+            'Chuyển các truy vấn SAP cũ sang hệ phân tích đám mây và đối chiếu dữ liệu',
+          ],
+          technologies: ['Medallion Architecture', 'SAP Migration', 'Oracle DMS', 'BI Reporting'],
         },
         {
           id: 'video-search-cv',
@@ -587,9 +605,11 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
           organization: 'Vietbando',
           period: '2021',
           category: 'Computer Vision & Web',
-          summary:
-            'Xây dựng ứng dụng React.js cho phép tải video lên và trích xuất đặc trưng theo thời gian thực bằng mô hình YOLO và ResNet tinh chỉnh (trên tập dữ liệu Market-1501 và Duke MTMC), kết hợp tìm kiếm siêu dữ liệu bằng ngôn ngữ tự nhiên.',
-          technologies: ['React.js', 'JavaScript', 'YOLO', 'ResNet', 'Metadata Search'],
+          highlights: [
+            'Xây dựng ứng dụng React.js để tải video và xem khung hình nhận diện',
+            'Kết nối mô hình YOLO, ResNet với tìm kiếm siêu dữ liệu bằng ngôn ngữ tự nhiên',
+          ],
+          technologies: ['React.js', 'JavaScript', 'YOLO', 'ResNet'],
         },
       ],
     },
@@ -745,7 +765,7 @@ export function collectAllVisibleStrings(): string[] {
       strings.push(c.category, c.description, ...c.skills);
     }
     for (const a of content.archiveSection.items) {
-      strings.push(a.title, a.organization, a.period, a.category, a.summary, ...a.technologies);
+      strings.push(a.title, a.organization, a.period, a.category, ...a.highlights, ...a.technologies);
     }
     for (const e of content.experienceSection.items) {
       strings.push(e.organization, e.role, e.period, e.location, e.summary, ...e.highlights);
