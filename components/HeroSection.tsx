@@ -10,7 +10,7 @@ export default function HeroSection() {
       aria-labelledby="hero-heading"
       className="pt-10 pb-14 sm:pt-20 sm:pb-24 border-b border-[var(--border)]"
     >
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_290px] xl:grid-cols-[minmax(0,1fr)_330px] gap-10 items-center lg:items-end">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_290px] xl:grid-cols-[minmax(0,1fr)_310px] gap-10 lg:gap-12 items-center">
         <div className="min-w-0 max-w-3xl">
           <p className="rise text-sm text-[var(--ink-muted)] mb-4 sm:mb-5">
             {HERO_CONTENT.location}

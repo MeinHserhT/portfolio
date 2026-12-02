@@ -1,72 +1,32 @@
 'use client';
 
-import React, { useRef } from 'react';
+import React, { useState } from 'react';
 import Image from 'next/image';
-import { motion, useMotionValue, useSpring } from 'motion/react';
-import { rubberBand, SPRING_GENTLE } from '@/lib/motion';
+import heroPortrait from '@/public/assets/hero-character.webp';
+import { cn } from '@/lib/utils';
 
-/**
- * Interactive Studio Ghibli character with subtle iOS-style rubber-band drag
- * resistance (Hack #10) and velocity-preserving spring snapback (Hack #9).
- */
 export default function HeroCharacter() {
-  const dragOrigin = useRef<{ x: number; y: number } | null>(null);
-  const rawX = useMotionValue(0);
-  const rawY = useMotionValue(0);
-  const x = useSpring(rawX, SPRING_GENTLE);
-  const y = useSpring(rawY, SPRING_GENTLE);
-
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    // Only engage rubber-band drag for mouse/pen so touch scrolling stays natural
-    if (e.pointerType === 'touch' || e.button !== 0) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    dragOrigin.current = { x: e.clientX, y: e.clientY };
-  };
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!dragOrigin.current) return;
-    const dx = e.clientX - dragOrigin.current.x;
-    const dy = e.clientY - dragOrigin.current.y;
-    rawX.set(rubberBand(dx, 20, 0.55));
-    rawY.set(rubberBand(dy, 16, 0.55));
-  };
-
-  const release = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!dragOrigin.current) return;
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-      e.currentTarget.releasePointerCapture(e.pointerId);
-    }
-    dragOrigin.current = null;
-    rawX.set(0);
-    rawY.set(0);
-  };
+  const [loaded, setLoaded] = useState(false);
 
   return (
     <div className="rise [animation-delay:240ms] flex justify-center lg:justify-end">
-      <motion.div
-        style={{ x, y }}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={release}
-        onPointerCancel={release}
-        className="relative w-full max-w-[230px] sm:max-w-[270px] lg:max-w-[290px] xl:max-w-[330px] cursor-grab active:cursor-grabbing select-none"
+      <div
+        aria-busy={!loaded}
+        className={cn(
+          'relative w-full max-w-[240px] sm:max-w-[280px] lg:max-w-[290px] xl:max-w-[310px] aspect-[4/5] overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface-subtle)]',
+          !loaded && 'skeleton'
+        )}
       >
-        {/* Subtle warm radial glow in dark mode so the soft watercolor wash remains crisp */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none hidden dark:block absolute inset-4 rounded-full bg-[radial-gradient(circle,rgba(250,250,248,0.12)_0%,rgba(250,250,248,0)_72%)]"
-        />
         <Image
-          src="/assets/hero-character.webp"
-          alt="Studio Ghibli style illustration of Vo Ngoc Minh seated beside a minimal laptop and a forest-green coffee mug"
-          width={760}
-          height={878}
+          src={heroPortrait}
+          alt="Three-color Risograph portrait of Vo Ngoc Minh in charcoal ink, forest green, and warm terracotta on cream paper"
           priority
-          draggable={false}
-          sizes="(min-width: 1280px) 330px, (min-width: 1024px) 290px, (min-width: 640px) 270px, 230px"
-          className="relative w-full h-auto block select-none pointer-events-none"
+          placeholder="blur"
+          sizes="(min-width: 1280px) 310px, (min-width: 1024px) 290px, (min-width: 640px) 280px, 240px"
+          onLoad={() => setLoaded(true)}
+          className="w-full h-full object-cover block select-none"
         />
-      </motion.div>
+      </div>
     </div>
   );
 }
