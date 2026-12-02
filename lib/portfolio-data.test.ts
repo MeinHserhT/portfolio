@@ -51,6 +51,12 @@ test('archive filtering returns accurate subsets by engineering domain in both E
   for (const locale of ['en', 'vi'] as const) {
     const items = PORTFOLIO_COPY[locale].archiveSection.items;
     assert.equal(items.length, 4);
+    for (const item of items) {
+      assert.ok(
+        item.highlights.length >= 2 && item.highlights.length <= 3,
+        `${locale}:${item.id} should have 2 to 3 concise bullet points`
+      );
+    }
     assert.equal(filterArchiveItems(items, 'All').length, 4);
     assert.equal(filterArchiveItems(items, 'Automation & AI').length, 1);
     assert.equal(filterArchiveItems(items, 'Tracking & Web').length, 1);
