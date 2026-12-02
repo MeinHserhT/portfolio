@@ -1,3 +1,13 @@
+export type Locale = 'en' | 'vi';
+
+export type ArchiveCategory =
+  | 'Automation & AI'
+  | 'Tracking & Web'
+  | 'Data & Cloud'
+  | 'Computer Vision & Web';
+
+export type ArchiveFilter = 'All' | ArchiveCategory;
+
 export interface FeaturedProject {
   id: string;
   index: string;
@@ -11,6 +21,7 @@ export interface FeaturedProject {
   repoUrl?: string;
   repoCta?: string;
   imagePath: string;
+  imageAlt: string;
 }
 
 export interface CapabilityGroup {
@@ -27,7 +38,7 @@ export interface ArchiveItem {
   title: string;
   organization: string;
   period: string;
-  category: 'Automation & AI' | 'Tracking & Web' | 'Data & Cloud' | 'Computer Vision & Web';
+  category: ArchiveCategory;
   summary: string;
   technologies: string[];
 }
@@ -47,6 +58,82 @@ export interface EducationItem {
   degree: string;
   period: string;
   location: string;
+}
+
+export interface PortfolioContent {
+  meta: {
+    title: string;
+  };
+  nav: {
+    primaryLabel: string;
+    mobileLabel: string;
+    links: {
+      projects: string;
+      capabilities: string;
+      archive: string;
+      experience: string;
+      contact: string;
+    };
+    themeTooltip: string;
+    themeAriaLabel: string;
+    languageTooltip: string;
+    languageAriaLabel: string;
+    emailCta: string;
+    openMenuLabel: string;
+    closeMenuLabel: string;
+  };
+  hero: {
+    name: string;
+    headline: string;
+    subheadline: string;
+    location: string;
+    currentFocus: string;
+    primaryCta: string;
+    secondaryCta: string;
+    portraitAlt: string;
+  };
+  projectsSection: {
+    title: string;
+    description: string;
+    opensInNewTab: string;
+    items: FeaturedProject[];
+  };
+  capabilitiesSection: {
+    title: string;
+    description: string;
+    items: CapabilityGroup[];
+  };
+  archiveSection: {
+    title: string;
+    filterGroupLabel: string;
+    categoryLabels: Record<ArchiveFilter, string>;
+    showingPrefix: string;
+    showingConnector: string;
+    items: ArchiveItem[];
+  };
+  experienceSection: {
+    title: string;
+    description: string;
+    educationHeading: string;
+    items: ExperienceItem[];
+    education: EducationItem;
+  };
+  contactSection: {
+    title: string;
+    description: string;
+    emailCta: string;
+    copyIdle: string;
+    copyCopied: string;
+    copyError: string;
+    copyErrorTooltip: string;
+    labels: {
+      email: string;
+      phone: string;
+      linkedin: string;
+      github: string;
+    };
+  };
+  backToTopLabel: string;
 }
 
 export const BANNED_BUZZWORDS = [
@@ -78,37 +165,41 @@ export const FEATURED_PROJECTS: FeaturedProject[] = [
     id: 'tabflow',
     index: '01',
     title: 'TabFlow (SaveTab)',
-    period: '2025 · Web Application',
+    period: '2026 · Web Application',
     stack: ['Next.js', 'React', 'JavaScript'],
     summary:
-      'Kanban-style tab organizer built with Next.js for saving and revisiting browser tabs without window clutter. Supports color-coded tab groups, drag-and-drop reordering across columns (including dropping a tab to create a new group), automatic sub-grouping by YouTube channel with video duration badges, tab group import, synced user state, light/dark mode, and a VI/EN bilingual toggle.',
+      'For anyone with 87 open browser tabs who swears they will read them later. TabFlow turns tab chaos into a color-coded Kanban board so you can finally close those tabs without losing your links (or your RAM).',
     highlights: [
-      'Color-coded tab groups with multi-column drag-and-drop reordering and drop-to-create group workflows',
-      'Automatic YouTube channel sub-grouping with parsed video duration badges',
-      'Tab group batch import, synced user state, light/dark mode, and VI/EN bilingual toggle',
+      'Drag and drop tabs across color-coded columns with mouse, touch, or keyboard, or drop a tab to start a new group',
+      'Auto-groups links from the same site and YouTube channel with thumbnails, video durations, and quick CJK title translation',
+      'Paste a pile of URLs or drop a Chrome bookmarks.html file, undo accidental deletes, and stay local or sync across devices with Firebase',
     ],
     liveUrl: 'https://savetab.vercel.app/',
     liveCta: 'Open TabFlow',
     repoUrl: 'https://github.com/MeinHserhT/savetab',
     repoCta: 'View Source',
     imagePath: '/assets/projects/tabflow.webp',
+    imageAlt:
+      'TabFlow board with three saved tab groups, links sub-grouped by domain, and YouTube videos showing their durations',
   },
   {
     id: 'xiangqi',
     index: '02',
     title: 'Cờ Tướng - Xiangqi Master',
-    period: '2025 · Real-Time Strategy App',
+    period: '2026 · Online Board Game',
     stack: ['Next.js', 'React', 'JavaScript'],
     summary:
-      'Online Chinese Chess (Xiangqi / Cờ Ngửa) and Mystery Chess (Jieqi / Cờ Úp) web application built with Next.js. Supports real-time online matchmaking with Elo rankings and leaderboards, 2-player friend rooms, a 4-level AI opponent mode, move notation history, and classic opening references.',
+      'Play Chinese Chess (Xiangqi) and Mystery Chess (Jieqi) online without flipping a wooden table in public. Queue for ranked Elo games, open a private room for friends, or lose to the 4-level bot in peace.',
     highlights: [
-      'Dual-mode engine supporting standard Chinese Chess (Xiangqi / Cờ Ngửa) and Mystery Chess (Jieqi / Cờ Úp)',
-      'Real-time online matchmaking with Elo ratings, leaderboards, and private 2-player friend rooms',
-      '4-level AI opponent mode paired with algebraic move notation history and classic opening references',
+      'Classic Xiangqi with real rules (flying-general checks and 3-fold perpetual-check detection so nobody stalls forever) plus Jieqi where 30 face-down pieces flip on their first move',
+      'Ranked Elo matchmaking, 6-character private rooms for friends, free spectator mode for backseat coaching, and 2-player local play with auto-flip',
+      'A 4-level bot from warm-up to humbling, classic opening guides, FEN copy, 4 board styles, and Firebase saves for games you swear you were about to win',
     ],
     liveUrl: 'https://cotuongonl.vercel.app/',
     liveCta: 'Play Xiangqi Master',
     imagePath: '/assets/projects/xiangqi.webp',
+    imageAlt:
+      'Xiangqi Master board at the start of a game against the medium AI, with the Elo and game mode panel on the right',
   },
 ];
 
@@ -117,37 +208,25 @@ export const CAPABILITY_GROUPS: CapabilityGroup[] = [
     id: 'web-development',
     index: '01',
     category: 'Web Development',
-    skills: ['Next.js', 'React.js', 'JavaScript', 'HTML', 'CSS'],
+    skills: ['Next.js', 'React', 'JavaScript', 'HTML/CSS'],
     description:
-      'Front-end and full-stack interactive web applications, state management, responsive editorial layouts, and browser DOM debugging.',
+      'Interactive web apps with clean state management, responsive layouts, and DOM debugging.',
   },
   {
     id: 'technical-consulting',
     index: '02',
-    category: 'Technical Consulting & Tracking',
-    skills: [
-      'Google Ads Conversion Tracking',
-      'Google Tag Manager (GTM)',
-      'Google Analytics 4 (GA4)',
-      'Technical Troubleshooting',
-      'Stakeholder Documentation',
-    ],
+    category: 'Technical Consulting',
+    skills: ['Google Ads', 'GTM', 'GA4', 'Tag Auditing'],
     description:
-      'Production tag auditing, cross-domain attribution diagnostics, privacy-compliant measurement implementation, and clear guidance for technical and non-technical teams.',
+      'Tag auditing, conversion tracking setups, and clear troubleshooting guides for clients and devs.',
   },
   {
     id: 'ai-workflow-automation',
     index: '03',
-    category: 'AI-Assisted Workflow Automation',
-    skills: [
-      'AI Coding Assistants',
-      'Bookmarklets',
-      'DOM Automation',
-      'MutationObserver',
-      'Trusted Types',
-    ],
+    category: 'AI Workflow Tools',
+    skills: ['AI Coding', 'Bookmarklets', 'DOM Scripts'],
     description:
-      'Using AI coding assistants to design and ship browser tools that remove repetitive steps from daily support work: note generation, form autofill, tag lookups, and live status views on top of existing internal tools.',
+      'Shipping browser tools with AI assistants to automate notes, autofill, and tag lookups.',
   },
 ];
 
@@ -262,6 +341,333 @@ export const CONTACT_DETAILS = {
   location: 'Kuala Lumpur, Malaysia',
 };
 
+export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
+  en: {
+    meta: {
+      title: 'Vo Ngoc Minh - Technical Consultant & Web Developer',
+    },
+    nav: {
+      primaryLabel: 'Primary navigation',
+      mobileLabel: 'Mobile navigation',
+      links: {
+        projects: 'Projects',
+        capabilities: 'Capabilities',
+        archive: 'Archive',
+        experience: 'Experience',
+        contact: 'Contact',
+      },
+      themeTooltip: 'Switch light or dark theme',
+      themeAriaLabel: 'Toggle light or dark theme',
+      languageTooltip: 'Chuyển sang Tiếng Việt',
+      languageAriaLabel: 'Switch language to Vietnamese (current: English)',
+      emailCta: 'Email Minh',
+      openMenuLabel: 'Open navigation menu',
+      closeMenuLabel: 'Close navigation menu',
+    },
+    hero: {
+      ...HERO_CONTENT,
+      portraitAlt:
+        'Three-color Risograph portrait of Vo Ngoc Minh in charcoal ink, forest green, and warm terracotta on cream paper',
+    },
+    projectsSection: {
+      title: 'A tab organizer and a real-time Xiangqi game',
+      description:
+        'Both are Next.js apps I built and deployed in 2026. The screenshots below are taken from the live sites.',
+      opensInNewTab: 'opens in new tab',
+      items: FEATURED_PROJECTS,
+    },
+    capabilitiesSection: {
+      title: 'Front-end builds, conversion tracking, and browser automation',
+      description:
+        'The three kinds of work I do most, from shipping React apps to debugging tags on a live site.',
+      items: CAPABILITY_GROUPS,
+    },
+    archiveSection: {
+      title: 'Support tools, tracking setups, data pipelines, and computer vision',
+      filterGroupLabel: 'Filter earlier work by domain',
+      categoryLabels: {
+        All: 'All',
+        'Automation & AI': 'Automation & AI',
+        'Tracking & Web': 'Tracking & Web',
+        'Data & Cloud': 'Data & Cloud',
+        'Computer Vision & Web': 'Computer Vision & Web',
+      },
+      showingPrefix: 'Showing',
+      showingConnector: 'of',
+      items: ARCHIVE_ITEMS,
+    },
+    experienceSection: {
+      title: 'Three roles across Kuala Lumpur and Ho Chi Minh City',
+      description:
+        'Technical consulting for Google Ads clients, enterprise data engineering, and an early web developer role.',
+      educationHeading: 'Education',
+      items: EXPERIENCE_ITEMS,
+      education: EDUCATION_ITEM,
+    },
+    contactSection: {
+      title: 'Hiring for a web or tracking role? Email me.',
+      description: `Based in ${CONTACT_DETAILS.location}. Email is quickest, and the other channels on the right work too.`,
+      emailCta: 'Email Minh',
+      copyIdle: 'Copy email',
+      copyCopied: 'Copied',
+      copyError: 'Copy failed',
+      copyErrorTooltip: 'Clipboard is blocked here, use the email link instead',
+      labels: {
+        email: 'Email',
+        phone: 'Phone',
+        linkedin: 'LinkedIn',
+        github: 'GitHub',
+      },
+    },
+    backToTopLabel: 'Back to top',
+  },
+  vi: {
+    meta: {
+      title: 'Võ Ngọc Minh - Tư vấn Kỹ thuật & Lập trình Web',
+    },
+    nav: {
+      primaryLabel: 'Điều hướng chính',
+      mobileLabel: 'Menu di động',
+      links: {
+        projects: 'Dự án',
+        capabilities: 'Chuyên môn',
+        archive: 'Lưu trữ',
+        experience: 'Kinh nghiệm',
+        contact: 'Liên hệ',
+      },
+      themeTooltip: 'Đổi giao diện sáng hoặc tối',
+      themeAriaLabel: 'Chuyển giao diện sáng hoặc tối',
+      languageTooltip: 'Switch to English',
+      languageAriaLabel: 'Chuyển ngôn ngữ sang tiếng Anh (hiện tại: Tiếng Việt)',
+      emailCta: 'Gửi email',
+      openMenuLabel: 'Mở menu điều hướng',
+      closeMenuLabel: 'Đóng menu điều hướng',
+    },
+    hero: {
+      name: 'Võ Ngọc Minh',
+      headline: 'Tư vấn Kỹ thuật & Lập trình Web',
+      subheadline:
+        'Hiện mình đang hỗ trợ Google Ads với vai trò Chuyên viên Giải pháp Kỹ thuật tại TDCX ở Kuala Lumpur. Công việc hàng ngày xoay quanh gỡ lỗi web, dựng hệ thống đo lường chuyển đổi và làm ứng dụng web với Next.js, React và JavaScript.',
+      location: 'Kuala Lumpur, Malaysia',
+      currentFocus: 'TDCX (Dự án Google) · Ứng dụng Web & Hệ thống Tracking',
+      primaryCta: 'Gửi email cho Minh',
+      secondaryCta: 'Xem các dự án',
+      portraitAlt:
+        'Tranh chân dung Risograph 3 màu của Võ Ngọc Minh với mực than, xanh lá đậm và cam đất trên nền giấy kem',
+    },
+    projectsSection: {
+      title: 'Một trình quản lý tab và một bàn cờ tướng trực tuyến',
+      description:
+        'Cả hai đều là ứng dụng Next.js mình tự làm và cho lên sóng năm 2026. Ảnh chụp bên dưới được lấy trực tiếp từ bản đang chạy.',
+      opensInNewTab: 'mở trong tab mới',
+      items: [
+        {
+          id: 'tabflow',
+          index: '01',
+          title: 'TabFlow (SaveTab)',
+          period: '2026 · Ứng dụng web',
+          stack: ['Next.js', 'React', 'JavaScript'],
+          summary:
+            'Dành cho hội mở 87 tab trình duyệt và luôn tự nhủ lát nữa chắc chắn mình sẽ đọc. TabFlow biến đống tab hỗn loạn thành bảng Kanban kéo thả gọn gàng để bạn mạnh dạn tắt bớt tab mà không mất link (và cứu luôn thanh RAM đang kêu cứu).',
+          highlights: [
+            'Kéo thả tab vào từng cột đủ màu bằng chuột, cảm ứng hay bàn phím, hoặc thả ra ngoài để tạo nhóm mới ngay',
+            'Tự gom video YouTube cùng kênh kèm ảnh xem trước, thời lượng và tự dịch nhanh tiêu đề tiếng Trung, Nhật, Hàn',
+            'Dán cả mớ link hoặc thả file bookmarks.html từ Chrome, hoàn tác tức thì nếu xoá nhầm, dùng ngay tại trình duyệt hoặc đồng bộ Firebase',
+          ],
+          liveUrl: 'https://savetab.vercel.app/',
+          liveCta: 'Mở TabFlow',
+          repoUrl: 'https://github.com/MeinHserhT/savetab',
+          repoCta: 'Xem mã nguồn',
+          imagePath: '/assets/projects/tabflow.webp',
+          imageAlt:
+            'Bảng TabFlow với ba nhóm tab đã lưu, liên kết gom theo tên miền và danh sách video YouTube kèm thời lượng',
+        },
+        {
+          id: 'xiangqi',
+          index: '02',
+          title: 'Cờ Tướng - Xiangqi Master',
+          period: '2026 · Cờ trực tuyến',
+          stack: ['Next.js', 'React', 'JavaScript'],
+          summary:
+            'Chơi Cờ Tướng (Xiangqi) và Cờ Úp (Jieqi) trực tuyến mà không sợ ai lật bàn giữa quán trà đá. Rủ bạn bè vào phòng riêng, leo rank Elo hoặc ngồi thua máy 4 cấp độ trong yên bình.',
+          highlights: [
+            'Cờ Ngửa đúng luật chuẩn (bắt lộ mặt tướng và trường chiếu lặp 3 lần để khỏi câu giờ tới sáng) cùng Cờ Úp 30 quân úp ngẫu nhiên đi nước đầu mới lật mặt thật',
+            'Ghép trận xếp hạng Elo, tạo phòng riêng 6 ký tự rủ bạn bè, vào làm khán giả chỉ trỏ miễn phí hoặc đánh 2 người cùng máy có tự xoay bàn',
+            'Đấu với máy 4 cấp độ từ đánh cho vui tới đánh xong muốn tắt máy, có cẩm nang khai cuộc, biên bản chuẩn Việt Nam, 4 mặt bàn cờ và lưu bằng Firebase mấy ván bạn thề là sắp thắng',
+          ],
+          liveUrl: 'https://cotuongonl.vercel.app/',
+          liveCta: 'Chơi Cờ Tướng',
+          imagePath: '/assets/projects/xiangqi.webp',
+          imageAlt:
+            'Bàn cờ Xiangqi Master ở đầu ván đấu với máy cấp độ trung bình, bên phải là bảng Elo và chọn chế độ chơi',
+        },
+      ],
+    },
+    capabilitiesSection: {
+      title: 'Lập trình web, đo lường chuyển đổi và tự động hóa trình duyệt',
+      description:
+        'Ba mảng công việc mình làm nhiều nhất, từ dựng ứng dụng React đến gỡ lỗi thẻ đo lường trên web thật.',
+      items: [
+        {
+          id: 'web-development',
+          index: '01',
+          category: 'Phát triển Web',
+          skills: ['Next.js', 'React', 'JavaScript', 'HTML/CSS'],
+          description:
+            'Xây dựng ứng dụng web tương tác, quản lý trạng thái gọn gàng và gỡ lỗi DOM.',
+        },
+        {
+          id: 'technical-consulting',
+          index: '02',
+          category: 'Tư vấn & Tracking',
+          skills: ['Google Ads', 'GTM', 'GA4', 'Debug thẻ'],
+          description:
+            'Kiểm tra thẻ đo lường, thiết lập tracking chuyển đổi và hướng dẫn xử lý lỗi dễ hiểu.',
+        },
+        {
+          id: 'ai-workflow-automation',
+          index: '03',
+          category: 'Tự động hóa AI',
+          skills: ['AI Coding', 'Bookmarklets', 'DOM Scripts'],
+          description:
+            'Dùng trợ lý AI làm công cụ trình duyệt tự động hóa ghi chú, điền form và tra cứu thẻ.',
+        },
+      ],
+    },
+    archiveSection: {
+      title: 'Công cụ hỗ trợ, hệ thống tracking, đường ống dữ liệu và thị giác máy tính',
+      filterGroupLabel: 'Lọc công việc trước đây theo lĩnh vực',
+      categoryLabels: {
+        All: 'Tất cả',
+        'Automation & AI': 'Tự động hóa & AI',
+        'Tracking & Web': 'Tracking & Web',
+        'Data & Cloud': 'Dữ liệu & Cloud',
+        'Computer Vision & Web': 'Thị giác máy tính',
+      },
+      showingPrefix: 'Hiển thị',
+      showingConnector: 'trên',
+      items: [
+        {
+          id: 'omnitool',
+          index: '01',
+          title: 'Omnitool: Bộ công cụ hỗ trợ tự động với AI',
+          organization: 'TDCX / Dự án Google',
+          period: '2024 đến nay',
+          category: 'Automation & AI',
+          summary:
+            'Xây dựng bộ 5 công cụ trình duyệt (khoảng 3.000 dòng JavaScript) cùng trợ lý lập trình AI để tự động hóa công việc hằng ngày trên hệ thống xử lý yêu cầu, kiểm tra chất lượng và theo dõi trạng thái nhóm. Gồm trình tạo ghi chú với 18 mẫu sẵn kèm lịch hẹn theo ngày làm việc, tự điền biểu mẫu QA một chạm, quét nhanh ID thẻ GTM / GA4 / Google Ads và bảng trạng thái trực tiếp của nhóm.',
+          technologies: ['JavaScript', 'Bookmarklets', 'MutationObserver', 'Trusted Types', 'AI Coding Assistants'],
+        },
+        {
+          id: 'google-ads-tracking',
+          index: '02',
+          title: 'Triển khai đo lường Web & Google Ads',
+          organization: 'TDCX / Dự án Google',
+          period: '2024 đến nay',
+          category: 'Tracking & Web',
+          summary:
+            'Gỡ lỗi và tối ưu mã JavaScript, HTML cho khách hàng Việt Nam, đồng thời thiết kế cấu trúc đo lường tuân thủ quyền riêng tư trên Google Tag Manager, GA4 và Google Ads Conversion Tracking.',
+          technologies: ['JavaScript', 'HTML', 'Google Tag Manager', 'GA4', 'Google Ads'],
+        },
+        {
+          id: 'azure-synapse-pipeline',
+          index: '03',
+          title: 'Kiến trúc dữ liệu Medallion & chuyển đổi SAP',
+          organization: 'Rackspace',
+          period: '2023 đến 2024',
+          category: 'Data & Cloud',
+          summary:
+            'Thiết kế đường ống dữ liệu đám mây theo mô hình Medallion Architecture, tự động hóa nạp dữ liệu theo lô từ SAP và Oracle DMS, đồng thời chuyển các truy vấn SAP cũ sang hệ phân tích đám mây với độ toàn vẹn dữ liệu 100%.',
+          technologies: ['Cloud Architecture', 'Medallion Architecture', 'SAP Migration', 'Oracle DMS', 'BI Reporting'],
+        },
+        {
+          id: 'video-search-cv',
+          index: '04',
+          title: 'Ứng dụng web tìm kiếm video & thị giác máy tính',
+          organization: 'Vietbando',
+          period: '2021',
+          category: 'Computer Vision & Web',
+          summary:
+            'Xây dựng ứng dụng React.js cho phép tải video lên và trích xuất đặc trưng theo thời gian thực bằng mô hình YOLO và ResNet tinh chỉnh (trên tập dữ liệu Market-1501 và Duke MTMC), kết hợp tìm kiếm siêu dữ liệu bằng ngôn ngữ tự nhiên.',
+          technologies: ['React.js', 'JavaScript', 'YOLO', 'ResNet', 'Metadata Search'],
+        },
+      ],
+    },
+    experienceSection: {
+      title: 'Ba chặng đường làm việc tại Kuala Lumpur và TP. Hồ Chí Minh',
+      description:
+        'Tư vấn kỹ thuật cho khách hàng Google Ads, kỹ sư dữ liệu doanh nghiệp và lập trình viên web.',
+      educationHeading: 'Học vấn',
+      items: [
+        {
+          id: 'tdcx',
+          organization: 'TDCX (Dự án Google)',
+          role: 'Chuyên viên Giải pháp Kỹ thuật',
+          period: '02/2024 đến nay',
+          location: 'Kuala Lumpur, Malaysia',
+          summary:
+            'Hỗ trợ kỹ thuật và viết giải pháp JavaScript/HTML cho khách hàng Google Ads, thiết kế hệ thống GTM/GA4/Conversion Tracking trọn gói và viết tài liệu dễ hiểu cho cả phía kinh doanh lẫn kỹ thuật.',
+          highlights: [
+            'Kiểm tra trực tiếp cấu trúc DOM và dataLayer trên website khách hàng để xử lý sai lệch chuyển đổi.',
+            'Thiết kế và kiểm chứng cấu trúc đo lường trên Google Tag Manager, Google Analytics 4 và Google Ads Conversion Tracking.',
+            'Viết hướng dẫn triển khai và tài liệu gỡ lỗi rõ ràng cho chủ doanh nghiệp và lập trình viên phía agency.',
+          ],
+        },
+        {
+          id: 'rackspace',
+          organization: 'Rackspace',
+          role: 'Kỹ sư Dữ liệu (Data Engineer)',
+          period: '06/2023 đến 02/2024',
+          location: 'TP. Hồ Chí Minh, Việt Nam',
+          summary:
+            'Thiết kế kiến trúc dữ liệu đám mây cho doanh nghiệp, tự động hóa nạp dữ liệu từ SAP và Oracle DMS, chuyển đổi hệ thống cũ và dựng báo cáo BI mẫu.',
+          highlights: [
+            'Xây dựng các lớp bảng Bronze, Silver và Gold theo chuẩn Medallion phục vụ báo cáo phân tích doanh nghiệp.',
+            'Tự động hóa pipeline thu thập dữ liệu vận hành theo lô từ SAP và Oracle DMS.',
+            'Chuyển đổi script SAP cũ sang hệ thống phân tích đám mây với kiểm chứng toàn vẹn 100% và báo cáo BI tương tác.',
+          ],
+        },
+        {
+          id: 'vietbando',
+          organization: 'Vietbando',
+          role: 'Lập trình viên Web',
+          period: '04/2021 đến 10/2021',
+          location: 'TP. Hồ Chí Minh, Việt Nam',
+          summary:
+            'Phát triển ứng dụng web phân tích video bằng React.js, tích hợp mô hình thị giác máy tính và tìm kiếm khung hình tùy chỉnh.',
+          highlights: [
+            'Phát triển giao diện React.js để tải video, xem từng khung hình nhận diện và truy vấn siêu dữ liệu.',
+            'Tích hợp pipeline phát hiện vật thể YOLO và tái nhận dạng ResNet trên tập dữ liệu Market-1501 và Duke MTMC.',
+            'Kết nối bộ phân tích câu truy vấn tự nhiên với chỉ mục khung hình để tìm nhanh đoạn video cần xem.',
+          ],
+        },
+      ],
+      education: {
+        institution: 'ĐH Khoa học Tự nhiên - ĐHQG TP.HCM',
+        degree: 'Cử nhân Công nghệ Thông tin (Khoa học Máy tính)',
+        period: '2018 đến 2022',
+        location: 'Việt Nam',
+      },
+    },
+    contactSection: {
+      title: 'Đang tìm người cho vị trí web hoặc tracking? Nhắn email cho mình nhé.',
+      description: `Mình đang ở ${CONTACT_DETAILS.location}. Email là cách liên hệ nhanh nhất, ngoài ra các kênh bên cạnh cũng luôn mở.`,
+      emailCta: 'Gửi email',
+      copyIdle: 'Sao chép email',
+      copyCopied: 'Đã sao chép',
+      copyError: 'Sao chép lỗi',
+      copyErrorTooltip: 'Trình duyệt đang chặn clipboard, bạn dùng trực tiếp nút email nhé',
+      labels: {
+        email: 'Email',
+        phone: 'Điện thoại',
+        linkedin: 'LinkedIn',
+        github: 'GitHub',
+      },
+    },
+    backToTopLabel: 'Lên đầu trang',
+  },
+};
+
 export function filterArchiveItems(
   items: ArchiveItem[],
   category: string
@@ -274,17 +680,6 @@ export function filterArchiveItems(
 
 export function collectAllVisibleStrings(): string[] {
   const strings: string[] = [
-    HERO_CONTENT.name,
-    HERO_CONTENT.headline,
-    HERO_CONTENT.subheadline,
-    HERO_CONTENT.location,
-    HERO_CONTENT.currentFocus,
-    HERO_CONTENT.primaryCta,
-    HERO_CONTENT.secondaryCta,
-    EDUCATION_ITEM.institution,
-    EDUCATION_ITEM.degree,
-    EDUCATION_ITEM.period,
-    EDUCATION_ITEM.location,
     CONTACT_DETAILS.email,
     CONTACT_DETAILS.phoneDisplay,
     CONTACT_DETAILS.linkedinDisplay,
@@ -292,18 +687,69 @@ export function collectAllVisibleStrings(): string[] {
     CONTACT_DETAILS.location,
   ];
 
-  for (const p of FEATURED_PROJECTS) {
-    strings.push(p.title, p.period, p.summary, p.liveCta, ...p.stack, ...p.highlights);
-    if (p.repoCta) strings.push(p.repoCta);
-  }
-  for (const c of CAPABILITY_GROUPS) {
-    strings.push(c.category, c.description, ...c.skills);
-  }
-  for (const a of ARCHIVE_ITEMS) {
-    strings.push(a.title, a.organization, a.period, a.category, a.summary, ...a.technologies);
-  }
-  for (const e of EXPERIENCE_ITEMS) {
-    strings.push(e.organization, e.role, e.period, e.location, e.summary, ...e.highlights);
+  for (const locale of ['en', 'vi'] as const) {
+    const content = PORTFOLIO_COPY[locale];
+    strings.push(
+      content.meta.title,
+      content.nav.primaryLabel,
+      content.nav.mobileLabel,
+      ...Object.values(content.nav.links),
+      content.nav.themeTooltip,
+      content.nav.themeAriaLabel,
+      content.nav.languageTooltip,
+      content.nav.languageAriaLabel,
+      content.nav.emailCta,
+      content.nav.openMenuLabel,
+      content.nav.closeMenuLabel,
+      content.hero.name,
+      content.hero.headline,
+      content.hero.subheadline,
+      content.hero.location,
+      content.hero.currentFocus,
+      content.hero.primaryCta,
+      content.hero.secondaryCta,
+      content.hero.portraitAlt,
+      content.projectsSection.title,
+      content.projectsSection.description,
+      content.projectsSection.opensInNewTab,
+      content.capabilitiesSection.title,
+      content.capabilitiesSection.description,
+      content.archiveSection.title,
+      content.archiveSection.filterGroupLabel,
+      ...Object.values(content.archiveSection.categoryLabels),
+      content.archiveSection.showingPrefix,
+      content.archiveSection.showingConnector,
+      content.experienceSection.title,
+      content.experienceSection.description,
+      content.experienceSection.educationHeading,
+      content.experienceSection.education.institution,
+      content.experienceSection.education.degree,
+      content.experienceSection.education.period,
+      content.experienceSection.education.location,
+      content.contactSection.title,
+      content.contactSection.description,
+      content.contactSection.emailCta,
+      content.contactSection.copyIdle,
+      content.contactSection.copyCopied,
+      content.contactSection.copyError,
+      content.contactSection.copyErrorTooltip,
+      ...Object.values(content.contactSection.labels),
+      content.backToTopLabel
+    );
+
+    for (const p of content.projectsSection.items) {
+      strings.push(p.title, p.period, p.summary, p.liveCta, p.imageAlt, ...p.stack, ...p.highlights);
+      if (p.repoCta) strings.push(p.repoCta);
+    }
+    for (const c of content.capabilitiesSection.items) {
+      strings.push(c.category, c.description, ...c.skills);
+    }
+    for (const a of content.archiveSection.items) {
+      strings.push(a.title, a.organization, a.period, a.category, a.summary, ...a.technologies);
+    }
+    for (const e of content.experienceSection.items) {
+      strings.push(e.organization, e.role, e.period, e.location, e.summary, ...e.highlights);
+    }
   }
 
   return strings;

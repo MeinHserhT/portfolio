@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 
 interface ProjectPreviewFrameProps {
   projectId: string;
+  alt?: string;
 }
 
 const PREVIEW_IMAGES: Record<string, { src: StaticImageData; alt: string; testId: string }> = {
@@ -23,7 +24,7 @@ const PREVIEW_IMAGES: Record<string, { src: StaticImageData; alt: string; testId
   },
 };
 
-export default function ProjectPreviewFrame({ projectId }: ProjectPreviewFrameProps) {
+export default function ProjectPreviewFrame({ projectId, alt }: ProjectPreviewFrameProps) {
   const preview = PREVIEW_IMAGES[projectId] ?? PREVIEW_IMAGES.tabflow;
   const [loaded, setLoaded] = useState(false);
 
@@ -38,7 +39,7 @@ export default function ProjectPreviewFrame({ projectId }: ProjectPreviewFramePr
     >
       <Image
         src={preview.src}
-        alt={preview.alt}
+        alt={alt ?? preview.alt}
         placeholder="blur"
         sizes="(min-width: 1120px) 1056px, 100vw"
         onLoad={() => setLoaded(true)}

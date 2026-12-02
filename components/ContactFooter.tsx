@@ -3,25 +3,22 @@
 import React, { useState } from 'react';
 import { AlertCircle, ArrowUpRight, Check, Copy, Mail } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { CONTACT_DETAILS, HERO_CONTENT } from '@/lib/portfolio-data';
+import { CONTACT_DETAILS } from '@/lib/portfolio-data';
 import { SPRING_SNAPPY } from '@/lib/motion';
 import { cn } from '@/lib/utils';
+import { useLanguage } from './LanguageProvider';
 import SectionHeader from './SectionHeader';
 import { Tooltip } from './Tooltip';
 import { buttonVariants } from './ui/button';
 
 type CopyState = 'idle' | 'copied' | 'error';
 
-const COPY_LABEL: Record<CopyState, { icon: typeof Copy; text: string }> = {
-  idle: { icon: Copy, text: 'Copy email' },
-  copied: { icon: Check, text: 'Copied' },
-  error: { icon: AlertCircle, text: 'Copy failed' },
-};
-
 const linkClass =
   'underline decoration-[var(--border)] underline-offset-4 hover:text-[var(--accent-text)] hover:decoration-[var(--accent-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]';
 
 export default function ContactFooter() {
+  const { copy } = useLanguage();
+  const { contactSection, hero } = copy;
   const [copyState, setCopyState] = useState<CopyState>('idle');
   const [shakeCount, setShakeCount] = useState(0);
 
@@ -38,11 +35,17 @@ export default function ContactFooter() {
     setTimeout(() => setCopyState('idle'), 2000);
   };
 
-  const { icon: CopyIcon, text: copyText } = COPY_LABEL[copyState];
+  const copyConfig: Record<CopyState, { icon: typeof Copy; text: string }> = {
+    idle: { icon: Copy, text: contactSection.copyIdle },
+    copied: { icon: Check, text: contactSection.copyCopied },
+    error: { icon: AlertCircle, text: contactSection.copyError },
+  };
+  const { icon: CopyIcon, text: copyText } = copyConfig[copyState];
 
-  const rows: { label: string; value: React.ReactNode }[] = [
+  const rows: { id: string; label: string; value: React.ReactNode }[] = [
     {
-      label: 'Email',
+      id: 'email',
+      label: contactSection.labels.email,
       value: (
         <a href={CONTACT_DETAILS.emailHref} className={linkClass}>
           {CONTACT_DETAILS.email}
@@ -50,7 +53,8 @@ export default function ContactFooter() {
       ),
     },
     {
-      label: 'Phone',
+      id: 'phone',
+      label: contactSection.labels.phone,
       value: (
         <a href={CONTACT_DETAILS.phoneHref} className={cn(linkClass, 'tabular-nums')}>
           {CONTACT_DETAILS.phoneDisplay}
@@ -58,7 +62,8 @@ export default function ContactFooter() {
       ),
     },
     {
-      label: 'LinkedIn',
+      id: 'linkedin',
+      label: contactSection.labels.linkedin,
       value: (
         <a
           href={CONTACT_DETAILS.linkedinUrl}
@@ -72,7 +77,8 @@ export default function ContactFooter() {
       ),
     },
     {
-      label: 'GitHub',
+      id: 'github',
+      label: contactSection.labels.github,
       value: (
         <a
           href={CONTACT_DETAILS.githubUrl}
@@ -94,8 +100,8 @@ export default function ContactFooter() {
           <SectionHeader
             id="contact-heading"
             stacked
-            title="Hiring for a web or tracking role? Email me."
-            description={`Based in ${CONTACT_DETAILS.location}. Email is quickest, and the other channels on the right work too.`}
+            title={contactSection.title}
+            description={contactSection.description}
           />
 
           <div className="flex flex-wrap items-center gap-3">
@@ -104,13 +110,13 @@ export default function ContactFooter() {
               className={buttonVariants({ variant: 'primary', size: 'md', className: 'flex-1 sm:flex-initial' })}
             >
               <Mail strokeWidth={1.75} aria-hidden="true" />
-              <span>Email Minh</span>
+              <span>{contactSection.emailCta}</span>
             </a>
 
             <Tooltip
               content={
                 copyState === 'error'
-                  ? 'Clipboard is blocked here, use the email link instead'
+                  ? contactSection.copyErrorTooltip
                   : CONTACT_DETAILS.email
               }
               side="top"
@@ -132,7 +138,7 @@ export default function ContactFooter() {
               >
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.span
-                    key={copyState}
+                    key={`${copyState}-${copyText}`}
                     initial={{ opacity: 0, scale: 0.97 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.97 }}
@@ -155,7 +161,7 @@ export default function ContactFooter() {
         <dl className="lg:col-span-6 self-end divide-y divide-[var(--border)] border-t border-b border-[var(--border)]">
           {rows.map((row) => (
             <div
-              key={row.label}
+              key={row.id}
               className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-1"
             >
               <dt className="text-sm text-[var(--ink-muted)]">{row.label}</dt>
@@ -166,7 +172,7 @@ export default function ContactFooter() {
       </div>
 
       <p className="pt-6 text-sm text-[var(--ink-muted)] tabular-nums">
-        © {new Date().getFullYear()} {HERO_CONTENT.name}
+        © {new Date().getFullYear()} {hero.name}
       </p>
     </footer>
   );
