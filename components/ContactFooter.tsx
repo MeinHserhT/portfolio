@@ -1,144 +1,173 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ArrowUpRight, Check, Copy } from 'lucide-react';
+import { AlertCircle, ArrowUpRight, Check, Copy, Mail } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { CONTACT_DETAILS, HERO_CONTENT } from '@/lib/portfolio-data';
+import { SPRING_SNAPPY } from '@/lib/motion';
+import { cn } from '@/lib/utils';
+import SectionHeader from './SectionHeader';
+import { Tooltip } from './Tooltip';
+import { buttonVariants } from './ui/button';
+
+type CopyState = 'idle' | 'copied' | 'error';
+
+const COPY_LABEL: Record<CopyState, { icon: typeof Copy; text: string }> = {
+  idle: { icon: Copy, text: 'Copy email' },
+  copied: { icon: Check, text: 'Copied' },
+  error: { icon: AlertCircle, text: 'Copy failed' },
+};
+
+const linkClass =
+  'underline decoration-[var(--border)] underline-offset-4 hover:text-[var(--accent-text)] hover:decoration-[var(--accent-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]';
 
 export default function ContactFooter() {
-  const [copied, setCopied] = useState(false);
+  const [copyState, setCopyState] = useState<CopyState>('idle');
+  const [shakeCount, setShakeCount] = useState(0);
 
   const handleCopyEmail = async () => {
     try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard API unavailable');
       await navigator.clipboard.writeText(CONTACT_DETAILS.email);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      setCopyState('copied');
     } catch {
-      setCopied(false);
+      // Shake on error when clipboard copy fails
+      setCopyState('error');
+      setShakeCount((n) => n + 1);
     }
+    setTimeout(() => setCopyState('idle'), 2000);
   };
 
-  return (
-    <footer
-      id="contact"
-      aria-labelledby="contact-heading"
-      className="py-12 sm:py-24"
-    >
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-10 pb-12 sm:pb-14 border-b border-[#E5E5E0]">
-        <div className="reveal lg:col-span-6">
-          <p className="text-xs font-mono text-[#575754] mb-2">
-            05 · Public Contact Details
-          </p>
-          <h2
-            id="contact-heading"
-            className="font-serif text-2xl sm:text-3xl font-normal tracking-tight text-[#141413] mb-3.5 sm:mb-4"
-          >
-            Direct Contact
-          </h2>
-          <p className="text-sm sm:text-[15px] text-[#575754] leading-relaxed max-w-md mb-6">
-            Based in {CONTACT_DETAILS.location}. Reach out directly via email, phone, LinkedIn, or GitHub for technical consulting and web development roles.
-          </p>
+  const { icon: CopyIcon, text: copyText } = COPY_LABEL[copyState];
 
-          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+  const rows: { label: string; value: React.ReactNode }[] = [
+    {
+      label: 'Email',
+      value: (
+        <a href={CONTACT_DETAILS.emailHref} className={linkClass}>
+          {CONTACT_DETAILS.email}
+        </a>
+      ),
+    },
+    {
+      label: 'Phone',
+      value: (
+        <a href={CONTACT_DETAILS.phoneHref} className={cn(linkClass, 'tabular-nums')}>
+          {CONTACT_DETAILS.phoneDisplay}
+        </a>
+      ),
+    },
+    {
+      label: 'LinkedIn',
+      value: (
+        <a
+          href={CONTACT_DETAILS.linkedinUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={cn(linkClass, 'inline-flex items-center gap-1')}
+        >
+          {CONTACT_DETAILS.linkedinDisplay}
+          <ArrowUpRight strokeWidth={1.75} className="size-4 shrink-0" aria-hidden="true" />
+        </a>
+      ),
+    },
+    {
+      label: 'GitHub',
+      value: (
+        <a
+          href={CONTACT_DETAILS.githubUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={cn(linkClass, 'inline-flex items-center gap-1')}
+        >
+          {CONTACT_DETAILS.githubDisplay}
+          <ArrowUpRight strokeWidth={1.75} className="size-4 shrink-0" aria-hidden="true" />
+        </a>
+      ),
+    },
+  ];
+
+  return (
+    <footer id="contact" aria-labelledby="contact-heading" className="pt-14 sm:pt-24 pb-10">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 pb-14 border-b border-[var(--border)]">
+        <div className="lg:col-span-6">
+          <SectionHeader
+            id="contact-heading"
+            stacked
+            title="Hiring for a web or tracking role? Email me."
+            description={`Based in ${CONTACT_DETAILS.location}. Email is quickest, and the other channels on the right work too.`}
+          />
+
+          <div className="flex flex-wrap items-center gap-3">
             <a
               href={CONTACT_DETAILS.emailHref}
-              className="sweep group flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] text-xs font-medium text-white bg-[#1F4E3D] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F4E3D]"
+              className={buttonVariants({ variant: 'primary', size: 'md', className: 'flex-1 sm:flex-initial' })}
             >
+              <Mail strokeWidth={1.75} aria-hidden="true" />
               <span>Email Minh</span>
-              <ArrowUpRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
             </a>
 
-            <button
-              type="button"
-              onClick={handleCopyEmail}
-              className="sweep group [--sweep:#141413] flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] text-xs font-mono text-[#141413] hover:text-white bg-white border border-[#E5E5E0] hover:border-[#141413] transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F4E3D]"
+            <Tooltip
+              content={
+                copyState === 'error'
+                  ? 'Clipboard is blocked here, use the email link instead'
+                  : CONTACT_DETAILS.email
+              }
+              side="top"
             >
-              {copied ? (
-                <>
-                  <Check className="w-3.5 h-3.5 text-[#1F4E3D] group-hover:text-white" aria-hidden="true" />
-                  <span>Copied Address</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Copy Email</span>
-                </>
-              )}
-            </button>
+              <button
+                key={shakeCount}
+                type="button"
+                onClick={handleCopyEmail}
+                aria-live="polite"
+                className={buttonVariants({
+                  variant: 'secondary',
+                  size: 'md',
+                  className: cn(
+                    'group flex-1 sm:flex-initial min-w-[9.5rem]',
+                    copyState === 'error' &&
+                      'animate-shake border-[var(--error)] text-[var(--error)] hover:border-[var(--error)]'
+                  ),
+                })}
+              >
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.span
+                    key={copyState}
+                    initial={{ opacity: 0, scale: 0.97 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.97 }}
+                    transition={SPRING_SNAPPY}
+                    className="inline-flex items-center gap-2"
+                  >
+                    <CopyIcon
+                      strokeWidth={1.75}
+                      className={copyState === 'copied' ? 'text-[var(--accent-text)] group-hover:text-current' : undefined}
+                      aria-hidden="true"
+                    />
+                    <span>{copyText}</span>
+                  </motion.span>
+                </AnimatePresence>
+              </button>
+            </Tooltip>
           </div>
         </div>
 
-        <div className="lg:col-span-6">
-          <dl className="divide-y divide-[#E5E5E0] border-t border-b border-[#E5E5E0]">
-            <div className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-              <dt className="text-xs font-mono text-[#575754]">Email</dt>
-              <dd className="text-xs sm:text-sm font-mono text-[#141413] break-all sm:break-normal">
-                <a
-                  href={CONTACT_DETAILS.emailHref}
-                  className="hover:underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F4E3D]"
-                >
-                  {CONTACT_DETAILS.email}
-                </a>
-              </dd>
+        <dl className="lg:col-span-6 self-end divide-y divide-[var(--border)] border-t border-b border-[var(--border)]">
+          {rows.map((row) => (
+            <div
+              key={row.label}
+              className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-1"
+            >
+              <dt className="text-sm text-[var(--ink-muted)]">{row.label}</dt>
+              <dd className="text-sm text-[var(--ink)] break-all sm:break-normal">{row.value}</dd>
             </div>
-
-            <div className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-              <dt className="text-xs font-mono text-[#575754]">Phone</dt>
-              <dd className="text-xs sm:text-sm font-mono text-[#141413] tabular-nums">
-                <a
-                  href={CONTACT_DETAILS.phoneHref}
-                  className="hover:underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F4E3D]"
-                >
-                  {CONTACT_DETAILS.phoneDisplay}
-                </a>
-              </dd>
-            </div>
-
-            <div className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-              <dt className="text-xs font-mono text-[#575754]">LinkedIn</dt>
-              <dd className="text-xs sm:text-sm font-mono text-[#141413] break-all sm:break-normal">
-                <a
-                  href={CONTACT_DETAILS.linkedinUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 hover:underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F4E3D]"
-                >
-                  <span>{CONTACT_DETAILS.linkedinDisplay}</span>
-                  <ArrowUpRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                </a>
-              </dd>
-            </div>
-
-            <div className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-              <dt className="text-xs font-mono text-[#575754]">GitHub</dt>
-              <dd className="text-xs sm:text-sm font-mono text-[#141413] break-all sm:break-normal">
-                <a
-                  href={CONTACT_DETAILS.githubUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 hover:underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F4E3D]"
-                >
-                  <span>{CONTACT_DETAILS.githubDisplay}</span>
-                  <ArrowUpRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                </a>
-              </dd>
-            </div>
-
-            <div className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-              <dt className="text-xs font-mono text-[#575754]">Location</dt>
-              <dd className="text-xs sm:text-sm font-mono text-[#141413]">
-                {CONTACT_DETAILS.location}
-              </dd>
-            </div>
-          </dl>
-        </div>
+          ))}
+        </dl>
       </div>
 
-      <div className="pt-6 sm:pt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 text-xs font-mono text-[#575754]">
-        <span>
-          {HERO_CONTENT.name} · {HERO_CONTENT.headline}
-        </span>
-        <span>Built with Next.js, TypeScript, and Tailwind CSS</span>
-      </div>
+      <p className="pt-6 text-sm text-[var(--ink-muted)] tabular-nums">
+        © {new Date().getFullYear()} {HERO_CONTENT.name}
+      </p>
     </footer>
   );
 }

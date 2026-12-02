@@ -45,15 +45,21 @@ export const metadata: Metadata = {
   },
 };
 
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('theme');var d=t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches);if(d){document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark';}}catch(e){}})();`;
+
 export default function RootLayout({children}: {children: React.ReactNode}) {
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${playfair.variable} ${beVietnamPro.variable} ${jetbrainsMono.variable} scroll-smooth`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{__html: THEME_INIT_SCRIPT}} />
+      </head>
       <body
         suppressHydrationWarning
-        className="font-sans bg-[#FAFAF8] text-[#141413] antialiased"
+        className="font-sans bg-[var(--bg)] text-[var(--ink)] antialiased"
       >
         {children}
       </body>
