@@ -2,35 +2,46 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ARCHIVE_ITEMS, filterArchiveItems } from '@/lib/portfolio-data';
+import { filterArchiveItems, type ArchiveFilter } from '@/lib/portfolio-data';
 import { SPRING_GENTLE, SPRING_SNAPPY } from '@/lib/motion';
+import { useLanguage } from './LanguageProvider';
 import SectionHeader from './SectionHeader';
 
-const CATEGORIES = [
+const CATEGORIES: readonly ArchiveFilter[] = [
   'All',
   'Automation & AI',
   'Tracking & Web',
   'Data & Cloud',
   'Computer Vision & Web',
-] as const;
+];
 
 export default function ArchiveSection() {
-  const [selectedCategory, setSelectedCategory] = useState<string>('All');
+  const { locale, copy } = useLanguage();
+  const {
+    title,
+    filterGroupLabel,
+    categoryLabels,
+    showingPrefix,
+    showingConnector,
+    items,
+  } = copy.archiveSection;
+
+  const [selectedCategory, setSelectedCategory] = useState<ArchiveFilter>('All');
   const [direction, setDirection] = useState<number>(1);
   const contentRef = useRef<HTMLDivElement>(null);
   const [measuredHeight, setMeasuredHeight] = useState<number | 'auto'>('auto');
 
-  const filteredItems = filterArchiveItems(ARCHIVE_ITEMS, selectedCategory);
+  const filteredItems = filterArchiveItems(items, selectedCategory);
 
-  const handleSelectCategory = (category: string) => {
+  const handleSelectCategory = (category: ArchiveFilter) => {
     if (category === selectedCategory) return;
-    const prevIdx = CATEGORIES.indexOf(selectedCategory as (typeof CATEGORIES)[number]);
-    const nextIdx = CATEGORIES.indexOf(category as (typeof CATEGORIES)[number]);
+    const prevIdx = CATEGORIES.indexOf(selectedCategory);
+    const nextIdx = CATEGORIES.indexOf(category);
     setDirection(nextIdx >= prevIdx ? 1 : -1);
     setSelectedCategory(category);
   };
 
-  // Smooth height: auto when switching between 4 items and 1 item
+  // Smooth height: auto when switching between 4 items, 1 item, or EN/VI copy length
   useEffect(() => {
     const el = contentRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
@@ -39,7 +50,7 @@ export default function ArchiveSection() {
     });
     observer.observe(el);
     return () => observer.disconnect();
-  }, [selectedCategory]);
+  }, [selectedCategory, locale]);
 
   return (
     <section
@@ -47,16 +58,13 @@ export default function ArchiveSection() {
       aria-labelledby="archive-heading"
       className="py-14 sm:py-24 border-b border-[var(--border)]"
     >
-      <SectionHeader
-        id="archive-heading"
-        title="Support tools, tracking setups, data pipelines, and computer vision"
-      />
+      <SectionHeader id="archive-heading" title={title} />
 
       <div className="reveal flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         {/* Outer radius 8px with 4px padding, so each pill gets 8 - 4 = 4px */}
         <div
           role="group"
-          aria-label="Filter earlier work by domain"
+          aria-label={filterGroupLabel}
           style={{ '--outer': '8px', '--pad': '4px' } as React.CSSProperties}
           className="grid grid-cols-2 sm:inline-flex sm:flex-wrap items-center gap-1 p-[var(--pad)] rounded-[var(--outer)] border border-[var(--border)] bg-[var(--surface)] w-full sm:w-auto"
         >
@@ -68,7 +76,7 @@ export default function ArchiveSection() {
                 type="button"
                 onClick={() => handleSelectCategory(category)}
                 aria-pressed={isActive}
-                className={`press relative ${category === 'All' ? 'col-span-2' : ''} h-10 sm:h-8 px-3 rounded-[calc(var(--outer)-var(--pad))] text-xs font-medium text-center cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${
+                className={`press relative ${category === 'All' ? 'col-span-2' : ''} h-11 sm:h-8 px-3 rounded-[calc(var(--outer)-var(--pad))] text-xs font-medium text-center cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${
                   isActive
                     ? 'text-[var(--accent-fg)]'
                     : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
@@ -82,7 +90,7 @@ export default function ArchiveSection() {
                     className="absolute inset-0 rounded-[calc(var(--outer)-var(--pad))] bg-[var(--accent)]"
                   />
                 )}
-                <span className="relative z-10">{category}</span>
+                <span className="relative z-10">{categoryLabels[category]}</span>
               </button>
             );
           })}
@@ -90,7 +98,7 @@ export default function ArchiveSection() {
 
         {/* Useful feedback: the count updates and animates when the filter changes */}
         <p aria-live="polite" className="text-sm text-[var(--ink-muted)] tabular-nums">
-          Showing{' '}
+          {showingPrefix}{' '}
           <motion.span
             key={filteredItems.length}
             initial={{ opacity: 0, y: -4 }}
@@ -100,7 +108,7 @@ export default function ArchiveSection() {
           >
             {filteredItems.length}
           </motion.span>{' '}
-          of {ARCHIVE_ITEMS.length}
+          {showingConnector} {items.length}
         </p>
       </div>
 

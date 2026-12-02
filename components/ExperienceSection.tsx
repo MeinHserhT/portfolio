@@ -1,8 +1,13 @@
+'use client';
+
 import React from 'react';
-import { EXPERIENCE_ITEMS, EDUCATION_ITEM } from '@/lib/portfolio-data';
+import { useLanguage } from './LanguageProvider';
 import SectionHeader from './SectionHeader';
 
 export default function ExperienceSection() {
+  const { copy } = useLanguage();
+  const { title, description, educationHeading, items, education } = copy.experienceSection;
+
   return (
     <section
       id="experience"
@@ -11,12 +16,12 @@ export default function ExperienceSection() {
     >
       <SectionHeader
         id="experience-heading"
-        title="Three roles across Kuala Lumpur and Ho Chi Minh City"
-        description="Technical consulting for Google Ads clients, enterprise data engineering, and an early web developer role."
+        title={title}
+        description={description}
       />
 
       <div className="divide-y divide-[var(--border)] border-t border-b border-[var(--border)]">
-        {EXPERIENCE_ITEMS.map((role) => (
+        {items.map((role) => (
           <article
             key={role.id}
             className="reveal py-8 sm:py-10 grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-10"
@@ -50,17 +55,19 @@ export default function ExperienceSection() {
         <article className="py-8 sm:py-10 grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-10">
           <div className="lg:col-span-4">
             <p className="text-sm text-[var(--ink-muted)] tabular-nums mb-1.5">
-              {EDUCATION_ITEM.period}
+              {education.period}
             </p>
-            <h3 className="font-serif text-xl font-normal text-[var(--ink)]">Education</h3>
-            <p className="text-sm text-[var(--ink-muted)] mt-0.5">{EDUCATION_ITEM.location}</p>
+            <h3 className="font-serif text-xl font-normal text-[var(--ink)]">
+              {educationHeading}
+            </h3>
+            <p className="text-sm text-[var(--ink-muted)] mt-0.5">{education.location}</p>
           </div>
 
           <div className="lg:col-span-8">
             <h4 className="text-base font-semibold text-[var(--ink)]">
-              {EDUCATION_ITEM.institution}
+              {education.institution}
             </h4>
-            <p className="text-sm text-[var(--ink-muted)] mt-1">{EDUCATION_ITEM.degree}</p>
+            <p className="text-sm text-[var(--ink-muted)] mt-1">{education.degree}</p>
           </div>
         </article>
       </div>

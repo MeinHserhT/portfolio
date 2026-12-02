@@ -1,11 +1,16 @@
+'use client';
+
 import React from 'react';
 import { ArrowUpRight, Code2 } from 'lucide-react';
-import { FEATURED_PROJECTS } from '@/lib/portfolio-data';
+import { useLanguage } from './LanguageProvider';
 import ProjectPreviewFrame from './ProjectPreviewFrame';
 import SectionHeader from './SectionHeader';
 import { buttonVariants } from './ui/button';
 
 export default function FeaturedProjectsSection() {
+  const { copy } = useLanguage();
+  const { title, description, opensInNewTab, items } = copy.projectsSection;
+
   return (
     <section
       id="projects"
@@ -14,12 +19,12 @@ export default function FeaturedProjectsSection() {
     >
       <SectionHeader
         id="projects-heading"
-        title="A tab organizer and a real-time Xiangqi game"
-        description="Both are Next.js apps I built and deployed. The screenshots below are taken from the live sites."
+        title={title}
+        description={description}
       />
 
       <div className="space-y-12 sm:space-y-16">
-        {FEATURED_PROJECTS.map((project) => (
+        {items.map((project) => (
           <article
             key={project.id}
             className="reveal overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)]"
@@ -29,10 +34,10 @@ export default function FeaturedProjectsSection() {
               href={project.liveUrl}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={`${project.liveCta} (opens in new tab)`}
+              aria-label={`${project.liveCta} (${opensInNewTab})`}
               className="group block border-b border-[var(--border)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)]"
             >
-              <ProjectPreviewFrame projectId={project.id} />
+              <ProjectPreviewFrame projectId={project.id} alt={project.imageAlt} />
             </a>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 p-5 sm:p-8 lg:p-10">

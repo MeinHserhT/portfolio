@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { ArrowUp } from 'lucide-react';
+import { useLanguage } from './LanguageProvider';
 import { Tooltip } from './Tooltip';
 import { buttonVariants } from './ui/button';
 
@@ -16,6 +17,7 @@ function cueArrival(target: HTMLElement) {
 }
 
 export default function SmoothScroll() {
+  const { copy } = useLanguage();
   const [showTop, setShowTop] = useState(false);
 
   useEffect(() => {
@@ -79,10 +81,10 @@ export default function SmoothScroll() {
         showTop ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-2 scale-[0.97]'
       }`}
     >
-      <Tooltip content="Back to top" side="left">
+      <Tooltip content={copy.backToTopLabel} side="left">
         <a
           href="#top"
-          aria-label="Back to top"
+          aria-label={copy.backToTopLabel}
           className={buttonVariants({ variant: 'secondary', size: 'iconLg' })}
         >
           <ArrowUp strokeWidth={1.75} aria-hidden="true" />
