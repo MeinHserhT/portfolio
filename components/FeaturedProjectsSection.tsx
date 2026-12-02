@@ -40,28 +40,30 @@ export default function FeaturedProjectsSection() {
               <ProjectPreviewFrame projectId={project.id} alt={project.imageAlt} />
             </a>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 p-5 sm:p-8 lg:p-10">
-              <div className="lg:col-span-7 min-w-0">
-                <p className="text-sm text-[var(--accent-text)] tabular-nums mb-2">
-                  {project.period}
-                </p>
-                <h3 className="font-serif text-2xl sm:text-[30px] font-normal tracking-tight text-[var(--ink)] leading-tight mb-4">
-                  {project.title}
-                </h3>
-                <p className="text-[15px] text-[var(--ink-muted)] leading-relaxed">
-                  {project.summary}
-                </p>
-              </div>
+            <div className="p-5 sm:p-7 lg:p-8">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10">
+                <div className="lg:col-span-5 min-w-0">
+                  <p className="text-sm text-[var(--accent-text)] tabular-nums mb-1.5">
+                    {project.period}
+                  </p>
+                  <h3 className="font-serif text-2xl sm:text-[28px] font-normal tracking-tight text-[var(--ink)] leading-tight mb-3">
+                    {project.title}
+                  </h3>
+                  <p className="text-[15px] text-[var(--ink-muted)] leading-relaxed">
+                    {project.summary}
+                  </p>
+                </div>
 
-              <div className="lg:col-span-5 min-w-0 flex flex-col gap-6">
-                <ul className="space-y-2.5 list-disc pl-4 marker:text-[var(--ink-muted)]">
+                <ul className="lg:col-span-7 min-w-0 space-y-2.5 list-disc pl-4 marker:text-[var(--ink-muted)] lg:border-l lg:border-[var(--border)] lg:pl-8">
                   {project.highlights.map((item) => (
                     <li key={item} className="text-sm text-[var(--ink-secondary)] leading-relaxed pl-1">
                       {item}
                     </li>
                   ))}
                 </ul>
+              </div>
 
+              <div className="mt-6 pt-5 border-t border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <p className="font-mono text-xs text-[var(--ink-muted)]">
                   {project.stack.join(' / ')}
                 </p>
