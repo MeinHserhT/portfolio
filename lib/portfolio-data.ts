@@ -69,8 +69,8 @@ export const HERO_CONTENT = {
     'Currently supporting Google Ads as a Technical Solution Specialist at TDCX in Kuala Lumpur. I debug front-end web ecosystems, build reliable conversion tracking architectures, and ship web applications with Next.js, React, and JavaScript.',
   location: 'Kuala Lumpur, Malaysia',
   currentFocus: 'TDCX (Google Project) · Web Applications & Tracking Architecture',
-  primaryCta: 'View Recent Projects',
-  secondaryCta: 'Email Minh',
+  primaryCta: 'Email Minh',
+  secondaryCta: 'See the projects',
 };
 
 export const FEATURED_PROJECTS: FeaturedProject[] = [
@@ -91,7 +91,7 @@ export const FEATURED_PROJECTS: FeaturedProject[] = [
     liveCta: 'Open TabFlow',
     repoUrl: 'https://github.com/MeinHserhT/savetab',
     repoCta: 'View Source',
-    imagePath: '/assets/aistudio/Gemini_Generated_Image_xgvkpxgvkpxgvkpx_b98a5ff8.jpeg',
+    imagePath: '/assets/projects/tabflow.webp',
   },
   {
     id: 'xiangqi',
@@ -108,7 +108,7 @@ export const FEATURED_PROJECTS: FeaturedProject[] = [
     ],
     liveUrl: 'https://cotuongonl.vercel.app/',
     liveCta: 'Play Xiangqi Master',
-    imagePath: '/assets/aistudio/Gemini_Generated_Image_q9j23aq9j23aq9j2_6e7ce506.jpeg',
+    imagePath: '/assets/projects/xiangqi.webp',
   },
 ];
 

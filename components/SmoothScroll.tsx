@@ -2,6 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import { ArrowUp } from 'lucide-react';
+import { Tooltip } from './Tooltip';
+import { buttonVariants } from './ui/button';
 
 const easeInOutCubic = (t: number) =>
   t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
@@ -70,20 +72,22 @@ export default function SmoothScroll() {
   }, []);
 
   return (
-    // .sweep forces position: relative, so the fixed positioning lives on this wrapper
+    // Enters from scale 0.97 using transform only
     <div
       inert={!showTop}
-      className={`fixed right-4 bottom-4 sm:right-6 sm:bottom-6 z-30 transition-[opacity,translate] duration-300 ${
-        showTop ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'
+      className={`fixed right-4 bottom-4 sm:right-6 sm:bottom-6 z-30 transition-[opacity,transform] duration-300 ${
+        showTop ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-2 scale-[0.97]'
       }`}
     >
-      <a
-        href="#top"
-        aria-label="Back to top"
-        className="sweep [--sweep:#141413] inline-flex items-center justify-center w-11 h-11 border border-[#E5E5E0] bg-white text-[#141413] hover:text-white hover:border-[#141413] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F4E3D]"
-      >
-        <ArrowUp className="w-4 h-4" aria-hidden="true" />
-      </a>
+      <Tooltip content="Back to top" side="left">
+        <a
+          href="#top"
+          aria-label="Back to top"
+          className={buttonVariants({ variant: 'secondary', size: 'iconLg' })}
+        >
+          <ArrowUp strokeWidth={1.75} aria-hidden="true" />
+        </a>
+      </Tooltip>
     </div>
   );
 }

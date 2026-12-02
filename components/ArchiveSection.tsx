@@ -1,7 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { ARCHIVE_ITEMS, filterArchiveItems } from '@/lib/portfolio-data';
+import { SPRING_GENTLE, SPRING_SNAPPY } from '@/lib/motion';
+import SectionHeader from './SectionHeader';
 
 const CATEGORIES = [
   'All',
@@ -13,32 +16,49 @@ const CATEGORIES = [
 
 export default function ArchiveSection() {
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
+  const [direction, setDirection] = useState<number>(1);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [measuredHeight, setMeasuredHeight] = useState<number | 'auto'>('auto');
 
   const filteredItems = filterArchiveItems(ARCHIVE_ITEMS, selectedCategory);
+
+  const handleSelectCategory = (category: string) => {
+    if (category === selectedCategory) return;
+    const prevIdx = CATEGORIES.indexOf(selectedCategory as (typeof CATEGORIES)[number]);
+    const nextIdx = CATEGORIES.indexOf(category as (typeof CATEGORIES)[number]);
+    setDirection(nextIdx >= prevIdx ? 1 : -1);
+    setSelectedCategory(category);
+  };
+
+  // Smooth height: auto when switching between 4 items and 1 item
+  useEffect(() => {
+    const el = contentRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) setMeasuredHeight(entry.contentRect.height);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [selectedCategory]);
 
   return (
     <section
       id="archive"
       aria-labelledby="archive-heading"
-      className="py-12 sm:py-24 border-b border-[#E5E5E0]"
+      className="py-14 sm:py-24 border-b border-[var(--border)]"
     >
-      <div className="reveal flex flex-col lg:flex-row lg:items-end justify-between gap-5 sm:gap-6 mb-8 sm:mb-10">
-        <div>
-          <p className="text-xs font-mono text-[#575754] mb-2">
-            03 · Secondary Engineering Archive
-          </p>
-          <h2
-            id="archive-heading"
-            className="font-serif text-2xl sm:text-3xl font-normal tracking-tight text-[#141413]"
-          >
-            Earlier Engineering Work
-          </h2>
-        </div>
+      <SectionHeader
+        id="archive-heading"
+        title="Support tools, tracking setups, data pipelines, and computer vision"
+      />
 
+      <div className="reveal flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        {/* Outer radius 8px with 4px padding, so each pill gets 8 - 4 = 4px */}
         <div
           role="group"
-          aria-label="Filter earlier engineering work by domain"
-          className="grid grid-cols-2 sm:inline-flex sm:flex-wrap items-center gap-1.5 border border-[#E5E5E0] bg-white p-1 w-full sm:w-auto"
+          aria-label="Filter earlier work by domain"
+          style={{ '--outer': '8px', '--pad': '4px' } as React.CSSProperties}
+          className="grid grid-cols-2 sm:inline-flex sm:flex-wrap items-center gap-1 p-[var(--pad)] rounded-[var(--outer)] border border-[var(--border)] bg-[var(--surface)] w-full sm:w-auto"
         >
           {CATEGORIES.map((category) => {
             const isActive = selectedCategory === category;
@@ -46,55 +66,89 @@ export default function ArchiveSection() {
               <button
                 key={category}
                 type="button"
-                onClick={() => setSelectedCategory(category)}
+                onClick={() => handleSelectCategory(category)}
                 aria-pressed={isActive}
-                className={`${category === 'All' ? 'col-span-2' : ''} px-2.5 sm:px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-[11px] sm:text-xs font-mono text-center transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#1F4E3D] ${
+                className={`press relative ${category === 'All' ? 'col-span-2' : ''} h-10 sm:h-8 px-3 rounded-[calc(var(--outer)-var(--pad))] text-xs font-medium text-center cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${
                   isActive
-                    ? 'bg-[#141413] text-[#FAFAF8]'
-                    : 'text-[#575754] hover:text-[#141413]'
+                    ? 'text-[var(--accent-fg)]'
+                    : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
                 }`}
               >
-                {category}
+                {isActive && (
+                  <motion.span
+                    layoutId="archive-active-pill"
+                    transition={SPRING_SNAPPY}
+                    aria-hidden="true"
+                    className="absolute inset-0 rounded-[calc(var(--outer)-var(--pad))] bg-[var(--accent)]"
+                  />
+                )}
+                <span className="relative z-10">{category}</span>
               </button>
             );
           })}
         </div>
-      </div>
 
-      <div className="border-t border-[#E5E5E0]">
-        {filteredItems.map((item) => (
-          <article
-            key={item.id}
-            className="reveal row group py-7 border-b border-[#E5E5E0] grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-8 items-start"
+        {/* Useful feedback: the count updates and animates when the filter changes */}
+        <p aria-live="polite" className="text-sm text-[var(--ink-muted)] tabular-nums">
+          Showing{' '}
+          <motion.span
+            key={filteredItems.length}
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={SPRING_SNAPPY}
+            className="inline-block text-[var(--ink)] font-medium"
           >
-            <div className="lg:col-span-4">
-              <div className="flex items-center gap-2 text-xs font-mono text-[#575754] tabular-nums mb-1.5">
-                <span className="text-[#141413] font-semibold transition group-hover:translate-x-1 group-hover:text-[#1F4E3D]">{item.index}</span>
-                <span aria-hidden="true">·</span>
-                <span>{item.period}</span>
-              </div>
-              <h3 className="font-serif text-lg sm:text-xl font-normal text-[#141413] leading-snug">
-                {item.title}
-              </h3>
-              <p className="mt-1 text-xs font-mono text-[#575754]">
-                {item.organization}
-              </p>
-            </div>
-
-            <div className="lg:col-span-5">
-              <p className="text-sm text-[#575754] leading-relaxed">
-                {item.summary}
-              </p>
-            </div>
-
-            <div className="lg:col-span-3 lg:text-right">
-              <p className="text-xs font-mono text-[#141413] leading-relaxed">
-                {item.technologies.join(' · ')}
-              </p>
-            </div>
-          </article>
-        ))}
+            {filteredItems.length}
+          </motion.span>{' '}
+          of {ARCHIVE_ITEMS.length}
+        </p>
       </div>
+
+      <motion.div
+        animate={{ height: measuredHeight }}
+        transition={SPRING_GENTLE}
+        className="border-t border-[var(--border)] overflow-hidden"
+      >
+        <div ref={contentRef}>
+          <AnimatePresence mode="wait" initial={false} custom={direction}>
+            <motion.div
+              key={selectedCategory}
+              custom={direction}
+              initial={{ opacity: 0, x: direction * 22, scale: 0.97 }}
+              animate={{ opacity: 1, x: 0, scale: 1 }}
+              exit={{ opacity: 0, x: direction * -16, scale: 0.97 }}
+              transition={SPRING_SNAPPY}
+            >
+              {filteredItems.map((item) => (
+                <article
+                  key={item.id}
+                  className="row py-8 border-b border-[var(--border)] grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-10 items-start"
+                >
+                  <div className="lg:col-span-4">
+                    <p className="text-sm text-[var(--ink-muted)] tabular-nums mb-1.5">
+                      {item.period}
+                    </p>
+                    <h3 className="font-serif text-lg sm:text-xl font-normal text-[var(--ink)] leading-snug">
+                      {item.title}
+                    </h3>
+                    <p className="mt-1 text-sm text-[var(--ink-muted)]">
+                      {item.organization}
+                    </p>
+                  </div>
+
+                  <p className="lg:col-span-5 text-[15px] text-[var(--ink-secondary)] leading-relaxed">
+                    {item.summary}
+                  </p>
+
+                  <p className="lg:col-span-3 text-sm text-[var(--ink-muted)] leading-relaxed">
+                    {item.technologies.join(', ')}
+                  </p>
+                </article>
+              ))}
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </motion.div>
     </section>
   );
 }

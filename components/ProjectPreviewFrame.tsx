@@ -1,47 +1,48 @@
-import React from 'react';
-import Image from 'next/image';
+'use client';
+
+import React, { useState } from 'react';
+import Image, { type StaticImageData } from 'next/image';
+import tabflowShot from '@/public/assets/projects/tabflow.webp';
+import xiangqiShot from '@/public/assets/projects/xiangqi.webp';
+import { cn } from '@/lib/utils';
 
 interface ProjectPreviewFrameProps {
   projectId: string;
 }
 
-const PREVIEW_IMAGES: Record<
-  string,
-  {
-    src: string;
-    alt: string;
-    testId: string;
-  }
-> = {
+const PREVIEW_IMAGES: Record<string, { src: StaticImageData; alt: string; testId: string }> = {
   tabflow: {
-    src: '/assets/aistudio/Gemini_Generated_Image_xgvkpxgvkpxgvkpx_b98a5ff8.jpeg',
-    alt: 'TabFlow (SaveTab) Kanban tab organizer interface preview',
+    src: tabflowShot,
+    alt: 'TabFlow board with three saved tab groups, links sub-grouped by domain, and YouTube videos showing their durations',
     testId: 'preview-tabflow',
   },
   xiangqi: {
-    src: '/assets/aistudio/Gemini_Generated_Image_q9j23aq9j23aq9j2_6e7ce506.jpeg',
-    alt: 'Cờ Tướng - Xiangqi Master board and match interface preview',
+    src: xiangqiShot,
+    alt: 'Xiangqi Master board at the start of a game against the medium AI, with the Elo and game mode panel on the right',
     testId: 'preview-xiangqi',
   },
 };
 
-export default function ProjectPreviewFrame({
-  projectId,
-}: ProjectPreviewFrameProps) {
+export default function ProjectPreviewFrame({ projectId }: ProjectPreviewFrameProps) {
   const preview = PREVIEW_IMAGES[projectId] ?? PREVIEW_IMAGES.tabflow;
+  const [loaded, setLoaded] = useState(false);
 
   return (
     <div
       data-testid={preview.testId}
-      className="w-full min-w-0 overflow-hidden border border-[#E5E5E0] bg-[#F5F5F1]"
+      aria-busy={!loaded}
+      className={cn(
+        'relative w-full aspect-[16/9] overflow-hidden bg-[var(--surface-subtle)]',
+        !loaded && 'skeleton'
+      )}
     >
       <Image
         src={preview.src}
         alt={preview.alt}
-        width={1408}
-        height={792}
-        referrerPolicy="no-referrer"
-        className="w-full h-auto block transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+        placeholder="blur"
+        sizes="(min-width: 1120px) 1056px, 100vw"
+        onLoad={() => setLoaded(true)}
+        className="w-full h-full object-cover object-top block transition-transform duration-700 ease-out group-hover:scale-[1.015]"
       />
     </div>
   );
