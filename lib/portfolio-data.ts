@@ -60,31 +60,21 @@ export interface EducationItem {
   location: string;
 }
 
-export interface ContactFormCopy {
-  heading: string;
-  nameLabel: string;
-  namePlaceholder: string;
-  emailLabel: string;
-  emailPlaceholder: string;
-  messageLabel: string;
-  messagePlaceholder: string;
-  submitLabel: string;
-  submittingLabel: string;
-  resetLabel: string;
-  directFallbackLabel: string;
-  validation: {
-    nameRequired: string;
-    emailRequired: string;
-    emailInvalid: string;
-    messageRequired: string;
-    messageTooShort: string;
-  };
-  status: {
-    successTitle: string;
-    successMessage: string;
-    errorTitle: string;
-    errorMessage: string;
-  };
+export type HeroXRayTargetKey = 'headline' | 'subheadline' | 'meta' | 'cta' | 'switch';
+
+export interface HeroXRayCopy {
+  switchLabel: string;
+  switchAriaLabel: string;
+  regionAriaLabel: string;
+  statusOn: string;
+  statusOff: string;
+  emptyPrompt: string;
+  nodeLabel: string;
+  sizeLabel: string;
+  eventLabel: string;
+  tokensLabel: string;
+  closeHint: string;
+  targets: Record<HeroXRayTargetKey, string>;
 }
 
 export interface PortfolioContent {
@@ -123,6 +113,7 @@ export interface PortfolioContent {
     secondaryCta: string;
     artworkAlt: string;
     portraitAlt: string;
+    xray: HeroXRayCopy;
   };
   projectsSection: {
     title: string;
@@ -172,7 +163,6 @@ export interface PortfolioContent {
       linkedin: string;
       github: string;
     };
-    form: ContactFormCopy;
   };
   backToTopLabel: string;
 }
@@ -437,6 +427,26 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
       ...HERO_CONTENT,
       artworkAlt: 'Dark architectural slate planes lit by a thin vermilion edge line',
       portraitAlt: 'Dark architectural slate planes lit by a thin vermilion edge line',
+      xray: {
+        switchLabel: 'X-Ray',
+        switchAriaLabel: 'Toggle Hero DOM X-Ray lens',
+        regionAriaLabel: 'Live Hero DOM X-Ray readout',
+        statusOn: 'On',
+        statusOff: 'Off',
+        emptyPrompt: 'Hover, Tab, or tap a Hero element to inspect',
+        nodeLabel: 'Node',
+        sizeLabel: 'Size',
+        eventLabel: 'Event',
+        tokensLabel: 'Tokens',
+        closeHint: 'Esc to close',
+        targets: {
+          headline: 'Headline',
+          subheadline: 'Summary',
+          meta: 'Location & Focus',
+          cta: 'Primary CTA',
+          switch: 'X-Ray Switch',
+        },
+      },
     },
     projectsSection: {
       title: 'A tab organizer and a real-time Xiangqi game',
@@ -484,7 +494,7 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
     },
     contactSection: {
       title: 'Hiring for a web or tracking role? Send a message.',
-      description: `Based in ${CONTACT_DETAILS.location}. Email is quickest, or use the form to open a prefilled draft in your mail app.`,
+      description: `Based in ${CONTACT_DETAILS.location}. Email is the quickest way to reach me, or connect on GitHub and LinkedIn.`,
       emailCta: 'Email Minh',
       copyIdle: 'Copy email',
       copyCopied: 'Copied',
@@ -495,34 +505,6 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
         phone: 'Phone',
         linkedin: 'LinkedIn',
         github: 'GitHub',
-      },
-      form: {
-        heading: 'Start a conversation',
-        nameLabel: 'Name',
-        namePlaceholder: 'Your name',
-        emailLabel: 'Email',
-        emailPlaceholder: 'you@domain.com',
-        messageLabel: 'Message',
-        messagePlaceholder: 'Tell me about your project, team, or role',
-        submitLabel: 'Send message',
-        submittingLabel: 'Preparing draft...',
-        resetLabel: 'Write another message',
-        directFallbackLabel: 'Open in your mail app',
-        validation: {
-          nameRequired: 'Enter your name so I know who is writing.',
-          emailRequired: 'Enter your email address so I can reply.',
-          emailInvalid: 'Enter a valid email address, such as you@domain.com.',
-          messageRequired: 'Write a short message about your project or role.',
-          messageTooShort: 'Add at least 10 characters so I have enough context to reply.',
-        },
-        status: {
-          successTitle: 'Draft opened in your mail app',
-          successMessage:
-            'Your message is ready in a new email draft. If your mail app did not open, use the direct link below or copy the email address.',
-          errorTitle: 'Could not open your mail app',
-          errorMessage:
-            'Your browser blocked the mail link. Copy the email address on the left and send your note directly.',
-        },
       },
     },
     backToTopLabel: 'Back to top',
@@ -565,6 +547,26 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
       secondaryCta: 'Gửi tin nhắn',
       artworkAlt: 'Mảng kiến trúc đá xám tối với đường ánh sáng đỏ son mảnh',
       portraitAlt: 'Mảng kiến trúc đá xám tối với đường ánh sáng đỏ son mảnh',
+      xray: {
+        switchLabel: 'Soi DOM',
+        switchAriaLabel: 'Bật hoặc tắt chế độ soi cấu trúc Hero',
+        regionAriaLabel: 'Thanh đo cấu trúc DOM Hero trực tiếp',
+        statusOn: 'Bật',
+        statusOff: 'Tắt',
+        emptyPrompt: 'Rê chuột, nhấn Tab hoặc chạm vào phần tử Hero để soi',
+        nodeLabel: 'Phần tử',
+        sizeLabel: 'Kích thước',
+        eventLabel: 'Tương tác',
+        tokensLabel: 'Token',
+        closeHint: 'Esc để tắt',
+        targets: {
+          headline: 'Tiêu đề chính',
+          subheadline: 'Mô tả ngắn',
+          meta: 'Địa điểm & Trọng tâm',
+          cta: 'Nút hành động chính',
+          switch: 'Công tắc X-Ray',
+        },
+      },
     },
     projectsSection: {
       title: 'Một trình quản lý tab và một bàn cờ tướng trực tuyến',
@@ -781,7 +783,7 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
     },
     contactSection: {
       title: 'Đang tìm người cho vị trí web hoặc tracking? Gửi tin nhắn cho mình.',
-      description: `Mình đang ở ${CONTACT_DETAILS.location}. Email là cách liên hệ nhanh nhất, hoặc dùng biểu mẫu để mở sẵn thư nháp.`,
+      description: `Mình đang làm việc tại ${CONTACT_DETAILS.location}. Email là cách liên hệ nhanh nhất, hoặc kết nối trực tiếp qua GitHub và LinkedIn.`,
       emailCta: 'Gửi email',
       copyIdle: 'Sao chép email',
       copyCopied: 'Đã sao chép',
@@ -792,34 +794,6 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
         phone: 'Điện thoại',
         linkedin: 'LinkedIn',
         github: 'GitHub',
-      },
-      form: {
-        heading: 'Gửi lời nhắn trực tiếp',
-        nameLabel: 'Tên của bạn',
-        namePlaceholder: 'Nhập tên của bạn',
-        emailLabel: 'Email',
-        emailPlaceholder: 'ban@tenmien.com',
-        messageLabel: 'Nội dung',
-        messagePlaceholder: 'Chia sẻ ngắn gọn về dự án, đội ngũ hoặc vị trí bạn đang tìm',
-        submitLabel: 'Gửi tin nhắn',
-        submittingLabel: 'Đang mở thư nháp...',
-        resetLabel: 'Viết tin nhắn khác',
-        directFallbackLabel: 'Mở ứng dụng email',
-        validation: {
-          nameRequired: 'Vui lòng nhập tên để mình biết bạn là ai.',
-          emailRequired: 'Vui lòng nhập địa chỉ email để mình phản hồi.',
-          emailInvalid: 'Vui lòng nhập email hợp lệ, ví dụ ban@tenmien.com.',
-          messageRequired: 'Vui lòng nhập nội dung về dự án hoặc vị trí trao đổi.',
-          messageTooShort: 'Vui lòng viết thêm ít nhất 10 ký tự để mình có đủ thông tin phản hồi.',
-        },
-        status: {
-          successTitle: 'Đã mở thư nháp trong ứng dụng email',
-          successMessage:
-            'Nội dung tin nhắn đã được điền sẵn vào thư nháp. Nếu ứng dụng email chưa mở, bạn hãy dùng liên kết bên dưới hoặc sao chép địa chỉ email.',
-          errorTitle: 'Không mở được ứng dụng email',
-          errorMessage:
-            'Trình duyệt đã chặn liên kết gửi thư. Bạn có thể sao chép địa chỉ email bên cạnh để gửi trực tiếp.',
-        },
       },
     },
     backToTopLabel: 'Lên đầu trang',
@@ -872,6 +846,18 @@ export function collectAllVisibleStrings(): string[] {
       content.hero.secondaryCta,
       content.hero.artworkAlt,
       content.hero.portraitAlt,
+      content.hero.xray.switchLabel,
+      content.hero.xray.switchAriaLabel,
+      content.hero.xray.regionAriaLabel,
+      content.hero.xray.statusOn,
+      content.hero.xray.statusOff,
+      content.hero.xray.emptyPrompt,
+      content.hero.xray.nodeLabel,
+      content.hero.xray.sizeLabel,
+      content.hero.xray.eventLabel,
+      content.hero.xray.tokensLabel,
+      content.hero.xray.closeHint,
+      ...Object.values(content.hero.xray.targets),
       content.projectsSection.title,
       content.projectsSection.description,
       content.projectsSection.opensInNewTab,
@@ -905,19 +891,6 @@ export function collectAllVisibleStrings(): string[] {
       content.contactSection.copyError,
       content.contactSection.copyErrorTooltip,
       ...Object.values(content.contactSection.labels),
-      content.contactSection.form.heading,
-      content.contactSection.form.nameLabel,
-      content.contactSection.form.namePlaceholder,
-      content.contactSection.form.emailLabel,
-      content.contactSection.form.emailPlaceholder,
-      content.contactSection.form.messageLabel,
-      content.contactSection.form.messagePlaceholder,
-      content.contactSection.form.submitLabel,
-      content.contactSection.form.submittingLabel,
-      content.contactSection.form.resetLabel,
-      content.contactSection.form.directFallbackLabel,
-      ...Object.values(content.contactSection.form.validation),
-      ...Object.values(content.contactSection.form.status),
       content.backToTopLabel
     );
 

@@ -189,9 +189,8 @@ test('public copy never mentions internal hosts, tools, or IDs from work tooling
   }
 });
 
-test('hero subheadline stays concise (<= 25 words), CTAs stay specific, and placeholders stay honest in EN and VI', () => {
+test('hero subheadline stays concise (<= 25 words) and CTAs stay specific in EN and VI', () => {
   const bannedCtas = ['get started', 'learn more', 'try now', 'explore', 'discover'];
-  const fakePlaceholderTerms = ['john doe', 'jane doe', 'johndoe', 'example.com'];
 
   for (const locale of ['en', 'vi'] as const) {
     const content = PORTFOLIO_COPY[locale];
@@ -206,7 +205,6 @@ test('hero subheadline stays concise (<= 25 words), CTAs stay specific, and plac
       content.hero.primaryCta,
       content.hero.secondaryCta,
       content.contactSection.emailCta,
-      content.contactSection.form.submitLabel,
       ...content.projectsSection.items.flatMap((item) =>
         item.repoCta ? [item.liveCta, item.repoCta] : [item.liveCta]
       ),
@@ -218,26 +216,10 @@ test('hero subheadline stays concise (<= 25 words), CTAs stay specific, and plac
         assert.notEqual(normalized, banned, `Generic CTA "${cta}" is not allowed (${locale})`);
       }
     }
-
-    const placeholders = [
-      content.contactSection.form.namePlaceholder,
-      content.contactSection.form.emailPlaceholder,
-      content.contactSection.form.messagePlaceholder,
-    ];
-    for (const placeholder of placeholders) {
-      const lower = placeholder.toLowerCase();
-      for (const fake of fakePlaceholderTerms) {
-        assert.equal(
-          lower.includes(fake),
-          false,
-          `Fake placeholder term "${fake}" found in "${placeholder}" (${locale})`
-        );
-      }
-    }
   }
 });
 
-test('EN and VI content maintain full structural parity and required UI state labels', () => {
+test('EN and VI content maintain full structural parity, remove contact form copy, and define hero.xray labels', () => {
   assertObjectShapeParity(PORTFOLIO_COPY.en, PORTFOLIO_COPY.vi, 'PORTFOLIO_COPY');
 
   assert.equal(PORTFOLIO_COPY.en.nav.menuButtonLabel, 'Menu');
@@ -250,10 +232,43 @@ test('EN and VI content maintain full structural parity and required UI state la
     assert.ok(content.nav.skipToContent.length > 0);
     assert.ok(content.archiveSection.emptyState.length > 0);
     assert.ok(content.archiveSection.resetFilterLabel.length > 0);
-    assert.ok(content.contactSection.form.submitLabel.length > 0);
-    assert.ok(content.contactSection.form.submittingLabel.length > 0);
-    assert.ok(content.contactSection.form.status.successTitle.length > 0);
-    assert.ok(content.contactSection.form.status.errorTitle.length > 0);
+
+    assert.equal(
+      'form' in content.contactSection,
+      false,
+      `${locale} contactSection must not contain form copy`
+    );
+    assert.equal(
+      content.contactSection.description.toLowerCase().includes('form'),
+      false,
+      `${locale} contactSection.description must not mention a form`
+    );
+    assert.equal(
+      content.contactSection.description.toLowerCase().includes('biểu mẫu'),
+      false,
+      `${locale} contactSection.description must not mention biểu mẫu`
+    );
+    assert.ok(content.contactSection.emailCta.length > 0);
+    assert.ok(content.contactSection.labels.email.length > 0);
+
+    assert.ok(content.hero.xray.switchLabel.length > 0);
+    assert.ok(content.hero.xray.switchAriaLabel.length > 0);
+    assert.ok(content.hero.xray.regionAriaLabel.length > 0);
+    assert.ok(content.hero.xray.statusOn.length > 0);
+    assert.ok(content.hero.xray.statusOff.length > 0);
+    assert.ok(content.hero.xray.emptyPrompt.length > 0);
+    assert.ok(content.hero.xray.nodeLabel.length > 0);
+    assert.ok(content.hero.xray.sizeLabel.length > 0);
+    assert.ok(content.hero.xray.eventLabel.length > 0);
+    assert.ok(content.hero.xray.tokensLabel.length > 0);
+    assert.ok(content.hero.xray.closeHint.length > 0);
+    assert.deepEqual(Object.keys(content.hero.xray.targets).sort(), [
+      'cta',
+      'headline',
+      'meta',
+      'subheadline',
+      'switch',
+    ]);
   }
 
   assert.deepEqual(
@@ -272,4 +287,29 @@ test('EN and VI content maintain full structural parity and required UI state la
     PORTFOLIO_COPY.en.experienceSection.items.map((item) => item.id),
     PORTFOLIO_COPY.vi.experienceSection.items.map((item) => item.id)
   );
+});
+
+test('hero.xray copy complies with dash and buzzword rules and is collected by collectAllVisibleStrings', () => {
+  const xrayStrings = [
+    ...collectStringsRecursive(PORTFOLIO_COPY.en.hero.xray, 'en.hero.xray'),
+    ...collectStringsRecursive(PORTFOLIO_COPY.vi.hero.xray, 'vi.hero.xray'),
+  ].map((entry) => entry.text);
+
+  const audit = auditCopyCompliance(xrayStrings);
+  assert.equal(audit.hasEmDash, false, `Found em dashes in hero.xray: ${audit.emDashMatches.join('; ')}`);
+  assert.equal(
+    audit.hasSpacedEnDash,
+    false,
+    `Found en dashes in hero.xray: ${audit.spacedEnDashMatches.join('; ')}`
+  );
+  assert.deepEqual(audit.buzzwordMatches, []);
+
+  const collected = new Set(collectAllVisibleStrings());
+  for (const text of xrayStrings) {
+    assert.equal(
+      collected.has(text),
+      true,
+      `Expected hero.xray string "${text}" to be included in collectAllVisibleStrings()`
+    );
+  }
 });
