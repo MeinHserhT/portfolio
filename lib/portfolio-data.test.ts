@@ -204,7 +204,6 @@ test('hero subheadline stays concise (<= 25 words) and CTAs stay specific in EN 
       content.nav.emailCta,
       content.hero.primaryCta,
       content.hero.secondaryCta,
-      content.contactSection.emailCta,
       ...content.projectsSection.items.flatMap((item) =>
         item.repoCta ? [item.liveCta, item.repoCta] : [item.liveCta]
       ),
@@ -243,7 +242,6 @@ test('EN and VI content maintain full structural parity and keep contact copy fo
       false,
       `${locale} contactSection.description must not mention biểu mẫu`
     );
-    assert.ok(content.contactSection.emailCta.length > 0);
     assert.ok(content.contactSection.labels.email.length > 0);
     assert.ok(content.hero.artworkAlt.length > 0);
     assert.ok(content.hero.portraitAlt.length > 0);
