@@ -1,9 +1,7 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import React, { useRef, useState } from 'react';
 import { filterArchiveItems, type ArchiveFilter } from '@/lib/portfolio-data';
-import { SPRING_GENTLE, SPRING_SNAPPY } from '@/lib/motion';
 import { useLanguage } from './LanguageProvider';
 import SectionHeader from './SectionHeader';
 
@@ -16,151 +14,221 @@ const CATEGORIES: readonly ArchiveFilter[] = [
 ];
 
 export default function ArchiveSection() {
-  const { locale, copy } = useLanguage();
+  const { copy } = useLanguage();
   const {
     title,
     filterGroupLabel,
     categoryLabels,
     showingPrefix,
     showingConnector,
+    emptyStateTitle,
+    emptyStateDescription,
+    resetFilterLabel,
+    expandLabel,
+    collapseLabel,
     items,
   } = copy.archiveSection;
 
   const [selectedCategory, setSelectedCategory] = useState<ArchiveFilter>('All');
-  const [direction, setDirection] = useState<number>(1);
-  const contentRef = useRef<HTMLDivElement>(null);
-  const [measuredHeight, setMeasuredHeight] = useState<number | 'auto'>('auto');
+  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const filteredItems = filterArchiveItems(items, selectedCategory);
+  const activeTabIndex = Math.max(0, CATEGORIES.indexOf(selectedCategory));
 
   const handleSelectCategory = (category: ArchiveFilter) => {
-    if (category === selectedCategory) return;
-    const prevIdx = CATEGORIES.indexOf(selectedCategory);
-    const nextIdx = CATEGORIES.indexOf(category);
-    setDirection(nextIdx >= prevIdx ? 1 : -1);
     setSelectedCategory(category);
   };
 
-  // Smooth height: auto when switching between 4 items, 1 item, or EN/VI copy length
-  useEffect(() => {
-    const el = contentRef.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry) setMeasuredHeight(entry.contentRect.height);
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [selectedCategory, locale]);
+  const handleTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+    let nextIndex: number | null = null;
+
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+      nextIndex = (index + 1) % CATEGORIES.length;
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+      nextIndex = (index - 1 + CATEGORIES.length) % CATEGORIES.length;
+    } else if (event.key === 'Home') {
+      nextIndex = 0;
+    } else if (event.key === 'End') {
+      nextIndex = CATEGORIES.length - 1;
+    }
+
+    if (nextIndex === null) return;
+
+    event.preventDefault();
+    setSelectedCategory(CATEGORIES[nextIndex]);
+    tabRefs.current[nextIndex]?.focus();
+  };
+
+  const toggleRow = (id: string) => {
+    setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
 
   return (
     <section
       id="archive"
       aria-labelledby="archive-heading"
-      className="py-14 sm:py-24 border-b border-[var(--border)]"
+      className="py-16 sm:py-24 border-b border-[var(--border)]"
     >
       <SectionHeader id="archive-heading" title={title} />
 
-      <div className="reveal flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-        {/* Outer radius 8px with 4px padding, so each pill gets 8 - 4 = 4px */}
-        <div
-          role="group"
-          aria-label={filterGroupLabel}
-          style={{ '--outer': '8px', '--pad': '4px' } as React.CSSProperties}
-          className="grid grid-cols-2 sm:inline-flex sm:flex-wrap items-center gap-1 p-[var(--pad)] rounded-[var(--outer)] border border-[var(--border)] bg-[var(--surface)] w-full sm:w-auto"
-        >
-          {CATEGORIES.map((category) => {
-            const isActive = selectedCategory === category;
-            return (
-              <button
-                key={category}
-                type="button"
-                onClick={() => handleSelectCategory(category)}
-                aria-pressed={isActive}
-                className={`press relative ${category === 'All' ? 'col-span-2' : ''} h-11 sm:h-8 px-3 rounded-[calc(var(--outer)-var(--pad))] text-xs font-medium text-center cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${
-                  isActive
-                    ? 'text-[var(--accent-fg)]'
-                    : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
-                }`}
-              >
-                {isActive && (
-                  <motion.span
-                    layoutId="archive-active-pill"
-                    transition={SPRING_SNAPPY}
-                    aria-hidden="true"
-                    className="absolute inset-0 rounded-[calc(var(--outer)-var(--pad))] bg-[var(--accent)]"
-                  />
-                )}
-                <span className="relative z-10">{categoryLabels[category]}</span>
-              </button>
-            );
-          })}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+        <div className="max-w-full overflow-x-auto pb-1 md:pb-0">
+          <div
+            role="tablist"
+            aria-label={filterGroupLabel}
+            className="inline-flex items-stretch rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--surface)] divide-x divide-[var(--border)] overflow-hidden"
+          >
+            {CATEGORIES.map((category, index) => {
+              const isActive = selectedCategory === category;
+              return (
+                <button
+                  key={category}
+                  ref={(el) => {
+                    tabRefs.current[index] = el;
+                  }}
+                  id={`archive-tab-${index}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  aria-controls="archive-ledger-panel"
+                  tabIndex={isActive ? 0 : -1}
+                  onClick={() => handleSelectCategory(category)}
+                  onKeyDown={(event) => handleTabKeyDown(event, index)}
+                  className={`min-h-[44px] px-4 py-2 text-[length:var(--text-sm)] whitespace-nowrap shrink-0 transition-[color,background-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:-outline-offset-2 ${
+                    isActive
+                      ? 'bg-[var(--accent)] text-[var(--accent-fg)] font-semibold focus-visible:outline-current'
+                      : 'bg-transparent text-[var(--ink-secondary)] font-medium hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] active:bg-[var(--surface-subtle)] focus-visible:outline-[var(--accent-text)]'
+                  }`}
+                >
+                  {categoryLabels[category]}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        {/* Useful feedback: the count updates and animates when the filter changes */}
-        <p aria-live="polite" className="text-sm text-[var(--ink-muted)] tabular-nums">
+        <p
+          aria-live="polite"
+          className="text-[length:var(--text-sm)] text-[var(--ink-muted)] tabular-nums shrink-0"
+        >
           {showingPrefix}{' '}
-          <motion.span
-            key={filteredItems.length}
-            initial={{ opacity: 0, y: -4 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={SPRING_SNAPPY}
-            className="inline-block text-[var(--ink)] font-medium"
-          >
-            {filteredItems.length}
-          </motion.span>{' '}
+          <span className="font-semibold text-[var(--ink)]">{filteredItems.length}</span>{' '}
           {showingConnector} {items.length}
         </p>
       </div>
 
-      <motion.div
-        animate={{ height: measuredHeight }}
-        transition={SPRING_GENTLE}
-        className="border-t border-[var(--border)] overflow-hidden"
+      <div
+        id="archive-ledger-panel"
+        role="tabpanel"
+        aria-labelledby={`archive-tab-${activeTabIndex}`}
       >
-        <div ref={contentRef}>
-          <AnimatePresence mode="wait" initial={false} custom={direction}>
-            <motion.div
-              key={selectedCategory}
-              custom={direction}
-              initial={{ opacity: 0, x: direction * 22, scale: 0.97 }}
-              animate={{ opacity: 1, x: 0, scale: 1 }}
-              exit={{ opacity: 0, x: direction * -16, scale: 0.97 }}
-              transition={SPRING_SNAPPY}
+        {filteredItems.length === 0 ? (
+          <div className="py-10 px-6 border-y border-[var(--border)] bg-[var(--surface)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1 max-w-[55ch]">
+              <h3 className="font-display font-semibold text-[length:var(--text-body)] text-[var(--ink)]">
+                {emptyStateTitle}
+              </h3>
+              <p className="text-[length:var(--text-body)] text-[var(--ink-secondary)]">
+                {emptyStateDescription}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => handleSelectCategory('All')}
+              className="min-h-[44px] px-4 py-2 rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--bg)] text-[length:var(--text-sm)] font-medium text-[var(--ink)] hover:bg-[var(--surface-hover)] active:bg-[var(--surface-subtle)] transition-[background-color,border-color,color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)]"
             >
-              {filteredItems.map((item) => (
-                <article
-                  key={item.id}
-                  className="row py-6 sm:py-7 border-b border-[var(--border)] grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-8 items-start"
-                >
-                  <div className="lg:col-span-4 min-w-0">
-                    <p className="text-sm text-[var(--ink-muted)] tabular-nums mb-1">
-                      {item.period}
-                    </p>
-                    <h3 className="font-serif text-lg sm:text-xl font-normal text-[var(--ink)] leading-snug">
-                      {item.title}
-                    </h3>
-                    <p className="mt-1 text-sm text-[var(--ink-muted)]">
-                      {item.organization}
-                    </p>
+              {resetFilterLabel}
+            </button>
+          </div>
+        ) : (
+          <div className="border-t border-[var(--border)]">
+            {filteredItems.map((item) => {
+              const isOpen = Boolean(expandedIds[item.id]);
+              const buttonId = `archive-trigger-${item.id}`;
+              const panelId = `archive-panel-${item.id}`;
+
+              return (
+                <article key={item.id} className="border-b border-[var(--border)]">
+                  <h3 className="m-0">
+                    <button
+                      id={buttonId}
+                      type="button"
+                      aria-expanded={isOpen}
+                      aria-controls={panelId}
+                      onClick={() => toggleRow(item.id)}
+                      className="group w-full min-h-[56px] py-4 sm:py-5 px-2 sm:px-4 grid grid-cols-[1fr_auto] md:grid-cols-12 gap-x-4 gap-y-1 items-center text-left bg-transparent hover:bg-[var(--surface-hover)] active:bg-[var(--surface-subtle)] transition-[background-color,color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent-text)]"
+                    >
+                      <span className="md:col-span-6 min-w-0 font-display font-semibold text-[length:var(--text-body)] text-[var(--ink)] group-hover:text-[var(--accent-text)] transition-[color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]">
+                        {item.title}
+                      </span>
+
+                      <span className="col-start-1 md:col-start-auto md:col-span-3 min-w-0 text-[length:var(--text-sm)] text-[var(--ink-secondary)]">
+                        {item.organization}
+                      </span>
+
+                      <span className="col-start-1 md:col-start-auto md:col-span-2 min-w-0 text-[length:var(--text-sm)] text-[var(--ink-muted)] tabular-nums md:text-right">
+                        {item.period}
+                      </span>
+
+                      <span className="sr-only">
+                        , {isOpen ? collapseLabel : expandLabel}
+                      </span>
+
+                      <span
+                        aria-hidden="true"
+                        className="row-start-1 col-start-2 md:row-start-auto md:col-start-auto md:col-span-1 justify-self-end inline-flex items-center justify-center size-8 rounded-[var(--radius-control)] border border-[var(--border-strong)] text-[var(--ink-secondary)] group-hover:border-[var(--accent-text)] group-hover:text-[var(--accent-text)] transition-[color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                      >
+                        <svg
+                          viewBox="0 0 16 16"
+                          width="14"
+                          height="14"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeLinecap="square"
+                        >
+                          <path d="M3 8h10" />
+                          <path
+                            d="M8 3v10"
+                            className={`origin-center transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                              isOpen ? 'scale-y-0 opacity-0' : 'scale-y-100 opacity-100'
+                            }`}
+                          />
+                        </svg>
+                      </span>
+                    </button>
+                  </h3>
+
+                  <div
+                    id={panelId}
+                    role="region"
+                    aria-labelledby={buttonId}
+                    className="collapsible"
+                    data-open={isOpen}
+                  >
+                    <div className="collapsible-inner">
+                      <div className="px-2 sm:px-4 pb-6 pt-1">
+                        <ul className="space-y-2 list-disc pl-5 marker:text-[var(--accent-text)] text-[length:var(--text-body)] text-[var(--ink-secondary)] leading-relaxed max-w-[65ch]">
+                          {item.highlights.map((point) => (
+                            <li key={point} className="pl-1">
+                              {point}
+                            </li>
+                          ))}
+                        </ul>
+
+                        <p className="mt-4 text-[length:var(--text-sm)] text-[var(--ink-muted)]">
+                          {item.technologies.join(' · ')}
+                        </p>
+                      </div>
+                    </div>
                   </div>
-
-                  <ul className="lg:col-span-5 min-w-0 space-y-1.5 list-disc pl-4 marker:text-[var(--ink-muted)] text-sm text-[var(--ink-secondary)] leading-relaxed">
-                    {item.highlights.map((point) => (
-                      <li key={point} className="pl-1">
-                        {point}
-                      </li>
-                    ))}
-                  </ul>
-
-                  <p className="lg:col-span-3 min-w-0 text-sm text-[var(--ink-muted)] leading-relaxed">
-                    {item.technologies.join(', ')}
-                  </p>
                 </article>
-              ))}
-            </motion.div>
-          </AnimatePresence>
-        </div>
-      </motion.div>
+              );
+            })}
+          </div>
+        )}
+      </div>
     </section>
   );
 }

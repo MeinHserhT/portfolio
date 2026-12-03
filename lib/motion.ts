@@ -1,6 +1,17 @@
 import type { Transition } from 'motion/react';
 
-/** Velocity-preserving snappy spring for tabs, directional slides, and tooltips. */
+export const EASE_OUT_STUDIO: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
+export const TRANSITION_FAST: Transition = {
+  duration: 0.18,
+  ease: EASE_OUT_STUDIO,
+};
+
+export const TRANSITION_BASE: Transition = {
+  duration: 0.24,
+  ease: EASE_OUT_STUDIO,
+};
+
 export const SPRING_SNAPPY: Transition = {
   type: 'spring',
   stiffness: 460,
@@ -8,7 +19,6 @@ export const SPRING_SNAPPY: Transition = {
   mass: 0.72,
 };
 
-/** Gentle velocity spring for height changes. */
 export const SPRING_GENTLE: Transition = {
   type: 'spring',
   stiffness: 300,
@@ -16,10 +26,12 @@ export const SPRING_GENTLE: Transition = {
   mass: 0.85,
 };
 
-/**
- * Instant theme switch: disables all CSS transitions for one paint frame while
- * toggling `.dark` on `<html>`, preventing muddy out-of-sync color fades.
- */
+export const REVEAL_VIEWPORT = {
+  once: true,
+  amount: 'some' as const,
+};
+
+// Freeze CSS transitions for one paint frame while toggling .dark so all tokens update together.
 export function toggleThemeInstant(nextDark?: boolean): boolean {
   const root = document.documentElement;
   const targetDark =
@@ -32,10 +44,9 @@ export function toggleThemeInstant(nextDark?: boolean): boolean {
   try {
     localStorage.setItem('theme', targetDark ? 'dark' : 'light');
   } catch {
-    // Storage may be unavailable in restricted contexts
+    // Storage may be unavailable in restricted contexts.
   }
 
-  // Force style flush so every element paints the new tokens before re-enabling transitions
   void root.offsetHeight;
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {

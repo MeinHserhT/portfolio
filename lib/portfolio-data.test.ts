@@ -14,12 +14,72 @@ import {
   auditCopyCompliance,
 } from './portfolio-data.ts';
 
-test('portfolio copy across EN and VI contains zero em dashes and zero banned AI buzzwords', () => {
+function collectStringsRecursive(value: unknown, path = 'root'): Array<{ path: string; text: string }> {
+  if (typeof value === 'string') {
+    return [{ path, text: value }];
+  }
+  if (Array.isArray(value)) {
+    return value.flatMap((entry, index) => collectStringsRecursive(entry, `${path}[${index}]`));
+  }
+  if (value && typeof value === 'object') {
+    return Object.entries(value).flatMap(([key, entry]) =>
+      collectStringsRecursive(entry, `${path}.${key}`)
+    );
+  }
+  return [];
+}
+
+function assertObjectShapeParity(enValue: unknown, viValue: unknown, path = 'root'): void {
+  assert.equal(typeof enValue, typeof viValue, `Type mismatch at ${path}`);
+
+  if (typeof enValue === 'string' && typeof viValue === 'string') {
+    assert.ok(enValue.trim().length > 0, `Empty EN string at ${path}`);
+    assert.ok(viValue.trim().length > 0, `Empty VI string at ${path}`);
+    return;
+  }
+
+  if (Array.isArray(enValue)) {
+    assert.ok(Array.isArray(viValue), `Expected array in VI at ${path}`);
+    assert.equal(enValue.length, viValue.length, `Array length mismatch at ${path}`);
+    for (let i = 0; i < enValue.length; i += 1) {
+      assertObjectShapeParity(enValue[i], viValue[i], `${path}[${i}]`);
+    }
+    return;
+  }
+
+  if (enValue && typeof enValue === 'object') {
+    assert.ok(viValue && typeof viValue === 'object', `Expected object in VI at ${path}`);
+    const enKeys = Object.keys(enValue).sort();
+    const viKeys = Object.keys(viValue as Record<string, unknown>).sort();
+    assert.deepEqual(enKeys, viKeys, `Key mismatch at ${path}`);
+    for (const key of enKeys) {
+      assertObjectShapeParity(
+        (enValue as Record<string, unknown>)[key],
+        (viValue as Record<string, unknown>)[key],
+        `${path}.${key}`
+      );
+    }
+  }
+}
+
+test('portfolio copy across EN and VI contains zero em/en dashes and zero banned AI buzzwords', () => {
   const allStrings = collectAllVisibleStrings();
   const audit = auditCopyCompliance(allStrings);
 
   assert.equal(audit.hasEmDash, false, `Found em dashes: ${audit.emDashMatches.join('; ')}`);
+  assert.equal(
+    audit.hasSpacedEnDash,
+    false,
+    `Found en dashes: ${audit.spacedEnDashMatches.join('; ')}`
+  );
   assert.deepEqual(audit.buzzwordMatches, []);
+
+  const recursiveStrings = collectStringsRecursive(PORTFOLIO_COPY, 'PORTFOLIO_COPY');
+  for (const { path, text } of recursiveStrings) {
+    assert.equal(text.includes('\u2014'), false, `Em dash found at ${path}: ${text}`);
+    assert.equal(text.includes('\u2013'), false, `En dash found at ${path}: ${text}`);
+    assert.equal(text.includes(' -- '), false, `Double hyphen dash found at ${path}: ${text}`);
+  }
 });
 
 test('featured projects match exact 2-project specification, 2026 period, and URLs in EN and VI', () => {
@@ -32,11 +92,13 @@ test('featured projects match exact 2-project specification, 2026 period, and UR
   assert.equal(tabflow.repoUrl, 'https://github.com/MeinHserhT/savetab');
   assert.equal(tabflow.liveCta, 'Open TabFlow');
   assert.equal(tabflow.repoCta, 'View Source');
+  assert.equal(tabflow.imagePath, '/assets/projects/tabflow.webp');
 
   assert.equal(xiangqi.title, 'Cờ Tướng - Xiangqi Master');
   assert.match(xiangqi.period, /2026/);
   assert.equal(xiangqi.liveUrl, 'https://cotuongonl.vercel.app/');
   assert.equal(xiangqi.liveCta, 'Play Xiangqi Master');
+  assert.equal(xiangqi.imagePath, '/assets/projects/xiangqi.webp');
 
   for (const locale of ['en', 'vi'] as const) {
     const projects = PORTFOLIO_COPY[locale].projectsSection.items;
@@ -62,6 +124,7 @@ test('archive filtering returns accurate subsets by engineering domain in both E
     assert.equal(filterArchiveItems(items, 'Tracking & Web').length, 1);
     assert.equal(filterArchiveItems(items, 'Data & Cloud').length, 1);
     assert.equal(filterArchiveItems(items, 'Computer Vision & Web').length, 1);
+    assert.equal(filterArchiveItems(items, 'Nonexistent Category').length, 0);
   }
 });
 
@@ -124,4 +187,89 @@ test('public copy never mentions internal hosts, tools, or IDs from work tooling
   for (const term of internalTerms) {
     assert.equal(allText.includes(term), false, `Internal term "${term}" must not appear in public copy`);
   }
+});
+
+test('hero subheadline stays concise (<= 25 words), CTAs stay specific, and placeholders stay honest in EN and VI', () => {
+  const bannedCtas = ['get started', 'learn more', 'try now', 'explore', 'discover'];
+  const fakePlaceholderTerms = ['john doe', 'jane doe', 'johndoe', 'example.com'];
+
+  for (const locale of ['en', 'vi'] as const) {
+    const content = PORTFOLIO_COPY[locale];
+    const wordCount = content.hero.subheadline.trim().split(/\s+/).length;
+    assert.ok(
+      wordCount <= 25,
+      `${locale} hero.subheadline has ${wordCount} words (max 25): "${content.hero.subheadline}"`
+    );
+
+    const ctas = [
+      content.nav.emailCta,
+      content.hero.primaryCta,
+      content.hero.secondaryCta,
+      content.contactSection.emailCta,
+      content.contactSection.form.submitLabel,
+      ...content.projectsSection.items.flatMap((item) =>
+        item.repoCta ? [item.liveCta, item.repoCta] : [item.liveCta]
+      ),
+    ];
+
+    for (const cta of ctas) {
+      const normalized = cta.trim().toLowerCase();
+      for (const banned of bannedCtas) {
+        assert.notEqual(normalized, banned, `Generic CTA "${cta}" is not allowed (${locale})`);
+      }
+    }
+
+    const placeholders = [
+      content.contactSection.form.namePlaceholder,
+      content.contactSection.form.emailPlaceholder,
+      content.contactSection.form.messagePlaceholder,
+    ];
+    for (const placeholder of placeholders) {
+      const lower = placeholder.toLowerCase();
+      for (const fake of fakePlaceholderTerms) {
+        assert.equal(
+          lower.includes(fake),
+          false,
+          `Fake placeholder term "${fake}" found in "${placeholder}" (${locale})`
+        );
+      }
+    }
+  }
+});
+
+test('EN and VI content maintain full structural parity and required UI state labels', () => {
+  assertObjectShapeParity(PORTFOLIO_COPY.en, PORTFOLIO_COPY.vi, 'PORTFOLIO_COPY');
+
+  assert.equal(PORTFOLIO_COPY.en.nav.menuButtonLabel, 'Menu');
+  assert.equal(PORTFOLIO_COPY.en.nav.closeButtonLabel, 'Close');
+  assert.equal(PORTFOLIO_COPY.vi.nav.menuButtonLabel, 'Menu');
+  assert.equal(PORTFOLIO_COPY.vi.nav.closeButtonLabel, 'Đóng');
+
+  for (const locale of ['en', 'vi'] as const) {
+    const content = PORTFOLIO_COPY[locale];
+    assert.ok(content.nav.skipToContent.length > 0);
+    assert.ok(content.archiveSection.emptyState.length > 0);
+    assert.ok(content.archiveSection.resetFilterLabel.length > 0);
+    assert.ok(content.contactSection.form.submitLabel.length > 0);
+    assert.ok(content.contactSection.form.submittingLabel.length > 0);
+    assert.ok(content.contactSection.form.status.successTitle.length > 0);
+    assert.ok(content.contactSection.form.status.errorTitle.length > 0);
+  }
+
+  assert.deepEqual(
+    PORTFOLIO_COPY.en.projectsSection.items.map((item) => item.id),
+    PORTFOLIO_COPY.vi.projectsSection.items.map((item) => item.id)
+  );
+  assert.deepEqual(
+    PORTFOLIO_COPY.en.capabilitiesSection.items.map((item) => item.id),
+    PORTFOLIO_COPY.vi.capabilitiesSection.items.map((item) => item.id)
+  );
+  assert.deepEqual(
+    PORTFOLIO_COPY.en.archiveSection.items.map((item) => item.id),
+    PORTFOLIO_COPY.vi.archiveSection.items.map((item) => item.id)
+  );
+  assert.deepEqual(
+    PORTFOLIO_COPY.en.experienceSection.items.map((item) => item.id),
+    PORTFOLIO_COPY.vi.experienceSection.items.map((item) => item.id)
+  );
 });
