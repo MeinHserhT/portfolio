@@ -34,8 +34,8 @@ Active palette uses neutral marine-charcoal / cool-stone surfaces plus one Signa
 | `--accent-fg` | `#0B0E11` | Text on `--accent` / `--accent-hover` | `5.01:1` on `--accent`, `6.48:1` on `--accent-hover` (white failed at `3.86:1` / `2.99:1`, so dark ink is required) |
 | `--accent-text` | `#FF7A59` | Accent links, active nav rule, focus ring | `7.54:1` on `--bg`, `7.02:1` on `--surface`, `6.47:1` on `--surface-subtle`, `5.95:1` on `--surface-hover` |
 | `--nav-scrolled` | `#0B0E11` | Scrolled sticky header surface | Opaque surface separation over scrolling content |
-| `--error` | `#FF7A70` | Form validation and copy-error text | `7.62:1` on `--bg`, `7.09:1` on `--surface`, `6.54:1` on `--surface-subtle`, `6.01:1` on `--surface-hover` |
-| `--success` | `#52D18A` | Submission and clipboard confirmation | `9.99:1` on `--bg`, `9.30:1` on `--surface`, `8.58:1` on `--surface-subtle`, `7.89:1` on `--surface-hover` |
+| `--error` | `#FF7A70` | Clipboard copy-error and alert text | `7.62:1` on `--bg`, `7.09:1` on `--surface`, `6.54:1` on `--surface-subtle`, `6.01:1` on `--surface-hover` |
+| `--success` | `#52D18A` | Clipboard copy confirmation text | `9.99:1` on `--bg`, `9.30:1` on `--surface`, `8.58:1` on `--surface-subtle`, `7.89:1` on `--surface-hover` |
 
 ### Light Studio (`:root`)
 
@@ -55,8 +55,8 @@ Active palette uses neutral marine-charcoal / cool-stone surfaces plus one Signa
 | `--accent-fg` | `#FFFFFF` | Text on `--accent` / `--accent-hover` | `5.46:1` on `--accent`, `7.27:1` on `--accent-hover` |
 | `--accent-text` | `#B82E10` | Accent links, active nav rule, focus ring | `5.75:1` on `--bg`, `6.11:1` on `--surface`, `5.35:1` on `--surface-subtle`, `4.97:1` on `--surface-hover` |
 | `--nav-scrolled` | `#F7F8FA` | Scrolled sticky header surface | Opaque surface separation over scrolling content |
-| `--error` | `#B42318` | Form validation and copy-error text | `6.19:1` on `--bg`, `6.57:1` on `--surface`, `5.75:1` on `--surface-subtle`, `5.35:1` on `--surface-hover` |
-| `--success` | `#136B3A` | Submission and clipboard confirmation | `6.19:1` on `--bg`, `6.58:1` on `--surface`, `5.76:1` on `--surface-subtle`, `5.35:1` on `--surface-hover` |
+| `--error` | `#B42318` | Clipboard copy-error and alert text | `6.19:1` on `--bg`, `6.57:1` on `--surface`, `5.75:1` on `--surface-subtle`, `5.35:1` on `--surface-hover` |
+| `--success` | `#136B3A` | Clipboard copy confirmation text | `6.19:1` on `--bg`, `6.58:1` on `--surface`, `5.76:1` on `--surface-subtle`, `5.35:1` on `--surface-hover` |
 
 ---
 
@@ -67,8 +67,8 @@ Active palette uses neutral marine-charcoal / cool-stone surfaces plus one Signa
 - **No 3rd font family:** Monospace (`JetBrains Mono`) is removed. Dates, counts, and periods use `font-variant-numeric: tabular-nums` on `Be Vietnam Pro`.
 - **Strict 3-size body scale below the hero:**
   - `--text-heading: clamp(1.625rem, 2.8vw, 2.25rem)` for `<h2>` section headings (`-0.025em` tracking, `1.1` line-height).
-  - `--text-body: 1rem` for `<h3>` subheadings (differentiated via `font-display font-semibold`), all body paragraphs, bullet lists, inputs, and buttons (`<= 65ch` measure).
-  - `--text-sm: 0.875rem` for metadata, periods, stack lines, form labels, and navigation links. Zero text under `13px` (`0.8125rem`) above the fold.
+  - `--text-body: 1rem` for `<h3>` subheadings (differentiated via `font-display font-semibold`), all body paragraphs, bullet lists, and buttons (`<= 65ch` measure).
+  - `--text-sm: 0.875rem` for metadata, periods, stack lines, X-Ray readout labels, and navigation links. Zero text under `13px` (`0.8125rem`) above the fold.
 - **Hero & Brand exemptions:** Hero `<h1>` scales boldly (`clamp(2.75rem, 6.8vw, 5.75rem)`, `-0.035em` tracking, `0.95` line-height); navbar wordmark uses `font-display font-bold text-[1.125rem] tracking-[-0.02em]`.
 
 ---
@@ -84,12 +84,12 @@ Active palette uses neutral marine-charcoal / cool-stone surfaces plus one Signa
 ## Section Rhythm Map (RHYTHM 3)
 
 1. **TopNav (`<header>`):** Single compact desktop line transparent at `y = 0`, solid `var(--nav-scrolled)` with bottom border on scroll; labeled mobile menu drawer (`Menu` / `Close`).
-2. **Hero (`<main>` top, full-bleed to `y = 0`):** Full-bleed dark-studio artwork stage, monumental `<h1>`, short supporting line, quiet plain-text location, one primary CTA (`#projects`), zero eyebrow pill or stat strip.
+2. **Hero (`<main>` top, full-bleed to `y = 0`):** Full-bleed dark-studio artwork stage, monumental `<h1>`, short supporting line, quiet plain-text location, single primary CTA (`#projects`), zero eyebrow pill or stat strip, plus an opt-in **Live Hero X-Ray Lens** (`role="switch"`, off by default so the hero stays visually clean at rest; when enabled, reveals real `1160px` container hairlines, live Signal Vermilion DOM bounding frames, active theme token hexes, and genuine interaction readouts).
 3. **Featured Work (`#projects`):** Alternating asymmetric 12-column editorial spreads (7/5 visual-left for TabFlow, reversed 5/7 visual-right for Xiangqi) with real screenshots and plain middot metadata.
 4. **Capabilities (`#capabilities`):** Asymmetric 12-column sticky left title paired with a `1px`-ruled right capability ledger (no 3-column card grid, no generic icons).
 5. **Project Archive (`#archive`):** Connected segmented `tablist` filter driving expandable `1px`-ruled ledger rows with smooth CSS Grid disclosure and an honest empty state.
 6. **Experience & Education (`#experience`):** Elevated studio surface band with a 12-column chronological timeline (vermilion current-role marker on left, prose on right) above a divided education strip.
-7. **Contact & Footer (`<footer>` top-level landmark):** Asymmetric 2-zone correspondence layout (direct links + clipboard copy on left, validated working contact form on right) above a compact single-bar colophon.
+7. **Contact & Footer (`<footer>` top-level landmark):** Balanced 2-column (`6/6`) form-free editorial correspondence layout (left: heading, short note, direct `mailto:` primary CTA, working Copy email button with clipboard fallback; right: `1px`-ruled 4-channel contact ledger for Email, GitHub, LinkedIn, Phone) above a compact single-bar colophon.
 
 ---
 
@@ -101,6 +101,8 @@ Active palette uses neutral marine-charcoal / cool-stone surfaces plus one Signa
 - **`Bricolage Grotesque` + `Be Vietnam Pro` pairing:** Both carry native Vietnamese diacritics with distinct architectural display character and clean body legibility, eliminating the 3rd monospace font.
 - **Strict 3-size body scale (`--text-heading`, `--text-body`, `--text-sm`):** Keeps every section below the hero visually disciplined and relies on weight, family, and tone rather than ad-hoc sizes.
 - **Tight architectural radii (`4px` controls, `8px` cards):** Reinforces crisp studio drafting geometry and prevents uniform pill-shaped AI defaults (R-11).
-- **Alternating section compositions (RHYTHM 3):** Matches each section's real content shape (flagship showcase, capability ledger, filterable archive, career timeline, contact form) so the page never repeats a template grid.
+- **Alternating section compositions (RHYTHM 3):** Matches each section's real content shape (flagship showcase, capability ledger, filterable archive, career timeline, 2-column direct-correspondence ledger) so the page never repeats a template grid.
 - **Top-level `<header>`, `<main>`, `<footer>` landmarks plus skip link:** Ensures screen-reader landmark navigation and keyboard jumping work cleanly across every breakpoint (R-32, R-39).
 - **Brisk `150ms` to `240ms` explicit transitions with reduced-motion gating:** Supports MOTION 2 tactile feedback with named CSS properties only (never wildcard transitions) and respects vestibular preferences (R-19, R-39).
+- **Opt-in Live Hero X-Ray Lens (R-07, R-17, R-31):** Stays off by default to preserve a quiet monumental hero at rest, and when toggled on demonstrates Vo Ngoc Minh's real DOM-inspection and tracking work using live `getBoundingClientRect` measurements, real `1160px` container hairlines, active theme token hexes, and genuine user events rather than decorative background grids or fabricated telemetry.
+- **Form-free 2-column editorial Contact section (C-3, R-05, R-31):** Replaces an unnecessary static-site mailto form with a direct `mailto:` primary action, clipboard copy with error fallback, and a `1px`-ruled 4-channel ledger (Email, GitHub, LinkedIn, Phone) so visitors reach every real contact channel in one click.
