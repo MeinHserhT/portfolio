@@ -34,11 +34,7 @@ interface TooltipProviderProps {
   skipDelayDuration?: number;
 }
 
-/**
- * Shared warm-window context so hovering the first tooltip waits `delayDuration`
- * while moving directly to an adjacent tooltip opens immediately (`0ms`) with
- * only one tooltip active at a time.
- */
+// Warm-window context: moving directly between adjacent tooltips opens immediately.
 export function TooltipProvider({
   children,
   delayDuration = 320,
@@ -167,7 +163,7 @@ export function Tooltip({
     },
     onFocus: (e: React.FocusEvent<HTMLElement>) => {
       childProps.onFocus?.(e);
-      show(true);
+      if (e.currentTarget.matches(':focus-visible')) show(true);
     },
     onBlur: (e: React.FocusEvent<HTMLElement>) => {
       childProps.onBlur?.(e);
@@ -193,7 +189,7 @@ export function Tooltip({
             animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.08 } }}
             transition={SPRING_SNAPPY}
-            className={`pointer-events-none absolute z-50 whitespace-nowrap rounded-[calc(var(--radius-control)-2px)] px-2.5 py-1 text-xs bg-[var(--ink)] text-[var(--bg)] shadow-sm ${getPositionClasses(side, align)}`}
+            className={`pointer-events-none hidden sm:block absolute z-50 whitespace-nowrap rounded-[var(--radius-control)] px-2.5 py-1 text-[length:var(--text-sm)] leading-snug bg-[var(--ink)] text-[var(--bg)] shadow-sm ${getPositionClasses(side, align)}`}
           >
             {content}
           </motion.span>

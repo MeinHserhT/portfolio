@@ -3,55 +3,59 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
-  --font-serif: var(--font-playfair), Georgia, serif;
+  --font-display: var(--font-bricolage), system-ui, -apple-system, sans-serif;
   --font-sans: var(--font-be-vietnam), system-ui, -apple-system, sans-serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
 }
 
-/* Design tokens: every colour and radius in the components comes from here */
+/* Light mode tokens, 3-size body scale, and architectural radii */
 :root {
-  --bg: #FAFAF8;
-  --surface: #FFFFFF;
-  --surface-subtle: #F5F5F1;
-  --surface-hover: #F4F6F2;
-  --ink: #141413;
-  --ink-secondary: #333330;
-  --ink-muted: #575754;
-  --border: #E5E5E0;
-  --accent: #1F4E3D;
-  --accent-hover: #173B2E;
-  --accent-fg: #FFFFFF;
-  /* Accent used as text/underline colour; kept separate so it passes AA on dark surfaces */
-  --accent-text: #1F4E3D;
-  --row-tint: rgb(31 78 61 / 0.04);
-  --nav-bg: rgb(250 250 248 / 0.95);
-  --sweep-invert: #141413;
-  --sweep-invert-fg: #FAFAF8;
-  --error: #B42318;
+  --text-heading: clamp(1.625rem, 2.8vw, 2.25rem);
+  --text-body: 1rem;
+  --text-sm: 0.875rem;
 
-  /* Nested radii follow inner = outer - padding */
-  --radius-control: 6px;
-  --radius-card: 12px;
+  --radius-control: 4px;
+  --radius-card: 8px;
+
+  --bg: #F7F8FA;
+  --surface: #FFFFFF;
+  --surface-subtle: #EDF0F4;
+  --surface-hover: #E4E8EE;
+  --ink: #0E1318;
+  --ink-secondary: #2D3640;
+  --ink-muted: #4F5B67;
+  --border: #D5DCE4;
+  --border-strong: #6E7B88;
+  --accent: #C43414;
+  --accent-hover: #A4280D;
+  --accent-fg: #FFFFFF;
+  --accent-text: #B82E10;
+  --nav-scrolled: #F7F8FA;
+  --nav-bg: var(--nav-scrolled);
+  --row-tint: rgb(196 52 20 / 0.05);
+  --error: #B42318;
+  --success: #136B3A;
 }
 
+/* Default Dark Studio tokens (all text >= 4.5:1, interactive borders >= 3.0:1) */
 .dark {
-  --bg: #141413;
-  --surface: #1B1B19;
-  --surface-subtle: #232320;
-  --surface-hover: #1C2622;
-  --ink: #F3F2EE;
-  --ink-secondary: #D4D3CC;
-  --ink-muted: #A3A29B;
-  --border: #2C2C28;
-  --accent: #2D6F57;
-  --accent-hover: #245B47;
-  --accent-fg: #FFFFFF;
-  --accent-text: #6BBF9B;
-  --row-tint: rgb(45 111 87 / 0.12);
-  --nav-bg: rgb(20 20 19 / 0.92);
-  --sweep-invert: #F3F2EE;
-  --sweep-invert-fg: #141413;
-  --error: #F97066;
+  --bg: #0B0E11;
+  --surface: #12171D;
+  --surface-subtle: #181F27;
+  --surface-hover: #1E2630;
+  --ink: #F2F4F7;
+  --ink-secondary: #C4CDD6;
+  --ink-muted: #94A1AE;
+  --border: #26303B;
+  --border-strong: #647586;
+  --accent: #E84A27;
+  --accent-hover: #FF613D;
+  --accent-fg: #0B0E11;
+  --accent-text: #FF7A59;
+  --nav-scrolled: #0B0E11;
+  --nav-bg: var(--nav-scrolled);
+  --row-tint: rgb(232 74 39 / 0.08);
+  --error: #FF7A70;
+  --success: #52D18A;
 }
 
 @layer base {
@@ -61,26 +65,48 @@
   h4 {
     text-wrap: balance;
   }
+
   p,
   li,
   dd {
     text-wrap: pretty;
   }
+
   a[href],
   button:not(:disabled),
   summary,
   select:not(:disabled),
-  [role='button']:not([aria-disabled='true']) {
+  label[for],
+  label:has(> input[type='checkbox'], > input[type='radio']),
+  [role='button']:not([aria-disabled='true']),
+  [role='link'],
+  [role='tab'],
+  [role='menuitem'],
+  [role='option'],
+  [role='switch'],
+  input[type='checkbox'],
+  input[type='radio'],
+  input[type='file'],
+  input[type='submit'],
+  input[type='button'],
+  input[type='reset'],
+  input[type='range'],
+  input[type='color'] {
     cursor: pointer;
   }
-  button:disabled,
-  select:disabled,
+
+  :disabled,
   [aria-disabled='true'] {
     cursor: not-allowed;
   }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 2px;
+  }
 }
 
-/* Instant theme switch: freeze transitions for a single paint frame during theme toggle */
+/* Freeze transitions for one paint frame so light/dark tokens swap cleanly together */
 html.theme-switching *,
 html.theme-switching *::before,
 html.theme-switching *::after {
@@ -99,121 +125,115 @@ html.theme-switching *::after {
   }
 }
 
-/* Entrances start from scale 0.97 so they feel grounded */
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(0.75rem) scale(0.97);
+    transform: translateY(0.75rem);
   }
 }
 
-/* Hero entrance; stagger via [animation-delay:Xms]. Gated so reduced motion skips the delays too */
 @media (prefers-reduced-motion: no-preference) {
   .rise {
-    animation: rise 0.65s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation: rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 }
 
-/* Time-based reduced-motion override doesn't stop scroll timelines, so opt in explicitly */
+/* Scroll timelines are independent of duration overrides, so gate under no-preference */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     .reveal {
       animation: rise linear both;
       animation-timeline: view();
-      animation-range: entry 0px entry 160px;
+      animation-range: entry 0px entry 150px;
     }
   }
 }
 
-/* Tactile press feedback on interactive controls */
 .press {
-  transition: transform 0.1s cubic-bezier(0.2, 0.7, 0.2, 1),
-    color 0.15s ease,
-    border-color 0.15s ease,
-    background-color 0.15s ease;
+  transition:
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
+
 .press:active {
-  transform: scale(0.97);
+  transform: scale(0.98);
 }
 
-/* Horizontal shake on error */
 @keyframes shake {
-  0%, 100% { transform: translateX(0); }
-  20% { transform: translateX(-5px); }
-  40% { transform: translateX(4px); }
-  60% { transform: translateX(-3px); }
-  80% { transform: translateX(2px); }
-}
-.animate-shake {
-  animation: shake 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-5px);
+  }
+  40% {
+    transform: translateX(4px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
 }
 
-/* Smooth height: auto via CSS Grid row interpolation */
+.animate-shake {
+  animation: shake 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 .collapsible {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows 0.28s cubic-bezier(0.2, 0.7, 0.2, 1),
-    opacity 0.22s ease;
+  transition:
+    grid-template-rows 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
   opacity: 0;
 }
+
 .collapsible[data-open='true'] {
   grid-template-rows: 1fr;
   opacity: 1;
 }
+
 .collapsible-inner {
   overflow: hidden;
 }
 
-/* Fill wipe; --sweep sets the colour, default is the hover green */
-.sweep {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-}
-.sweep::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--sweep, var(--accent-hover));
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-.sweep:focus-visible::before {
-  transform: scaleX(1);
-}
-
-/* GPU-composited transform underline; the active section uses the accent */
 .draw-line {
   position: relative;
-  transition: color 0.15s ease;
+  transition: color 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
+
 .draw-line::after {
   content: '';
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 1px;
+  height: 2px;
   background: currentColor;
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
+
 .draw-line[aria-current]::after {
   background: var(--accent-text);
 }
+
 .draw-line:focus-visible::after,
 .draw-line[aria-current]::after {
   transform: scaleX(1);
 }
 
-/* Tint bleeds past the text without shifting the row borders */
 .row {
   position: relative;
   isolation: isolate;
 }
+
 .row::before {
   content: '';
   position: absolute;
@@ -221,38 +241,49 @@ html.theme-switching *::after {
   z-index: -1;
   background: var(--row-tint);
   opacity: 0;
-  transition: opacity 0.2s;
+  transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (hover: hover) {
-  .sweep:hover::before {
-    transform: scaleX(1);
-  }
   .draw-line:hover::after {
     transform: scaleX(1);
   }
+
   .row:hover::before {
     opacity: 1;
   }
 }
 
-/* Image loading skeleton, removed once the image has decoded */
 @keyframes skeleton {
-  50% { opacity: 0.55; }
+  50% {
+    opacity: 0.55;
+  }
 }
+
 .skeleton {
   animation: skeleton 1.4s ease-in-out infinite;
 }
 
-/* Arrival cue: a short accent rule draws under the heading you jumped to */
 @keyframes cue-line {
-  0% { transform: scaleX(0); opacity: 1; }
-  35%, 70% { transform: scaleX(1); opacity: 1; }
-  100% { transform: scaleX(1); opacity: 0; }
+  0% {
+    transform: scaleX(0);
+    opacity: 1;
+  }
+  35%,
+  70% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
 }
+
 [data-arrived] h2 {
   position: relative;
 }
+
 [data-arrived] h2::after {
   content: '';
   position: absolute;
@@ -262,8 +293,5 @@ html.theme-switching *::after {
   height: 2px;
   background: var(--accent-text);
   transform-origin: left;
-  animation: cue-line 1.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-[tabindex='-1']:focus {
-  outline: none;
+  animation: cue-line 1.4s cubic-bezier(0.22, 1, 0.36, 1) both;
 }

@@ -60,13 +60,42 @@ export interface EducationItem {
   location: string;
 }
 
+export interface ContactFormCopy {
+  heading: string;
+  nameLabel: string;
+  namePlaceholder: string;
+  emailLabel: string;
+  emailPlaceholder: string;
+  messageLabel: string;
+  messagePlaceholder: string;
+  submitLabel: string;
+  submittingLabel: string;
+  resetLabel: string;
+  directFallbackLabel: string;
+  validation: {
+    nameRequired: string;
+    emailRequired: string;
+    emailInvalid: string;
+    messageRequired: string;
+    messageTooShort: string;
+  };
+  status: {
+    successTitle: string;
+    successMessage: string;
+    errorTitle: string;
+    errorMessage: string;
+  };
+}
+
 export interface PortfolioContent {
   meta: {
     title: string;
+    description: string;
   };
   nav: {
     primaryLabel: string;
     mobileLabel: string;
+    skipToContent: string;
     links: {
       projects: string;
       capabilities: string;
@@ -79,6 +108,8 @@ export interface PortfolioContent {
     languageTooltip: string;
     languageAriaLabel: string;
     emailCta: string;
+    menuButtonLabel: string;
+    closeButtonLabel: string;
     openMenuLabel: string;
     closeMenuLabel: string;
   };
@@ -90,12 +121,15 @@ export interface PortfolioContent {
     currentFocus: string;
     primaryCta: string;
     secondaryCta: string;
+    artworkAlt: string;
     portraitAlt: string;
   };
   projectsSection: {
     title: string;
     description: string;
     opensInNewTab: string;
+    imageLoadingLabel: string;
+    imageErrorLabel: string;
     items: FeaturedProject[];
   };
   capabilitiesSection: {
@@ -109,6 +143,12 @@ export interface PortfolioContent {
     categoryLabels: Record<ArchiveFilter, string>;
     showingPrefix: string;
     showingConnector: string;
+    emptyState: string;
+    emptyStateTitle: string;
+    emptyStateDescription: string;
+    resetFilterLabel: string;
+    expandLabel: string;
+    collapseLabel: string;
     items: ArchiveItem[];
   };
   experienceSection: {
@@ -132,32 +172,46 @@ export interface PortfolioContent {
       linkedin: string;
       github: string;
     };
+    form: ContactFormCopy;
   };
   backToTopLabel: string;
 }
 
 export const BANNED_BUZZWORDS = [
+  'ai-powered',
+  'ai powered',
   'next-gen',
+  'next generation',
+  'revolutionary',
   'elevate',
+  'empower',
   'seamless',
+  'robust',
   'passionate',
   'cutting-edge',
+  'cutting edge',
   'unlock',
   'craft',
   'delve',
   'synergy',
   'solutions-driven',
+  'game-changer',
+  'ultimate',
+  'effortless',
+  'reimagined',
+  'world-class',
+  'industry-leading',
 ] as const;
 
 export const HERO_CONTENT = {
   name: 'Vo Ngoc Minh',
   headline: 'Technical Consultant & Web Developer',
   subheadline:
-    'Currently supporting Google Ads as a Technical Solution Specialist at TDCX in Kuala Lumpur. I debug front-end web ecosystems, build reliable conversion tracking architectures, and ship web applications with Next.js, React, and JavaScript.',
+    'Supporting Google Ads at TDCX in Kuala Lumpur. I debug client tracking architectures and build web applications with Next.js, React, and JavaScript.',
   location: 'Kuala Lumpur, Malaysia',
   currentFocus: 'TDCX (Google Project) · Web Applications & Tracking Architecture',
-  primaryCta: 'Email Minh',
-  secondaryCta: 'See the projects',
+  primaryCta: 'View selected work',
+  secondaryCta: 'Start a conversation',
 };
 
 export const FEATURED_PROJECTS: FeaturedProject[] = [
@@ -355,10 +409,13 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
   en: {
     meta: {
       title: 'Vo Ngoc Minh - Technical Consultant & Web Developer',
+      description:
+        'Portfolio of Vo Ngoc Minh, Technical Consultant and Web Developer in Kuala Lumpur, covering Next.js applications, Google Ads conversion tracking, and browser tooling.',
     },
     nav: {
       primaryLabel: 'Primary navigation',
       mobileLabel: 'Mobile navigation',
+      skipToContent: 'Skip to main content',
       links: {
         projects: 'Projects',
         capabilities: 'Capabilities',
@@ -371,19 +428,23 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
       languageTooltip: 'Chuyển sang Tiếng Việt',
       languageAriaLabel: 'Switch language to Vietnamese (current: English)',
       emailCta: 'Email Minh',
+      menuButtonLabel: 'Menu',
+      closeButtonLabel: 'Close',
       openMenuLabel: 'Open navigation menu',
       closeMenuLabel: 'Close navigation menu',
     },
     hero: {
       ...HERO_CONTENT,
-      portraitAlt:
-        'Three-color Risograph portrait of Vo Ngoc Minh in charcoal ink, forest green, and warm terracotta on cream paper',
+      artworkAlt: 'Dark architectural slate planes lit by a thin vermilion edge line',
+      portraitAlt: 'Dark architectural slate planes lit by a thin vermilion edge line',
     },
     projectsSection: {
       title: 'A tab organizer and a real-time Xiangqi game',
       description:
         'Both are Next.js apps I built and deployed in 2026. The screenshots below are taken from the live sites.',
       opensInNewTab: 'opens in new tab',
+      imageLoadingLabel: 'Loading project screenshot',
+      imageErrorLabel: 'Project preview could not be loaded.',
       items: FEATURED_PROJECTS,
     },
     capabilitiesSection: {
@@ -404,6 +465,13 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
       },
       showingPrefix: 'Showing',
       showingConnector: 'of',
+      emptyState: 'No archive entries match this filter right now.',
+      emptyStateTitle: 'No archive entries in this category',
+      emptyStateDescription:
+        'There are no archived entries matching the selected filter right now.',
+      resetFilterLabel: 'Show all entries',
+      expandLabel: 'Show details',
+      collapseLabel: 'Hide details',
       items: ARCHIVE_ITEMS,
     },
     experienceSection: {
@@ -415,8 +483,8 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
       education: EDUCATION_ITEM,
     },
     contactSection: {
-      title: 'Hiring for a web or tracking role? Email me.',
-      description: `Based in ${CONTACT_DETAILS.location}. Email is quickest, and the other channels on the right work too.`,
+      title: 'Hiring for a web or tracking role? Send a message.',
+      description: `Based in ${CONTACT_DETAILS.location}. Email is quickest, or use the form to open a prefilled draft in your mail app.`,
       emailCta: 'Email Minh',
       copyIdle: 'Copy email',
       copyCopied: 'Copied',
@@ -428,16 +496,47 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
         linkedin: 'LinkedIn',
         github: 'GitHub',
       },
+      form: {
+        heading: 'Start a conversation',
+        nameLabel: 'Name',
+        namePlaceholder: 'Your name',
+        emailLabel: 'Email',
+        emailPlaceholder: 'you@domain.com',
+        messageLabel: 'Message',
+        messagePlaceholder: 'Tell me about your project, team, or role',
+        submitLabel: 'Send message',
+        submittingLabel: 'Preparing draft...',
+        resetLabel: 'Write another message',
+        directFallbackLabel: 'Open in your mail app',
+        validation: {
+          nameRequired: 'Enter your name so I know who is writing.',
+          emailRequired: 'Enter your email address so I can reply.',
+          emailInvalid: 'Enter a valid email address, such as you@domain.com.',
+          messageRequired: 'Write a short message about your project or role.',
+          messageTooShort: 'Add at least 10 characters so I have enough context to reply.',
+        },
+        status: {
+          successTitle: 'Draft opened in your mail app',
+          successMessage:
+            'Your message is ready in a new email draft. If your mail app did not open, use the direct link below or copy the email address.',
+          errorTitle: 'Could not open your mail app',
+          errorMessage:
+            'Your browser blocked the mail link. Copy the email address on the left and send your note directly.',
+        },
+      },
     },
     backToTopLabel: 'Back to top',
   },
   vi: {
     meta: {
       title: 'Võ Ngọc Minh - Tư vấn Kỹ thuật & Lập trình Web',
+      description:
+        'Hồ sơ công việc của Võ Ngọc Minh, Chuyên viên Tư vấn Kỹ thuật và Lập trình Web tại Kuala Lumpur, gồm ứng dụng Next.js, đo lường Google Ads và công cụ trình duyệt.',
     },
     nav: {
       primaryLabel: 'Điều hướng chính',
       mobileLabel: 'Menu di động',
+      skipToContent: 'Chuyển tới nội dung chính',
       links: {
         projects: 'Dự án',
         capabilities: 'Chuyên môn',
@@ -450,6 +549,8 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
       languageTooltip: 'Switch to English',
       languageAriaLabel: 'Chuyển ngôn ngữ sang tiếng Anh (hiện tại: Tiếng Việt)',
       emailCta: 'Gửi email',
+      menuButtonLabel: 'Menu',
+      closeButtonLabel: 'Đóng',
       openMenuLabel: 'Mở menu điều hướng',
       closeMenuLabel: 'Đóng menu điều hướng',
     },
@@ -457,19 +558,21 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
       name: 'Võ Ngọc Minh',
       headline: 'Tư vấn Kỹ thuật & Lập trình Web',
       subheadline:
-        'Hiện mình đang hỗ trợ Google Ads với vai trò Chuyên viên Giải pháp Kỹ thuật tại TDCX ở Kuala Lumpur. Công việc hàng ngày xoay quanh gỡ lỗi web, dựng hệ thống đo lường chuyển đổi và làm ứng dụng web với Next.js, React và JavaScript.',
+        'Mình hỗ trợ Google Ads tại TDCX Kuala Lumpur, gỡ lỗi tracking và xây dựng ứng dụng web bằng Next.js, React, JavaScript.',
       location: 'Kuala Lumpur, Malaysia',
       currentFocus: 'TDCX (Dự án Google) · Ứng dụng Web & Hệ thống Tracking',
-      primaryCta: 'Gửi email cho Minh',
-      secondaryCta: 'Xem các dự án',
-      portraitAlt:
-        'Tranh chân dung Risograph 3 màu của Võ Ngọc Minh với mực than, xanh lá đậm và cam đất trên nền giấy kem',
+      primaryCta: 'Xem dự án tiêu biểu',
+      secondaryCta: 'Gửi tin nhắn',
+      artworkAlt: 'Mảng kiến trúc đá xám tối với đường ánh sáng đỏ son mảnh',
+      portraitAlt: 'Mảng kiến trúc đá xám tối với đường ánh sáng đỏ son mảnh',
     },
     projectsSection: {
       title: 'Một trình quản lý tab và một bàn cờ tướng trực tuyến',
       description:
         'Cả hai đều là ứng dụng Next.js mình tự làm và cho lên sóng năm 2026. Ảnh chụp bên dưới được lấy trực tiếp từ bản đang chạy.',
       opensInNewTab: 'mở trong tab mới',
+      imageLoadingLabel: 'Đang tải ảnh chụp dự án',
+      imageErrorLabel: 'Không thể tải ảnh xem trước dự án.',
       items: [
         {
           id: 'tabflow',
@@ -556,6 +659,13 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
       },
       showingPrefix: 'Hiển thị',
       showingConnector: 'trên',
+      emptyState: 'Hiện chưa có mục lưu trữ nào khớp với bộ lọc này.',
+      emptyStateTitle: 'Chưa có mục lưu trữ trong nhóm này',
+      emptyStateDescription:
+        'Hiện chưa có dự án lưu trữ nào khớp với bộ lọc bạn đang chọn.',
+      resetFilterLabel: 'Hiển thị tất cả',
+      expandLabel: 'Xem chi tiết',
+      collapseLabel: 'Ẩn chi tiết',
       items: [
         {
           id: 'omnitool',
@@ -670,8 +780,8 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
       },
     },
     contactSection: {
-      title: 'Đang tìm người cho vị trí web hoặc tracking? Nhắn email cho mình nhé.',
-      description: `Mình đang ở ${CONTACT_DETAILS.location}. Email là cách liên hệ nhanh nhất, ngoài ra các kênh bên cạnh cũng luôn mở.`,
+      title: 'Đang tìm người cho vị trí web hoặc tracking? Gửi tin nhắn cho mình.',
+      description: `Mình đang ở ${CONTACT_DETAILS.location}. Email là cách liên hệ nhanh nhất, hoặc dùng biểu mẫu để mở sẵn thư nháp.`,
       emailCta: 'Gửi email',
       copyIdle: 'Sao chép email',
       copyCopied: 'Đã sao chép',
@@ -682,6 +792,34 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
         phone: 'Điện thoại',
         linkedin: 'LinkedIn',
         github: 'GitHub',
+      },
+      form: {
+        heading: 'Gửi lời nhắn trực tiếp',
+        nameLabel: 'Tên của bạn',
+        namePlaceholder: 'Nhập tên của bạn',
+        emailLabel: 'Email',
+        emailPlaceholder: 'ban@tenmien.com',
+        messageLabel: 'Nội dung',
+        messagePlaceholder: 'Chia sẻ ngắn gọn về dự án, đội ngũ hoặc vị trí bạn đang tìm',
+        submitLabel: 'Gửi tin nhắn',
+        submittingLabel: 'Đang mở thư nháp...',
+        resetLabel: 'Viết tin nhắn khác',
+        directFallbackLabel: 'Mở ứng dụng email',
+        validation: {
+          nameRequired: 'Vui lòng nhập tên để mình biết bạn là ai.',
+          emailRequired: 'Vui lòng nhập địa chỉ email để mình phản hồi.',
+          emailInvalid: 'Vui lòng nhập email hợp lệ, ví dụ ban@tenmien.com.',
+          messageRequired: 'Vui lòng nhập nội dung về dự án hoặc vị trí trao đổi.',
+          messageTooShort: 'Vui lòng viết thêm ít nhất 10 ký tự để mình có đủ thông tin phản hồi.',
+        },
+        status: {
+          successTitle: 'Đã mở thư nháp trong ứng dụng email',
+          successMessage:
+            'Nội dung tin nhắn đã được điền sẵn vào thư nháp. Nếu ứng dụng email chưa mở, bạn hãy dùng liên kết bên dưới hoặc sao chép địa chỉ email.',
+          errorTitle: 'Không mở được ứng dụng email',
+          errorMessage:
+            'Trình duyệt đã chặn liên kết gửi thư. Bạn có thể sao chép địa chỉ email bên cạnh để gửi trực tiếp.',
+        },
       },
     },
     backToTopLabel: 'Lên đầu trang',
@@ -711,14 +849,18 @@ export function collectAllVisibleStrings(): string[] {
     const content = PORTFOLIO_COPY[locale];
     strings.push(
       content.meta.title,
+      content.meta.description,
       content.nav.primaryLabel,
       content.nav.mobileLabel,
+      content.nav.skipToContent,
       ...Object.values(content.nav.links),
       content.nav.themeTooltip,
       content.nav.themeAriaLabel,
       content.nav.languageTooltip,
       content.nav.languageAriaLabel,
       content.nav.emailCta,
+      content.nav.menuButtonLabel,
+      content.nav.closeButtonLabel,
       content.nav.openMenuLabel,
       content.nav.closeMenuLabel,
       content.hero.name,
@@ -728,10 +870,13 @@ export function collectAllVisibleStrings(): string[] {
       content.hero.currentFocus,
       content.hero.primaryCta,
       content.hero.secondaryCta,
+      content.hero.artworkAlt,
       content.hero.portraitAlt,
       content.projectsSection.title,
       content.projectsSection.description,
       content.projectsSection.opensInNewTab,
+      content.projectsSection.imageLoadingLabel,
+      content.projectsSection.imageErrorLabel,
       content.capabilitiesSection.title,
       content.capabilitiesSection.description,
       content.archiveSection.title,
@@ -739,6 +884,12 @@ export function collectAllVisibleStrings(): string[] {
       ...Object.values(content.archiveSection.categoryLabels),
       content.archiveSection.showingPrefix,
       content.archiveSection.showingConnector,
+      content.archiveSection.emptyState,
+      content.archiveSection.emptyStateTitle,
+      content.archiveSection.emptyStateDescription,
+      content.archiveSection.resetFilterLabel,
+      content.archiveSection.expandLabel,
+      content.archiveSection.collapseLabel,
       content.experienceSection.title,
       content.experienceSection.description,
       content.experienceSection.educationHeading,
@@ -754,6 +905,19 @@ export function collectAllVisibleStrings(): string[] {
       content.contactSection.copyError,
       content.contactSection.copyErrorTooltip,
       ...Object.values(content.contactSection.labels),
+      content.contactSection.form.heading,
+      content.contactSection.form.nameLabel,
+      content.contactSection.form.namePlaceholder,
+      content.contactSection.form.emailLabel,
+      content.contactSection.form.emailPlaceholder,
+      content.contactSection.form.messageLabel,
+      content.contactSection.form.messagePlaceholder,
+      content.contactSection.form.submitLabel,
+      content.contactSection.form.submittingLabel,
+      content.contactSection.form.resetLabel,
+      content.contactSection.form.directFallbackLabel,
+      ...Object.values(content.contactSection.form.validation),
+      ...Object.values(content.contactSection.form.status),
       content.backToTopLabel
     );
 
@@ -778,14 +942,20 @@ export function collectAllVisibleStrings(): string[] {
 export function auditCopyCompliance(texts: string[]): {
   hasEmDash: boolean;
   emDashMatches: string[];
+  hasSpacedEnDash: boolean;
+  spacedEnDashMatches: string[];
   buzzwordMatches: string[];
 } {
   const emDashMatches: string[] = [];
+  const spacedEnDashMatches: string[] = [];
   const buzzwordMatches: string[] = [];
 
   for (const text of texts) {
     if (text.includes('\u2014')) {
       emDashMatches.push(text);
+    }
+    if (text.includes(' \u2013 ') || text.includes('\u2013')) {
+      spacedEnDashMatches.push(text);
     }
     const lower = text.toLowerCase();
     for (const word of BANNED_BUZZWORDS) {
@@ -798,6 +968,8 @@ export function auditCopyCompliance(texts: string[]): {
   return {
     hasEmDash: emDashMatches.length > 0,
     emDashMatches,
+    hasSpacedEnDash: spacedEnDashMatches.length > 0,
+    spacedEnDashMatches,
     buzzwordMatches,
   };
 }

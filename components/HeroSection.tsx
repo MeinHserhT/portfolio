@@ -1,11 +1,7 @@
 'use client';
 
 import React from 'react';
-import { ArrowDown, Mail } from 'lucide-react';
-import { CONTACT_DETAILS } from '@/lib/portfolio-data';
 import { useLanguage } from './LanguageProvider';
-import { buttonVariants } from './ui/button';
-import HeroCharacter from './HeroCharacter';
 
 export default function HeroSection() {
   const { copy } = useLanguage();
@@ -14,50 +10,64 @@ export default function HeroSection() {
   return (
     <section
       aria-labelledby="hero-heading"
-      className="pt-10 pb-14 sm:pt-20 sm:pb-24 border-b border-[var(--border)]"
+      className="relative isolate w-full overflow-x-clip bg-[var(--bg)] border-b border-[var(--border)]"
     >
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_290px] xl:grid-cols-[minmax(0,1fr)_310px] gap-10 lg:gap-12 items-center">
-        <div className="min-w-0 max-w-3xl">
-          <p className="rise text-sm text-[var(--ink-muted)] mb-4 sm:mb-5">
-            {hero.location}
-          </p>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none select-none absolute inset-0 -z-10 overflow-hidden"
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/hero-studio.png"
+          alt=""
+          width={1376}
+          height={768}
+          fetchPriority="high"
+          decoding="async"
+          className="w-full h-full object-cover object-[86%_center] sm:object-right opacity-[0.22] dark:opacity-100"
+        />
+        {/* Directional scrims keep hero copy and top nav above WCAG AA in both themes while revealing the sculpted slate and vermilion edge light on the right */}
+        <div className="absolute inset-0 bg-[linear-gradient(90deg,var(--bg)_0%,color-mix(in_srgb,var(--bg)_95%,transparent)_56%,color-mix(in_srgb,var(--bg)_62%,transparent)_100%)] dark:bg-[linear-gradient(90deg,color-mix(in_srgb,var(--bg)_94%,transparent)_0%,color-mix(in_srgb,var(--bg)_86%,transparent)_68%,color-mix(in_srgb,var(--bg)_70%,transparent)_100%)] sm:dark:bg-[linear-gradient(90deg,color-mix(in_srgb,var(--bg)_88%,transparent)_0%,color-mix(in_srgb,var(--bg)_56%,transparent)_48%,transparent_88%)]" />
+        <div className="absolute inset-0 bg-[linear-gradient(180deg,color-mix(in_srgb,var(--bg)_92%,transparent)_0%,transparent_22%,transparent_76%,var(--bg)_100%)] dark:bg-[linear-gradient(180deg,color-mix(in_srgb,var(--bg)_72%,transparent)_0%,color-mix(in_srgb,var(--bg)_68%,transparent)_42%,color-mix(in_srgb,var(--bg)_86%,transparent)_76%,var(--bg)_100%)] sm:dark:bg-[linear-gradient(180deg,color-mix(in_srgb,var(--bg)_72%,transparent)_0%,transparent_20%,transparent_76%,var(--bg)_100%)]" />
+      </div>
 
-          {/* Negative margin offsets Playfair's left side bearing so the V lines up with the copy below */}
+      <div className="max-w-[1160px] mx-auto px-4 sm:px-8 pt-28 sm:pt-36 pb-16 sm:pb-24 min-h-[min(86dvh,780px)] flex flex-col justify-end">
+        <div className="w-full">
           <h1
             id="hero-heading"
-            className="rise [animation-delay:90ms] -ml-[0.045em] font-serif text-[40px] sm:text-6xl lg:text-[64px] font-normal tracking-tight text-[var(--ink)] leading-[1.05]"
+            className="rise font-display font-bold tracking-[-0.035em] leading-[0.95] text-[clamp(2.75rem,6.8vw,5.75rem)] text-[var(--ink)] max-w-[14ch]"
           >
-            {hero.name}
+            {hero.headline}
           </h1>
 
-          <p className="rise [animation-delay:180ms] font-serif text-xl sm:text-3xl font-normal tracking-tight text-[var(--ink-secondary)] leading-[1.25] mt-3 mb-6">
-            {hero.headline}
-          </p>
+          <div
+            aria-hidden="true"
+            className="rise [animation-delay:80ms] mt-7 sm:mt-9 flex items-center"
+          >
+            <span className="h-[2px] w-16 sm:w-20 bg-[var(--accent)] shrink-0" />
+            <span className="h-px flex-1 max-w-[260px] bg-[var(--border)]" />
+          </div>
 
-          <p className="rise [animation-delay:270ms] text-base text-[var(--ink-muted)] leading-[1.7] max-w-[60ch] mb-8">
-            {hero.subheadline}
-          </p>
+          <div className="rise [animation-delay:140ms] mt-7 sm:mt-9 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8">
+            <div className="min-w-0 max-w-[52ch]">
+              <p className="text-[length:var(--text-body)] text-[var(--ink-secondary)] leading-[1.65]">
+                {hero.subheadline}
+              </p>
+              <p className="mt-4 text-[length:var(--text-sm)] text-[var(--ink-muted)] leading-[1.5]">
+                {hero.location} · {hero.currentFocus}
+              </p>
+            </div>
 
-          <div className="rise [animation-delay:360ms] flex flex-wrap items-center gap-x-6 gap-y-3">
-            <a
-              href={CONTACT_DETAILS.emailHref}
-              className={buttonVariants({ variant: 'primary', size: 'md', className: 'w-full sm:w-auto' })}
-            >
-              <Mail strokeWidth={1.75} aria-hidden="true" />
-              <span>{hero.primaryCta}</span>
-            </a>
-
-            <a
-              href="#projects"
-              className={buttonVariants({ variant: 'link', size: 'inline' })}
-            >
-              <span>{hero.secondaryCta}</span>
-              <ArrowDown strokeWidth={1.75} aria-hidden="true" />
-            </a>
+            <div className="shrink-0">
+              <a
+                href="#projects"
+                className="inline-flex items-center justify-center min-h-12 px-7 rounded-[var(--radius-control)] bg-[var(--accent)] text-[var(--accent-fg)] font-medium text-[length:var(--text-body)] whitespace-nowrap hover:bg-[var(--accent-hover)] active:scale-[0.98] transition-[background-color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)] w-full sm:w-auto"
+              >
+                {hero.primaryCta}
+              </a>
+            </div>
           </div>
         </div>
-
-        <HeroCharacter />
       </div>
     </section>
   );

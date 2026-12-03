@@ -1,21 +1,32 @@
 'use client';
 
 import React from 'react';
-import { ArrowUpRight, Code2 } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { useLanguage } from './LanguageProvider';
 import ProjectPreviewFrame from './ProjectPreviewFrame';
 import SectionHeader from './SectionHeader';
-import { buttonVariants } from './ui/button';
 
 export default function FeaturedProjectsSection() {
-  const { copy } = useLanguage();
-  const { title, description, opensInNewTab, items } = copy.projectsSection;
+  const { locale, copy } = useLanguage();
+  const {
+    title,
+    description,
+    opensInNewTab,
+    imageLoadingLabel,
+    imageErrorLabel,
+    items,
+  } = copy.projectsSection;
+
+  const emptyMessage =
+    locale === 'vi'
+      ? 'Chưa có dự án nổi bật nào được hiển thị.'
+      : 'No featured projects are listed yet.';
 
   return (
     <section
       id="projects"
       aria-labelledby="projects-heading"
-      className="py-14 sm:py-24 border-b border-[var(--border)]"
+      className="py-16 sm:py-24 border-b border-[var(--border)]"
     >
       <SectionHeader
         id="projects-heading"
@@ -23,83 +34,103 @@ export default function FeaturedProjectsSection() {
         description={description}
       />
 
-      <div className="space-y-12 sm:space-y-16">
-        {items.map((project) => (
-          <article
-            key={project.id}
-            className="reveal overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)]"
-          >
-            {/* Flush image: zero padding, so it shares the card's outer radius via overflow clipping */}
-            <a
-              href={project.liveUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`${project.liveCta} (${opensInNewTab})`}
-              className="group block border-b border-[var(--border)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)]"
-            >
-              <ProjectPreviewFrame projectId={project.id} alt={project.imageAlt} />
-            </a>
+      {items.length === 0 ? (
+        <p className="py-10 border-y border-[var(--border)] text-[length:var(--text-body)] text-[var(--ink-secondary)]">
+          {emptyMessage}
+        </p>
+      ) : (
+        <div className="space-y-14 sm:space-y-20">
+          {items.map((project, idx) => {
+            const isReversed = idx % 2 === 1;
 
-            <div className="p-5 sm:p-7 lg:p-8">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10">
-                <div className="lg:col-span-5 min-w-0">
-                  <p className="text-sm text-[var(--accent-text)] tabular-nums mb-1.5">
-                    {project.period}
-                  </p>
-                  <h3 className="font-serif text-2xl sm:text-[28px] font-normal tracking-tight text-[var(--ink)] leading-tight mb-3">
-                    {project.title}
-                  </h3>
-                  <p className="text-[15px] text-[var(--ink-muted)] leading-relaxed">
-                    {project.summary}
-                  </p>
-                </div>
-
-                <ul className="lg:col-span-7 min-w-0 space-y-2.5 list-disc pl-4 marker:text-[var(--ink-muted)] lg:border-l lg:border-[var(--border)] lg:pl-8">
-                  {project.highlights.map((item) => (
-                    <li key={item} className="text-sm text-[var(--ink-secondary)] leading-relaxed pl-1">
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="mt-6 pt-5 border-t border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <p className="font-mono text-xs text-[var(--ink-muted)]">
-                  {project.stack.join(' / ')}
-                </p>
-
-                <div className="flex flex-wrap items-center gap-3">
-                  <a
-                    href={project.liveUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={buttonVariants({ variant: 'primary', size: 'md', className: 'group flex-1 sm:flex-initial' })}
-                  >
-                    <span>{project.liveCta}</span>
-                    <ArrowUpRight
-                      strokeWidth={1.75}
-                      className="-mr-0.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                      aria-hidden="true"
-                    />
-                  </a>
-
-                  {project.repoUrl && project.repoCta && (
-                    <a
-                      href={project.repoUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={buttonVariants({ variant: 'secondary', size: 'md', className: 'flex-1 sm:flex-initial' })}
-                    >
-                      <Code2 strokeWidth={1.75} aria-hidden="true" />
-                      <span>{project.repoCta}</span>
-                    </a>
+            return (
+              <article
+                key={project.id}
+                className={cn(
+                  'reveal grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start',
+                  isReversed &&
+                    'bg-[var(--surface)] border-y border-[var(--border)] py-8 px-5 sm:py-12 sm:px-8 lg:py-14 lg:px-10'
+                )}
+              >
+                <figure
+                  className={cn(
+                    'lg:col-span-7 min-w-0',
+                    isReversed && 'lg:order-2'
                   )}
+                >
+                  <ProjectPreviewFrame
+                    projectId={project.id}
+                    imagePath={project.imagePath}
+                    alt={project.imageAlt}
+                    title={project.title}
+                    locale={locale}
+                    loadingLabel={imageLoadingLabel}
+                    errorLabel={imageErrorLabel}
+                  />
+                  <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[length:var(--text-sm)] text-[var(--ink-muted)]">
+                    <span className="tabular-nums">{project.period}</span>
+                    <span>{project.stack.join(' · ')}</span>
+                  </figcaption>
+                </figure>
+
+                <div
+                  className={cn(
+                    'lg:col-span-5 min-w-0 grid grid-cols-1 md:grid-cols-12 lg:grid-cols-1 gap-6 md:gap-8 lg:gap-5',
+                    isReversed && 'lg:order-1'
+                  )}
+                >
+                  <div className="md:col-span-5 lg:col-span-1 min-w-0 space-y-3">
+                    <h3 className="font-display font-semibold text-[length:var(--text-body)] tracking-[-0.015em] text-[var(--ink)]">
+                      {project.title}
+                    </h3>
+
+                    <p className="text-[length:var(--text-body)] leading-[1.6] text-[var(--ink-secondary)] max-w-[58ch]">
+                      {project.summary}
+                    </p>
+                  </div>
+
+                  <div className="md:col-span-7 lg:col-span-1 min-w-0 flex flex-col justify-between gap-6">
+                    <ul className="space-y-2.5 list-disc pl-5 marker:text-[var(--ink-muted)]">
+                      {project.highlights.map((item) => (
+                        <li
+                          key={item}
+                          className="text-[length:var(--text-body)] leading-[1.6] text-[var(--ink-secondary)]"
+                        >
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
+
+                    <div className="pt-4 border-t border-[var(--border)] flex flex-wrap items-center gap-x-6 gap-y-3">
+                      <a
+                        href={project.liveUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 rounded-[var(--radius-control)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] hover:underline hover:underline-offset-4 active:scale-[0.98] text-[var(--accent-fg)] font-medium text-[length:var(--text-body)] transition-[background-color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)]"
+                      >
+                        {project.liveCta}
+                        <span className="sr-only"> ({opensInNewTab})</span>
+                      </a>
+
+                      {project.repoUrl && project.repoCta && (
+                        <a
+                          href={project.repoUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center min-h-[44px] px-1 text-[length:var(--text-body)] font-medium text-[var(--ink)] underline decoration-[var(--border-strong)] decoration-1 underline-offset-4 hover:text-[var(--accent-text)] hover:decoration-[var(--accent-text)] hover:decoration-2 active:opacity-80 transition-[color,text-decoration-color,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)]"
+                        >
+                          {project.repoCta}
+                          <span className="sr-only"> ({opensInNewTab})</span>
+                        </a>
+                      )}
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
-          </article>
-        ))}
-      </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }

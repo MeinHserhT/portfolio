@@ -1,14 +1,11 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { Mail, Menu, Moon, Sun, X } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, useScroll, useSpring } from 'motion/react';
-import { CONTACT_DETAILS, type Locale } from '@/lib/portfolio-data';
+import { type Locale } from '@/lib/portfolio-data';
 import { SPRING_SNAPPY, toggleThemeInstant } from '@/lib/motion';
-import { cn } from '@/lib/utils';
 import { useLanguage } from './LanguageProvider';
 import { Tooltip } from './Tooltip';
-import { buttonVariants } from './ui/button';
 
 const NAV_HREFS = [
   { href: '#projects', key: 'projects' },
@@ -20,12 +17,86 @@ const NAV_HREFS = [
 
 const LOCALES: readonly Locale[] = ['en', 'vi'];
 
+function SunIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 18 18"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="square"
+      aria-hidden="true"
+      className="hidden dark:block"
+    >
+      <circle cx="9" cy="9" r="3.25" />
+      <path d="M9 1.75V3.5M9 14.5V16.25M1.75 9H3.5M14.5 9H16.25M3.87 3.87L5.1 5.1M12.9 12.9L14.13 14.13M14.13 3.87L12.9 5.1M5.1 12.9L3.87 14.13" />
+    </svg>
+  );
+}
+
+function MoonIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 18 18"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="square"
+      strokeLinejoin="miter"
+      aria-hidden="true"
+      className="block dark:hidden"
+    >
+      <path d="M14.75 10.65A5.75 5.75 0 0 1 7.35 3.25a5.75 5.75 0 1 0 7.4 7.4Z" />
+    </svg>
+  );
+}
+
+function MenuIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="square"
+      aria-hidden="true"
+    >
+      <path d="M2 4.5H14M2 8H14M2 11.5H14" />
+    </svg>
+  );
+}
+
+function CloseIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="square"
+      aria-hidden="true"
+    >
+      <path d="M3.5 3.5L12.5 12.5M12.5 3.5L3.5 12.5" />
+    </svg>
+  );
+}
+
 export default function TopNav() {
   const { locale, toggleLocale, copy } = useLanguage();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeHref, setActiveHref] = useState('');
+  const [scrolled, setScrolled] = useState(false);
+  const [isDark, setIsDark] = useState(true);
+  const menuTriggerRef = useRef<HTMLButtonElement>(null);
 
-  // Velocity-spring reading progress driven purely by GPU scaleX transform
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, {
     stiffness: 280,
@@ -33,8 +104,36 @@ export default function TopNav() {
     restDelta: 0.001,
   });
 
+  const closeMenu = useCallback((restoreFocus: boolean) => {
+    setMobileMenuOpen(false);
+    if (restoreFocus) {
+      requestAnimationFrame(() => {
+        menuTriggerRef.current?.focus();
+      });
+    }
+  }, []);
+
   useEffect(() => {
-    // A thin band across the middle of the viewport decides which section is current
+    const syncTheme = () => {
+      setIsDark(document.documentElement.classList.contains('dark'));
+    };
+    syncTheme();
+    const observer = new MutationObserver(syncTheme);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class'],
+    });
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) =>
         entries.forEach((entry) => {
@@ -42,7 +141,7 @@ export default function TopNav() {
           if (entry.isIntersecting) setActiveHref(href);
           else setActiveHref((current) => (current === href ? '' : current));
         }),
-      { rootMargin: '-45% 0px -50% 0px' }
+      { rootMargin: '-40% 0px -50% 0px' }
     );
     NAV_HREFS.forEach(({ href }) => {
       const section = document.querySelector(href);
@@ -54,163 +153,178 @@ export default function TopNav() {
   useEffect(() => {
     if (!mobileMenuOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMobileMenuOpen(false);
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeMenu(true);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [mobileMenuOpen]);
+  }, [mobileMenuOpen, closeMenu]);
+
+  const handleToggleTheme = () => {
+    const nextDark = toggleThemeInstant();
+    setIsDark(nextDark);
+  };
+
+  const menuText = copy.nav.menuButtonLabel || 'Menu';
+  const closeText = copy.nav.closeButtonLabel || (locale === 'vi' ? 'Đóng' : 'Close');
+
+  const headerElevated = scrolled || mobileMenuOpen;
 
   return (
-    <header className="sticky top-0 z-40 bg-[var(--nav-bg)] backdrop-blur-sm border-b border-[var(--border)]">
-      <motion.div
-        aria-hidden="true"
-        style={{ scaleX }}
-        className="origin-left absolute left-0 right-0 -bottom-px h-0.5 bg-[var(--accent)] pointer-events-none"
-      />
-      <div className="max-w-[1120px] mx-auto h-14 px-4 sm:px-8 flex items-center justify-between gap-3 sm:gap-6">
-        <a
-          href="#top"
-          onClick={() => setMobileMenuOpen(false)}
-          className="font-serif text-base sm:text-lg font-medium tracking-tight text-[var(--ink)] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]"
-        >
-          {copy.hero.name}
-        </a>
+    <>
+      <header
+        className={`fixed top-0 inset-x-0 z-40 transition-[background-color,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          headerElevated
+            ? 'bg-[var(--nav-scrolled)] border-b border-[var(--border)]'
+            : 'bg-transparent border-b border-transparent'
+        }`}
+      >
+        {scrolled && (
+          <motion.div
+            aria-hidden="true"
+            style={{ scaleX }}
+            className="origin-left absolute left-0 right-0 -bottom-px h-[2px] bg-[var(--accent)] pointer-events-none"
+          />
+        )}
 
-        <nav
-          aria-label={copy.nav.primaryLabel}
-          className="hidden md:flex items-center gap-7 text-sm text-[var(--ink-muted)]"
-        >
-          {NAV_HREFS.slice(0, 4).map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              aria-current={activeHref === link.href ? 'true' : undefined}
-              className="draw-line py-1 hover:text-[var(--ink)] aria-[current]:text-[var(--ink)] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]"
-            >
-              {copy.nav.links[link.key]}
-            </a>
-          ))}
-        </nav>
+        <div className="max-w-[1160px] mx-auto h-16 px-4 sm:px-8 flex items-center justify-between gap-2 sm:gap-6">
+          <a
+            href="#top"
+            onClick={() => setMobileMenuOpen(false)}
+            className="inline-flex items-center min-h-11 font-display font-bold text-[1.0625rem] sm:text-[1.125rem] tracking-[-0.02em] leading-none text-[var(--ink)] hover:text-[var(--accent-text)] whitespace-nowrap shrink-0 transition-colors duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent-text)]"
+          >
+            {copy.hero.name}
+          </a>
 
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <Tooltip content={copy.nav.languageTooltip} side="bottom">
+          <nav
+            aria-label={copy.nav.primaryLabel}
+            className="hidden md:flex items-center gap-6 lg:gap-7 text-[length:var(--text-sm)] font-medium text-[var(--ink-secondary)]"
+          >
+            {NAV_HREFS.map((link) => {
+              const isActive = activeHref === link.href;
+              return (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  aria-current={isActive ? 'location' : undefined}
+                  className={`relative py-2 whitespace-nowrap shrink-0 transition-colors duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent-text)] after:content-[''] after:absolute after:left-0 after:right-0 after:bottom-0 after:h-[2px] after:origin-left after:transition-transform after:duration-200 after:ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    isActive
+                      ? 'text-[var(--ink)] after:bg-[var(--accent-text)] after:scale-x-100'
+                      : 'after:bg-[var(--ink)] after:scale-x-0 hover:after:scale-x-100'
+                  }`}
+                >
+                  {copy.nav.links[link.key]}
+                </a>
+              );
+            })}
+          </nav>
+
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <Tooltip content={copy.nav.languageTooltip} side="bottom">
+              <button
+                type="button"
+                onClick={toggleLocale}
+                aria-label={copy.nav.languageAriaLabel}
+                aria-pressed={locale === 'vi'}
+                className="relative inline-flex items-center min-h-11 p-[3px] rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--surface)] hover:border-[var(--ink)] active:scale-[0.98] text-[length:var(--text-sm)] font-medium shrink-0 transition-[border-color,background-color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)]"
+              >
+                {LOCALES.map((code) => {
+                  const active = locale === code;
+                  return (
+                    <span
+                      key={code}
+                      aria-hidden="true"
+                      className={`relative z-10 inline-flex items-center justify-center h-9 px-1.5 sm:px-2.5 rounded-[2px] transition-colors duration-150 ${
+                        active
+                          ? 'text-[var(--accent-fg)] font-semibold'
+                          : 'text-[var(--ink-secondary)]'
+                      }`}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="nav-lang-pill"
+                          transition={SPRING_SNAPPY}
+                          className="absolute inset-0 -z-10 rounded-[2px] bg-[var(--accent)]"
+                        />
+                      )}
+                      {code.toUpperCase()}
+                    </span>
+                  );
+                })}
+              </button>
+            </Tooltip>
+
+            <Tooltip content={copy.nav.themeTooltip} side="bottom" align="end">
+              <button
+                type="button"
+                onClick={handleToggleTheme}
+                aria-label={copy.nav.themeAriaLabel}
+                aria-pressed={isDark}
+                className="inline-flex items-center justify-center min-h-11 min-w-11 rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--surface-hover)] hover:border-[var(--ink)] active:scale-[0.97] transition-[background-color,border-color,color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)]"
+              >
+                <SunIcon />
+                <MoonIcon />
+              </button>
+            </Tooltip>
+
             <button
+              ref={menuTriggerRef}
               type="button"
-              onClick={toggleLocale}
-              aria-label={copy.nav.languageAriaLabel}
-              className="press relative inline-flex items-center h-11 sm:h-9 p-[3px] rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--ink)] text-xs font-medium cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-nav-panel"
+              aria-label={mobileMenuOpen ? copy.nav.closeMenuLabel : copy.nav.openMenuLabel}
+              className="md:hidden inline-flex items-center justify-center gap-1.5 min-h-11 px-2.5 rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] text-[length:var(--text-sm)] font-medium hover:bg-[var(--surface-hover)] hover:border-[var(--ink)] active:scale-[0.97] transition-[background-color,border-color,color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)]"
             >
-              {LOCALES.map((code) => {
-                const active = locale === code;
+              {mobileMenuOpen ? <CloseIcon /> : <MenuIcon />}
+              <span>{mobileMenuOpen ? closeText : menuText}</span>
+            </button>
+          </div>
+        </div>
+
+        <div
+          id="mobile-nav-panel"
+          data-open={mobileMenuOpen}
+          inert={!mobileMenuOpen}
+          className="collapsible md:hidden"
+        >
+          <div className="collapsible-inner">
+            <nav
+              aria-label={copy.nav.mobileLabel}
+              className="border-t border-[var(--border)] bg-[var(--bg)] px-4 pt-2 pb-5 divide-y divide-[var(--border)]"
+            >
+              {NAV_HREFS.map((link) => {
+                const isActive = activeHref === link.href;
                 return (
-                  <span
-                    key={code}
-                    aria-hidden="true"
-                    className={`relative z-10 inline-flex items-center justify-center h-full px-2 rounded-[calc(var(--radius-control)-3px)] transition-colors ${
-                      active
-                        ? 'text-[var(--accent-fg)] font-semibold'
-                        : 'text-[var(--ink-muted)]'
+                  <a
+                    key={link.href}
+                    href={link.href}
+                    aria-current={isActive ? 'location' : undefined}
+                    onClick={() => closeMenu(false)}
+                    className={`flex items-center justify-between py-3.5 min-h-12 text-[length:var(--text-body)] font-medium transition-colors duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)] ${
+                      isActive
+                        ? 'text-[var(--ink)] pl-3 border-l-2 border-l-[var(--accent-text)]'
+                        : 'text-[var(--ink-secondary)] hover:text-[var(--ink)]'
                     }`}
                   >
-                    {active && (
-                      <motion.span
-                        layoutId="nav-lang-pill"
-                        transition={SPRING_SNAPPY}
-                        className="absolute inset-0 -z-10 rounded-[calc(var(--radius-control)-3px)] bg-[var(--accent)]"
-                      />
-                    )}
-                    {code.toUpperCase()}
-                  </span>
+                    <span>{copy.nav.links[link.key]}</span>
+                  </a>
                 );
               })}
-            </button>
-          </Tooltip>
-
-          <Tooltip content={copy.nav.themeTooltip} side="bottom">
-            <button
-              type="button"
-              onClick={() => toggleThemeInstant()}
-              aria-label={copy.nav.themeAriaLabel}
-              className={cn(
-                buttonVariants({ variant: 'secondary', size: 'icon' }),
-                'size-11 sm:size-9'
-              )}
-            >
-              <Sun strokeWidth={1.75} className="hidden dark:block" aria-hidden="true" />
-              <Moon strokeWidth={1.75} className="block dark:hidden" aria-hidden="true" />
-            </button>
-          </Tooltip>
-
-          <div className="hidden sm:inline-flex">
-            <Tooltip content={CONTACT_DETAILS.email} side="bottom" align="end">
-              <a
-                href={CONTACT_DETAILS.emailHref}
-                className={buttonVariants({ variant: 'primary', size: 'sm' })}
-              >
-                {copy.nav.emailCta}
-              </a>
-            </Tooltip>
+            </nav>
           </div>
-
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen((prev) => !prev)}
-            aria-expanded={mobileMenuOpen}
-            aria-controls="mobile-nav-drawer"
-            aria-label={mobileMenuOpen ? copy.nav.closeMenuLabel : copy.nav.openMenuLabel}
-            className={cn(
-              buttonVariants({ variant: 'secondary', size: 'icon' }),
-              'size-11 sm:size-9 md:hidden'
-            )}
-          >
-            {mobileMenuOpen ? (
-              <X strokeWidth={1.75} aria-hidden="true" />
-            ) : (
-              <Menu strokeWidth={1.75} aria-hidden="true" />
-            )}
-          </button>
         </div>
-      </div>
+      </header>
 
-      {/* Smooth height: auto via CSS Grid row transition */}
-      <div
-        id="mobile-nav-drawer"
-        data-open={mobileMenuOpen}
-        inert={!mobileMenuOpen}
-        className="collapsible md:hidden"
-      >
-        <div className="collapsible-inner">
-          <nav
-            aria-label={copy.nav.mobileLabel}
-            className="border-t border-[var(--border)] bg-[var(--bg)] px-4 pt-2 pb-4 divide-y divide-[var(--border)]"
-          >
-            {NAV_HREFS.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center py-3 min-h-11 text-sm font-medium text-[var(--ink)] hover:text-[var(--accent-text)] transition-colors focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-              >
-                {copy.nav.links[link.key]}
-              </a>
-            ))}
-            <div className="pt-3 sm:hidden">
-              <a
-                href={CONTACT_DETAILS.emailHref}
-                onClick={() => setMobileMenuOpen(false)}
-                className={buttonVariants({
-                  variant: 'primary',
-                  size: 'md',
-                  className: 'w-full',
-                })}
-              >
-                <Mail strokeWidth={1.75} aria-hidden="true" />
-                <span>{copy.nav.emailCta}</span>
-              </a>
-            </div>
-          </nav>
-        </div>
-      </div>
-    </header>
+      {mobileMenuOpen && (
+        <div
+          aria-hidden="true"
+          onClick={() => closeMenu(true)}
+          className="fixed inset-x-0 top-16 bottom-0 z-30 bg-black/55 md:hidden"
+        />
+      )}
+    </>
   );
 }
