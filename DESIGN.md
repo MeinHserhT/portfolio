@@ -28,7 +28,7 @@ Active palette uses neutral marine-charcoal / cool-stone surfaces plus one Signa
 | `--ink-secondary` | `#C4CDD6` | Supporting prose and list copy | `12.03:1` on `--bg`, `11.19:1` on `--surface`, `10.32:1` on `--surface-subtle`, `9.49:1` on `--surface-hover` |
 | `--ink-muted` | `#94A1AE` | Dates, metadata, stack lines | `7.34:1` on `--bg`, `6.83:1` on `--surface`, `6.30:1` on `--surface-subtle`, `5.79:1` on `--surface-hover` |
 | `--border` | `#26303B` | Structural `1px` section dividers | Non-interactive hairline divider |
-| `--border-strong` | `#647586` | Interactive control and input borders | `4.08:1` on `--bg`, `3.80:1` on `--surface`, `3.50:1` on `--surface-subtle`, `3.22:1` on `--surface-hover` (all >= `3.0:1`) |
+| `--border-strong` | `#647586` | Interactive control borders | `4.08:1` on `--bg`, `3.80:1` on `--surface`, `3.50:1` on `--surface-subtle`, `3.22:1` on `--surface-hover` (all >= `3.0:1`) |
 | `--accent` | `#E84A27` | Primary CTA fill and vermilion hairline | `5.01:1` on `--bg`, `4.67:1` on `--surface`, `4.30:1` on `--surface-subtle`, `3.96:1` on `--surface-hover` |
 | `--accent-hover` | `#FF613D` | Primary CTA hover fill | `6.48:1` with `--accent-fg` |
 | `--accent-fg` | `#0B0E11` | Text on `--accent` / `--accent-hover` | `5.01:1` on `--accent`, `6.48:1` on `--accent-hover` (white failed at `3.86:1` / `2.99:1`, so dark ink is required) |
@@ -49,7 +49,7 @@ Active palette uses neutral marine-charcoal / cool-stone surfaces plus one Signa
 | `--ink-secondary` | `#2D3640` | Supporting prose and list copy | `11.53:1` on `--bg`, `12.26:1` on `--surface`, `10.72:1` on `--surface-subtle`, `9.97:1` on `--surface-hover` |
 | `--ink-muted` | `#4F5B67` | Dates, metadata, stack lines | `6.53:1` on `--bg`, `6.94:1` on `--surface`, `6.07:1` on `--surface-subtle`, `5.65:1` on `--surface-hover` |
 | `--border` | `#D5DCE4` | Structural `1px` section dividers | Non-interactive hairline divider |
-| `--border-strong` | `#6E7B88` | Interactive control and input borders | `4.07:1` on `--bg`, `4.33:1` on `--surface`, `3.79:1` on `--surface-subtle`, `3.52:1` on `--surface-hover` (all >= `3.0:1`) |
+| `--border-strong` | `#6E7B88` | Interactive control borders | `4.07:1` on `--bg`, `4.33:1` on `--surface`, `3.79:1` on `--surface-subtle`, `3.52:1` on `--surface-hover` (all >= `3.0:1`) |
 | `--accent` | `#C43414` | Primary CTA fill and vermilion hairline | `5.14:1` on `--bg`, `5.46:1` on `--surface`, `4.77:1` on `--surface-subtle`, `4.44:1` on `--surface-hover` |
 | `--accent-hover` | `#A4280D` | Primary CTA hover fill | `7.27:1` with `--accent-fg` |
 | `--accent-fg` | `#FFFFFF` | Text on `--accent` / `--accent-hover` | `5.46:1` on `--accent`, `7.27:1` on `--accent-hover` |
@@ -68,7 +68,7 @@ Active palette uses neutral marine-charcoal / cool-stone surfaces plus one Signa
 - **Strict 3-size body scale below the hero:**
   - `--text-heading: clamp(1.625rem, 2.8vw, 2.25rem)` for `<h2>` section headings (`-0.025em` tracking, `1.1` line-height).
   - `--text-body: 1rem` for `<h3>` subheadings (differentiated via `font-display font-semibold`), all body paragraphs, bullet lists, and buttons (`<= 65ch` measure).
-  - `--text-sm: 0.875rem` for metadata, periods, stack lines, X-Ray readout labels, and navigation links. Zero text under `13px` (`0.8125rem`) above the fold.
+  - `--text-sm: 0.875rem` for metadata, periods, stack lines, and navigation links. Zero text under `13px` (`0.8125rem`) above the fold.
 - **Hero & Brand exemptions:** Hero `<h1>` scales boldly (`clamp(2.75rem, 6.8vw, 5.75rem)`, `-0.035em` tracking, `0.95` line-height); navbar wordmark uses `font-display font-bold text-[1.125rem] tracking-[-0.02em]`.
 
 ---
@@ -76,7 +76,8 @@ Active palette uses neutral marine-charcoal / cool-stone surfaces plus one Signa
 ## Identity Motif & Visual Assets
 
 - **Identity Motif:** A crisp Signal Vermilion architectural hairline (`var(--accent)`) paired with `tabular-nums` alignment for dates and counts. Used consistently as the hero anchor, section heading bar, active nav indicator, and current-role timeline marker.
-- **Custom Hero Artwork:** `/assets/hero-studio.png` (`1376x768`, 16:9 PNG). Matte anodized dark slate and basalt planes emerging on the right third with a single Signal Vermilion chamfered seam light, leaving clean deep marine-charcoal negative space (`#161E22` average) across the left half for overlaid display type. Even against the brightest pixel in the left 55% (`#454A4E`), `--ink` (`#F2F4F7`) achieves `8.14:1` and `--ink-secondary` (`#C4CDD6`) achieves `5.57:1`; a directional scrim in `HeroSection` preserves contrast across every viewport and theme.
+- **Fluted Architectural Glass Light-Field (`components/HeroFlutedGlass.tsx`):** Progressive optical stage mounted directly over `/assets/hero-studio.png` (`1376x768`, 16:9 PNG, instant-LCP fallback with `fetchPriority="high"`). Renders vertical cylindrical glass flutes via WebGL2 (falling back seamlessly to WebGL1 and a matching Canvas 2D fluted reed renderer) that refract sculptural Signal Vermilion (`#E84A27` in Dark, `#C43414` in Light) and cool architectural silver/slate light across the right side while attenuating cleanly into `--bg` (`#0B0E11` / `#F7F8FA`) behind the left-aligned typography. Runs a 2.5s ease-out entrance light sweep on load before settling to 0% idle GPU, responds at 60fps to pointer/touch movement, click/tap aperture pulses, and passive scroll refraction, adapts live to Dark and Light theme toggles, and renders a single crisp static resting frame under `prefers-reduced-motion: reduce`.
+- **Base Hero Artwork Fallback:** `/assets/hero-studio.png` (`1376x768`, 16:9 PNG). Matte anodized dark slate and basalt planes emerging on the right third with a single Signal Vermilion chamfered seam light, preserving instant LCP and high-contrast left-side negative space (`>= 8.14:1` for `--ink`, `>= 5.57:1` for `--ink-secondary`) before the fluted glass canvas fades in.
 - **Real Project Screenshots:** `public/assets/projects/tabflow.webp` and `public/assets/projects/xiangqi.webp` remain untouched as verifiable evidence of shipped work.
 
 ---
@@ -84,7 +85,7 @@ Active palette uses neutral marine-charcoal / cool-stone surfaces plus one Signa
 ## Section Rhythm Map (RHYTHM 3)
 
 1. **TopNav (`<header>`):** Single compact desktop line transparent at `y = 0`, solid `var(--nav-scrolled)` with bottom border on scroll; labeled mobile menu drawer (`Menu` / `Close`).
-2. **Hero (`<main>` top, full-bleed to `y = 0`):** Full-bleed dark-studio artwork stage, monumental `<h1>`, short supporting line, quiet plain-text location, single primary CTA (`#projects`), zero eyebrow pill or stat strip, plus an opt-in **Live Hero X-Ray Lens** (`role="switch"`, off by default so the hero stays visually clean at rest; when enabled, reveals real `1160px` container hairlines, live Signal Vermilion DOM bounding frames, active theme token hexes, and genuine interaction readouts).
+2. **Hero (`<main>` top, full-bleed to `y = 0`):** Full-bleed **Fluted Architectural Glass Light-Field** (`components/HeroFlutedGlass.tsx` WebGL2/WebGL1/Canvas2D progressive optical stage over the `hero-studio.png` LCP fallback) with a 2.5s entrance sweep settling to 0% idle GPU, 60fps pointer/touch/click/scroll refraction, full Dark and Light theme parity, and a static resting frame under `prefers-reduced-motion: reduce`; paired with monumental `<h1>`, vermilion architectural hairline, short supporting line, quiet plain-text location, and single primary CTA (`#projects`), with zero eyebrow pill, pause clutter, or stat strip.
 3. **Featured Work (`#projects`):** Alternating asymmetric 12-column editorial spreads (7/5 visual-left for TabFlow, reversed 5/7 visual-right for Xiangqi) with real screenshots and plain middot metadata.
 4. **Capabilities (`#capabilities`):** Asymmetric 12-column sticky left title paired with a `1px`-ruled right capability ledger (no 3-column card grid, no generic icons).
 5. **Project Archive (`#archive`):** Connected segmented `tablist` filter driving expandable `1px`-ruled ledger rows with smooth CSS Grid disclosure and an honest empty state.
@@ -104,5 +105,5 @@ Active palette uses neutral marine-charcoal / cool-stone surfaces plus one Signa
 - **Alternating section compositions (RHYTHM 3):** Matches each section's real content shape (flagship showcase, capability ledger, filterable archive, career timeline, 2-column direct-correspondence ledger) so the page never repeats a template grid.
 - **Top-level `<header>`, `<main>`, `<footer>` landmarks plus skip link:** Ensures screen-reader landmark navigation and keyboard jumping work cleanly across every breakpoint (R-32, R-39).
 - **Brisk `150ms` to `240ms` explicit transitions with reduced-motion gating:** Supports MOTION 2 tactile feedback with named CSS properties only (never wildcard transitions) and respects vestibular preferences (R-19, R-39).
-- **Opt-in Live Hero X-Ray Lens (R-07, R-17, R-31):** Stays off by default to preserve a quiet monumental hero at rest, and when toggled on demonstrates Vo Ngoc Minh's real DOM-inspection and tracking work using live `getBoundingClientRect` measurements, real `1160px` container hairlines, active theme token hexes, and genuine user events rather than decorative background grids or fabricated telemetry.
+- **Fluted Architectural Glass Light-Field (`components/HeroFlutedGlass.tsx`, R-07, R-17, R-31):** Replaces UI-heavy hero widgets with a progressive WebGL2/WebGL1/Canvas2D architectural fluted glass optical stage over the `hero-studio.png` instant-LCP fallback. Refractions execute a bounded 2.5s entrance sweep and settle cleanly to 0% idle GPU (zero endless loop and no pause/play chrome), wake smoothly at 60fps on pointer/touch movement, tap aperture pulses, or scroll, pause off-screen or in hidden tabs, maintain Dark and Light studio palette parity, and drop to a crisp static resting frame under `prefers-reduced-motion: reduce`.
 - **Form-free 2-column editorial Contact section (C-3, R-05, R-31):** Replaces an unnecessary static-site mailto form with a direct `mailto:` primary action, clipboard copy with error fallback, and a `1px`-ruled 4-channel ledger (Email, GitHub, LinkedIn, Phone) so visitors reach every real contact channel in one click.

@@ -60,23 +60,6 @@ export interface EducationItem {
   location: string;
 }
 
-export type HeroXRayTargetKey = 'headline' | 'subheadline' | 'meta' | 'cta' | 'switch';
-
-export interface HeroXRayCopy {
-  switchLabel: string;
-  switchAriaLabel: string;
-  regionAriaLabel: string;
-  statusOn: string;
-  statusOff: string;
-  emptyPrompt: string;
-  nodeLabel: string;
-  sizeLabel: string;
-  eventLabel: string;
-  tokensLabel: string;
-  closeHint: string;
-  targets: Record<HeroXRayTargetKey, string>;
-}
-
 export interface PortfolioContent {
   meta: {
     title: string;
@@ -113,7 +96,6 @@ export interface PortfolioContent {
     secondaryCta: string;
     artworkAlt: string;
     portraitAlt: string;
-    xray: HeroXRayCopy;
   };
   projectsSection: {
     title: string;
@@ -425,28 +407,10 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
     },
     hero: {
       ...HERO_CONTENT,
-      artworkAlt: 'Dark architectural slate planes lit by a thin vermilion edge line',
-      portraitAlt: 'Dark architectural slate planes lit by a thin vermilion edge line',
-      xray: {
-        switchLabel: 'X-Ray',
-        switchAriaLabel: 'Toggle Hero DOM X-Ray lens',
-        regionAriaLabel: 'Live Hero DOM X-Ray readout',
-        statusOn: 'On',
-        statusOff: 'Off',
-        emptyPrompt: 'Hover, Tab, or tap a Hero element to inspect',
-        nodeLabel: 'Node',
-        sizeLabel: 'Size',
-        eventLabel: 'Event',
-        tokensLabel: 'Tokens',
-        closeHint: 'Esc to close',
-        targets: {
-          headline: 'Headline',
-          subheadline: 'Summary',
-          meta: 'Location & Focus',
-          cta: 'Primary CTA',
-          switch: 'X-Ray Switch',
-        },
-      },
+      artworkAlt:
+        'Fluted architectural glass refracting vermilion and cool silver light over dark slate planes',
+      portraitAlt:
+        'Fluted architectural glass refracting vermilion and cool silver light over dark slate planes',
     },
     projectsSection: {
       title: 'A tab organizer and a real-time Xiangqi game',
@@ -545,28 +509,10 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
       currentFocus: 'TDCX (Dự án Google) · Ứng dụng Web & Hệ thống Tracking',
       primaryCta: 'Xem dự án tiêu biểu',
       secondaryCta: 'Gửi tin nhắn',
-      artworkAlt: 'Mảng kiến trúc đá xám tối với đường ánh sáng đỏ son mảnh',
-      portraitAlt: 'Mảng kiến trúc đá xám tối với đường ánh sáng đỏ son mảnh',
-      xray: {
-        switchLabel: 'Soi DOM',
-        switchAriaLabel: 'Bật hoặc tắt chế độ soi cấu trúc Hero',
-        regionAriaLabel: 'Thanh đo cấu trúc DOM Hero trực tiếp',
-        statusOn: 'Bật',
-        statusOff: 'Tắt',
-        emptyPrompt: 'Rê chuột, nhấn Tab hoặc chạm vào phần tử Hero để soi',
-        nodeLabel: 'Phần tử',
-        sizeLabel: 'Kích thước',
-        eventLabel: 'Tương tác',
-        tokensLabel: 'Token',
-        closeHint: 'Esc để tắt',
-        targets: {
-          headline: 'Tiêu đề chính',
-          subheadline: 'Mô tả ngắn',
-          meta: 'Địa điểm & Trọng tâm',
-          cta: 'Nút hành động chính',
-          switch: 'Công tắc X-Ray',
-        },
-      },
+      artworkAlt:
+        'Kính kiến trúc sọc dọc khúc xạ ánh sáng đỏ son và bạc lạnh trên nền đá xám tối',
+      portraitAlt:
+        'Kính kiến trúc sọc dọc khúc xạ ánh sáng đỏ son và bạc lạnh trên nền đá xám tối',
     },
     projectsSection: {
       title: 'Một trình quản lý tab và một bàn cờ tướng trực tuyến',
@@ -846,18 +792,6 @@ export function collectAllVisibleStrings(): string[] {
       content.hero.secondaryCta,
       content.hero.artworkAlt,
       content.hero.portraitAlt,
-      content.hero.xray.switchLabel,
-      content.hero.xray.switchAriaLabel,
-      content.hero.xray.regionAriaLabel,
-      content.hero.xray.statusOn,
-      content.hero.xray.statusOff,
-      content.hero.xray.emptyPrompt,
-      content.hero.xray.nodeLabel,
-      content.hero.xray.sizeLabel,
-      content.hero.xray.eventLabel,
-      content.hero.xray.tokensLabel,
-      content.hero.xray.closeHint,
-      ...Object.values(content.hero.xray.targets),
       content.projectsSection.title,
       content.projectsSection.description,
       content.projectsSection.opensInNewTab,
