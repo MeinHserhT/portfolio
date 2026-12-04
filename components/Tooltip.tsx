@@ -183,7 +183,7 @@ export function Tooltip({
           id={tooltipId}
           role="tooltip"
           aria-hidden={!open}
-          className={`block whitespace-nowrap rounded-[var(--radius-control)] px-2.5 py-1 text-[length:var(--text-sm)] leading-snug bg-[var(--ink)] text-[var(--bg)] shadow-sm transition-[opacity,transform,visibility] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+          className={`block whitespace-nowrap rounded-[var(--radius-control)] px-2.5 py-1 text-[length:var(--text-sm)] leading-snug bg-[var(--ink)] text-[var(--bg)] shadow-sm ui-ease transition-[opacity,transform,visibility] duration-[240ms] ease-[var(--ease-out-smooth)] ${
             open
               ? 'visible opacity-100 scale-100 translate-x-0 translate-y-0'
               : `invisible opacity-0 scale-[0.97] ${CLOSED_OFFSET_CLASS[side]}`
