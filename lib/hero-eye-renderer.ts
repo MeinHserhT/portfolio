@@ -1,11 +1,27 @@
 import {
+  DEFAULT_CLOCK_ANGLES,
   clampGaze,
   computeEyeQuantizedKey,
   computeEyeRegionBounds,
+  normalizeAngleRad,
   type EyeRegionBounds,
   type EyeRenderState,
   type HeroEyeRenderer,
 } from './hero-eye-contract.ts';
+
+interface ClockRenderParams {
+  hourRad: number;
+  minuteRad: number;
+  secondRad: number;
+  glowPulse: number;
+  timeWarp: number;
+  overload: number;
+  shakeX: number;
+  shakeY: number;
+  clickFlare: number;
+  tiltRad: number;
+  mobile: boolean;
+}
 
 interface LashSpec {
   /** Base point along lid curve (local iris-radius units). */
@@ -357,9 +373,11 @@ function drawLayer1CavityAndSclera(
   irisOffX: number,
   irisOffY: number,
   reveal: number,
-  lightMode: boolean
+  lightMode: boolean,
+  clock: ClockRenderParams
 ): void {
   const boost = lightMode ? 1.14 : 1.0;
+  const clockSurge = clock.glowPulse * 0.14 + clock.timeWarp * 0.36 + clock.clickFlare * 0.42;
 
   // 1.1 Sculpted atmospheric midnight-slate & crimson backlight behind lashes so razor-black
   // ink silhouettes pop dramatically against the obsidian void
@@ -389,8 +407,14 @@ function drawLayer1CavityAndSclera(
     0.24 * r,
     2.75 * r
   );
-  warmBacklight.addColorStop(0, `rgba(208, 34, 48, ${(0.34 + reveal * 0.14) * boost})`);
-  warmBacklight.addColorStop(0.45, `rgba(232, 74, 39, ${(0.18 + reveal * 0.09) * boost})`);
+  warmBacklight.addColorStop(
+    0,
+    `rgba(224, 52, 42, ${Math.min(0.72, (0.36 + reveal * 0.15 + clockSurge * 0.24) * boost)})`
+  );
+  warmBacklight.addColorStop(
+    0.45,
+    `rgba(232, 74, 39, ${Math.min(0.52, (0.20 + reveal * 0.10 + clockSurge * 0.16) * boost)})`
+  );
   warmBacklight.addColorStop(0.78, 'rgba(72, 18, 28, 0.10)');
   warmBacklight.addColorStop(1, 'rgba(3, 7, 16, 0)');
   ctx.fillStyle = warmBacklight;
@@ -495,14 +519,15 @@ function drawLayer1CavityAndSclera(
   ctx.fillStyle = peachRimLower;
   ctx.fillRect(-2.6 * r, -1.2 * r, 5.2 * r, 2.4 * r);
 
-  // Luminous crimson-vermilion iris scatter onto adjacent wet sclera
-  const irisSpill = ctx.createRadialGradient(irisOffX, irisOffY, 0.82 * r, irisOffX, irisOffY, 1.58 * r);
-  irisSpill.addColorStop(0, `rgba(232, 41, 58, ${0.42 + reveal * 0.16})`);
-  irisSpill.addColorStop(0.46, `rgba(232, 74, 39, ${0.18 + reveal * 0.10})`);
+  // Luminous golden-amber & crimson-vermilion iris scatter onto adjacent wet sclera
+  const irisSpill = ctx.createRadialGradient(irisOffX, irisOffY, 0.80 * r, irisOffX, irisOffY, 1.72 * r);
+  irisSpill.addColorStop(0, `rgba(255, 186, 86, ${Math.min(0.84, 0.34 + reveal * 0.22 + clockSurge * 0.28)})`);
+  irisSpill.addColorStop(0.28, `rgba(232, 74, 39, ${Math.min(0.76, 0.42 + reveal * 0.18 + clockSurge * 0.20)})`);
+  irisSpill.addColorStop(0.62, `rgba(232, 41, 58, ${Math.min(0.48, 0.18 + reveal * 0.10 + clockSurge * 0.12)})`);
   irisSpill.addColorStop(1, 'rgba(232, 41, 58, 0)');
   ctx.fillStyle = irisSpill;
   ctx.beginPath();
-  ctx.arc(irisOffX, irisOffY, 1.62 * r, 0, Math.PI * 2);
+  ctx.arc(irisOffX, irisOffY, 1.76 * r, 0, Math.PI * 2);
   ctx.fill();
 
   // Crisp luminous wet waterline highlight fading naturally out before the shadowed outer corner
@@ -524,13 +549,690 @@ function drawLayer1CavityAndSclera(
   ctx.restore();
 }
 
+const CLOCK_ROMAN_NUMERALS: readonly string[] = [
+  'XII',
+  'I',
+  'II',
+  'III',
+  'IV',
+  'V',
+  'VI',
+  'VII',
+  'VIII',
+  'IX',
+  'X',
+  'XI',
+];
+
+function romanGlyphWidthFactor(ch: string): number {
+  if (ch === 'I') return 0.22;
+  return 0.58;
+}
+
+/**
+ * Traces a crisp vector Roman numeral centered at (0, 0) using geometric serif strokes
+ * so numerals stay deterministic and sharp across every DPR, OS, and mobile scale.
+ */
+function traceRomanNumeralPath(ctx: CanvasRenderingContext2D, numeral: string, height: number): void {
+  const gap = (numeral.length >= 3 ? 0.11 : 0.14) * height;
+  let totalWidth = 0;
+  for (let i = 0; i < numeral.length; i += 1) {
+    totalWidth += romanGlyphWidthFactor(numeral[i]) * height;
+    if (i > 0) totalWidth += gap;
+  }
+
+  const hh = height * 0.5;
+  const serifI = height * 0.125;
+  const serifDiag = height * 0.105;
+  let cursorX = -totalWidth * 0.5;
+
+  for (let i = 0; i < numeral.length; i += 1) {
+    const ch = numeral[i];
+    const gw = romanGlyphWidthFactor(ch) * height;
+    const cx = cursorX + gw * 0.5;
+
+    if (ch === 'I') {
+      ctx.moveTo(cx, -hh);
+      ctx.lineTo(cx, hh);
+      ctx.moveTo(cx - serifI, -hh);
+      ctx.lineTo(cx + serifI, -hh);
+      ctx.moveTo(cx - serifI, hh);
+      ctx.lineTo(cx + serifI, hh);
+    } else if (ch === 'V') {
+      const lx = cx - gw * 0.44;
+      const rx = cx + gw * 0.44;
+      ctx.moveTo(lx, -hh);
+      ctx.lineTo(cx, hh);
+      ctx.lineTo(rx, -hh);
+      ctx.moveTo(lx - serifDiag, -hh);
+      ctx.lineTo(lx + serifDiag, -hh);
+      ctx.moveTo(rx - serifDiag, -hh);
+      ctx.lineTo(rx + serifDiag, -hh);
+    } else if (ch === 'X') {
+      const lx = cx - gw * 0.42;
+      const rx = cx + gw * 0.42;
+      ctx.moveTo(lx, -hh);
+      ctx.lineTo(rx, hh);
+      ctx.moveTo(rx, -hh);
+      ctx.lineTo(lx, hh);
+      ctx.moveTo(lx - serifDiag, -hh);
+      ctx.lineTo(lx + serifDiag, -hh);
+      ctx.moveTo(rx - serifDiag, -hh);
+      ctx.lineTo(rx + serifDiag, -hh);
+      ctx.moveTo(lx - serifDiag, hh);
+      ctx.lineTo(lx + serifDiag, hh);
+      ctx.moveTo(rx - serifDiag, hh);
+      ctx.lineTo(rx + serifDiag, hh);
+    }
+
+    cursorX += gw + gap;
+  }
+}
+
+/** Traces all 12 radially oriented Roman numerals around the upright clock dial. */
+function traceClockNumeralsPath(ctx: CanvasRenderingContext2D, ir: number, mobile: boolean): void {
+  const numR = 0.708 * ir;
+  const mobileScale = mobile || ir < 52 ? 1.13 : 1.0;
+
+  ctx.beginPath();
+  for (let i = 0; i < CLOCK_ROMAN_NUMERALS.length; i += 1) {
+    const numeral = CLOCK_ROMAN_NUMERALS[i];
+    const isCardinal = i % 3 === 0;
+    const glyphH = (isCardinal ? 0.144 : 0.118) * ir * mobileScale;
+    const angle = (i / 12) * Math.PI * 2;
+
+    ctx.save();
+    ctx.rotate(angle);
+    ctx.translate(0, -numR);
+    traceRomanNumeralPath(ctx, numeral, glyphH);
+    ctx.restore();
+  }
+}
+
+/** Traces outer & inner chapter ticks plus 4 cardinal diamond pointers around the upright dial. */
+function traceClockTicksPath(ctx: CanvasRenderingContext2D, ir: number, mobile: boolean): void {
+  const outerR = 0.848 * ir;
+  const minorInR = 0.812 * ir;
+  const hourInR = 0.794 * ir;
+  const denseTicks = !mobile && ir >= 50;
+  const stepCount = denseTicks ? 60 : 24;
+
+  ctx.beginPath();
+  for (let i = 0; i < stepCount; i += 1) {
+    const angle = (i / stepCount) * Math.PI * 2 - Math.PI * 0.5;
+    const isHour = denseTicks ? i % 5 === 0 : i % 2 === 0;
+    const isCardinal = denseTicks ? i % 15 === 0 : i % 6 === 0;
+    if (isCardinal) continue;
+
+    const r0 = isHour ? hourInR : minorInR;
+    const cosA = Math.cos(angle);
+    const sinA = Math.sin(angle);
+    ctx.moveTo(cosA * r0, sinA * r0);
+    ctx.lineTo(cosA * outerR, sinA * outerR);
+  }
+}
+
+/** Traces 4 sharp cardinal hour diamonds at XII, III, VI, IX along the chapter bezel. */
+function traceCardinalDiamondsPath(ctx: CanvasRenderingContext2D, ir: number): void {
+  const tipOuter = 0.864 * ir;
+  const tipInner = 0.788 * ir;
+  const midR = 0.826 * ir;
+  const halfW = 0.024 * ir;
+
+  ctx.beginPath();
+  for (let i = 0; i < 4; i += 1) {
+    const angle = i * Math.PI * 0.5;
+    ctx.save();
+    ctx.rotate(angle);
+    ctx.moveTo(0, -tipOuter);
+    ctx.lineTo(halfW, -midR);
+    ctx.lineTo(0, -tipInner);
+    ctx.lineTo(-halfW, -midR);
+    ctx.closePath();
+    ctx.restore();
+  }
+}
+
+/**
+ * Ornate cathedral spade-lance hour hand with hollow diamond heart cutout (evenodd rule).
+ * Pointing straight up (-Y) at angle 0 (XII).
+ */
+function traceHourHandPath(ctx: CanvasRenderingContext2D, ir: number): void {
+  ctx.beginPath();
+  ctx.moveTo(0, -0.478 * ir);
+  ctx.lineTo(0.022 * ir, -0.352 * ir);
+  ctx.lineTo(0.056 * ir, -0.258 * ir);
+  ctx.lineTo(0.024 * ir, -0.172 * ir);
+  ctx.lineTo(0.032 * ir, 0);
+  ctx.lineTo(0.016 * ir, 0.088 * ir);
+  ctx.lineTo(0, 0.128 * ir);
+  ctx.lineTo(-0.016 * ir, 0.088 * ir);
+  ctx.lineTo(-0.032 * ir, 0);
+  ctx.lineTo(-0.024 * ir, -0.172 * ir);
+  ctx.lineTo(-0.056 * ir, -0.258 * ir);
+  ctx.lineTo(-0.022 * ir, -0.352 * ir);
+  ctx.closePath();
+
+  // Carved hollow diamond cutout letting the crimson-gold iris gleam through
+  ctx.moveTo(0, -0.312 * ir);
+  ctx.lineTo(-0.024 * ir, -0.258 * ir);
+  ctx.lineTo(0, -0.204 * ir);
+  ctx.lineTo(0.024 * ir, -0.258 * ir);
+  ctx.closePath();
+}
+
+/**
+ * Piercing slender horological lance minute hand with elongated diamond eye cutout (evenodd rule).
+ * Pointing straight up (-Y) at angle 0 (XII).
+ */
+function traceMinuteHandPath(ctx: CanvasRenderingContext2D, ir: number): void {
+  ctx.beginPath();
+  ctx.moveTo(0, -0.688 * ir);
+  ctx.lineTo(0.014 * ir, -0.506 * ir);
+  ctx.lineTo(0.036 * ir, -0.386 * ir);
+  ctx.lineTo(0.018 * ir, -0.260 * ir);
+  ctx.lineTo(0.025 * ir, 0);
+  ctx.lineTo(0.013 * ir, 0.106 * ir);
+  ctx.lineTo(0, 0.150 * ir);
+  ctx.lineTo(-0.013 * ir, 0.106 * ir);
+  ctx.lineTo(-0.025 * ir, 0);
+  ctx.lineTo(-0.018 * ir, -0.260 * ir);
+  ctx.lineTo(-0.036 * ir, -0.386 * ir);
+  ctx.lineTo(-0.014 * ir, -0.506 * ir);
+  ctx.closePath();
+
+  // Elongated lancet eye cutout
+  ctx.moveTo(0, -0.444 * ir);
+  ctx.lineTo(-0.014 * ir, -0.386 * ir);
+  ctx.lineTo(0, -0.326 * ir);
+  ctx.lineTo(0.014 * ir, -0.386 * ir);
+  ctx.closePath();
+}
+
+/**
+ * Draws the recessed metallic-gold clock dial & carved hands inside the iris BEFORE Layer 3's
+ * upper-lid shadow so the horological geometry has crisp etched contrast against bright crimson facets.
+ */
+function drawClockDialInlay(
+  ctx: CanvasRenderingContext2D,
+  ir: number,
+  irisOffX: number,
+  irisOffY: number,
+  px: number,
+  py: number,
+  reveal: number,
+  clock: ClockRenderParams
+): void {
+  const dialShakeX = clock.shakeX * 0.032 * ir;
+  const dialShakeY = clock.shakeY * 0.032 * ir;
+  const rotFlutter = (clock.shakeX - clock.shakeY) * 0.018;
+
+  // Subtle dark translucent numeral track halo so golden Roman numerals separate crisply from crimson facets
+  ctx.save();
+  ctx.translate(irisOffX, irisOffY);
+  ctx.rotate(-clock.tiltRad + rotFlutter);
+  ctx.translate(dialShakeX, dialShakeY);
+
+  const trackShade = ctx.createRadialGradient(0, 0, 0.56 * ir, 0, 0, 0.88 * ir);
+  trackShade.addColorStop(0, 'rgba(10, 2, 7, 0)');
+  trackShade.addColorStop(0.24, 'rgba(12, 2, 8, 0.34)');
+  trackShade.addColorStop(0.78, 'rgba(12, 2, 8, 0.30)');
+  trackShade.addColorStop(1, 'rgba(10, 2, 7, 0)');
+  ctx.fillStyle = trackShade;
+  ctx.beginPath();
+  ctx.arc(0, 0, 0.88 * ir, 0, Math.PI * 2);
+  ctx.fill();
+
+  const fineLw = Math.max(0.85, 0.0135 * ir);
+  const numLw = Math.max(1.05, (clock.mobile || ir < 52 ? 0.022 : 0.018) * ir);
+
+  // Outer & inner chapter rings + pupil filigree collar (dark etched backing + antique gold inlay)
+  const chapterRings = [0.848 * ir, 0.586 * ir, 0.422 * ir];
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (let i = 0; i < chapterRings.length; i += 1) {
+    const rad = chapterRings[i];
+    const widthScale = i === 0 ? 1.15 : i === 1 ? 0.95 : 0.85;
+    ctx.beginPath();
+    ctx.arc(0, 0, rad, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(6, 2, 7, 0.72)';
+    ctx.lineWidth = fineLw * widthScale * 2.1;
+    ctx.stroke();
+
+    ctx.strokeStyle = i === 2 ? 'rgba(236, 162, 68, 0.74)' : 'rgba(255, 204, 102, 0.82)';
+    ctx.lineWidth = fineLw * widthScale;
+    ctx.stroke();
+  }
+
+  // Chapter ticks
+  traceClockTicksPath(ctx, ir, clock.mobile);
+  ctx.strokeStyle = 'rgba(6, 2, 7, 0.68)';
+  ctx.lineWidth = fineLw * 1.9;
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255, 198, 96, 0.78)';
+  ctx.lineWidth = fineLw * 0.92;
+  ctx.stroke();
+
+  // Cardinal diamonds
+  traceCardinalDiamondsPath(ctx, ir);
+  ctx.fillStyle = '#FFD372';
+  ctx.strokeStyle = 'rgba(6, 2, 7, 0.82)';
+  ctx.lineWidth = Math.max(0.7, 0.011 * ir);
+  ctx.fill();
+  ctx.stroke();
+
+  // 12 Roman numerals (obsidian recess stroke -> burnished gold stroke)
+  traceClockNumeralsPath(ctx, ir, clock.mobile);
+  ctx.strokeStyle = 'rgba(6, 2, 8, 0.86)';
+  ctx.lineWidth = numLw * 2.05;
+  ctx.stroke();
+  ctx.strokeStyle = '#FFD474';
+  ctx.lineWidth = numLw;
+  ctx.stroke();
+  ctx.restore();
+
+  // Carved clock hands anchored at pupil center (px, py) in screen-upright orientation
+  ctx.save();
+  ctx.translate(px, py);
+  ctx.rotate(-clock.tiltRad);
+  ctx.translate(dialShakeX * 1.15, dialShakeY * 1.15);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  // Hour hand inlay
+  ctx.save();
+  ctx.rotate(clock.hourRad);
+  traceHourHandPath(ctx, ir);
+  ctx.fillStyle = '#F6B84C';
+  ctx.strokeStyle = 'rgba(5, 2, 7, 0.92)';
+  ctx.lineWidth = Math.max(0.95, 0.017 * ir);
+  ctx.fill('evenodd');
+  ctx.stroke();
+  ctx.restore();
+
+  // Minute hand inlay
+  ctx.save();
+  ctx.rotate(clock.minuteRad);
+  traceMinuteHandPath(ctx, ir);
+  ctx.fillStyle = '#FFE08E';
+  ctx.strokeStyle = 'rgba(5, 2, 7, 0.92)';
+  ctx.lineWidth = Math.max(0.9, 0.015 * ir);
+  ctx.fill('evenodd');
+  ctx.stroke();
+  ctx.restore();
+
+  // Razor-thin second hand inlay
+  const secAlpha = 0.56 + reveal * 0.36 + clock.timeWarp * 0.08;
+  ctx.save();
+  ctx.rotate(clock.secondRad);
+  ctx.beginPath();
+  ctx.moveTo(0, 0.165 * ir);
+  ctx.lineTo(0, -0.805 * ir);
+  ctx.strokeStyle = `rgba(6, 2, 8, ${0.72 * secAlpha})`;
+  ctx.lineWidth = Math.max(1.2, 0.018 * ir);
+  ctx.stroke();
+  ctx.strokeStyle = `rgba(255, 232, 168, ${Math.min(0.98, secAlpha)})`;
+  ctx.lineWidth = Math.max(0.75, 0.010 * ir);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(0, 0.194 * ir, 0.028 * ir, 0, Math.PI * 2);
+  ctx.strokeStyle = `rgba(255, 212, 118, ${Math.min(0.96, secAlpha)})`;
+  ctx.lineWidth = Math.max(0.75, 0.010 * ir);
+  ctx.stroke();
+  ctx.restore();
+
+  // Central gilded pinion hub
+  ctx.beginPath();
+  ctx.arc(0, 0, 0.062 * ir, 0, Math.PI * 2);
+  ctx.fillStyle = '#14050A';
+  ctx.fill();
+  ctx.strokeStyle = '#FFD372';
+  ctx.lineWidth = Math.max(0.9, 0.016 * ir);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(0, 0, 0.028 * ir, 0, Math.PI * 2);
+  ctx.fillStyle = '#FFF8E2';
+  ctx.fill();
+
+  ctx.restore();
+}
+
+/**
+ * Self-luminous additive emissive clock pass rendered AFTER Layer 3.1 upper-lid cast shadow so
+ * the golden-amber Roman numerals, carved hands, counter-rotating time-warp trails, and click
+ * starburst glow eerily through the eyelid shadow with a Signal Vermilion outer halo.
+ */
+function drawClockEmissiveGlowPass(
+  ctx: CanvasRenderingContext2D,
+  r: number,
+  irisOffX: number,
+  irisOffY: number,
+  reveal: number,
+  lightMode: boolean,
+  clock: ClockRenderParams
+): void {
+  const ir = 0.98 * r;
+  const px = irisOffX * 1.13;
+  const py = irisOffY * 1.13;
+  const dialShakeX = clock.shakeX * 0.032 * ir;
+  const dialShakeY = clock.shakeY * 0.032 * ir;
+  const rotFlutter = (clock.shakeX - clock.shakeY) * 0.018;
+  const themeBoost = lightMode ? 1.08 : 1.0;
+  const surge =
+    clock.glowPulse * 0.24 +
+    clock.timeWarp * 0.68 +
+    clock.overload * 0.38 +
+    clock.clickFlare * 0.78;
+  const energy = Math.min(2.35, themeBoost * (0.56 + reveal * 0.44 + surge));
+
+  // 1. Clipped inside iris circle: incandescent golden-amber core + self-luminous dial & hands
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(irisOffX, irisOffY, ir, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.globalCompositeOperation = 'lighter';
+
+  // 1a. Warm golden-amber -> Signal Vermilion iris ring aura (preserves deep obsidian pupil contrast)
+  const irisGlow = ctx.createRadialGradient(irisOffX, irisOffY, 0.34 * ir, irisOffX, irisOffY, 1.02 * ir);
+  irisGlow.addColorStop(0, 'rgba(232, 74, 39, 0)');
+  irisGlow.addColorStop(0.24, `rgba(255, 194, 82, ${Math.min(0.46, 0.16 * energy)})`);
+  irisGlow.addColorStop(0.62, `rgba(232, 74, 39, ${Math.min(0.48, 0.20 * energy)})`);
+  irisGlow.addColorStop(1, 'rgba(232, 74, 39, 0)');
+  ctx.fillStyle = irisGlow;
+  ctx.beginPath();
+  ctx.arc(irisOffX, irisOffY, 1.04 * ir, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 1b. Luminous chapter ring & numeral band aura
+  const ringBandGlow = ctx.createRadialGradient(
+    irisOffX,
+    irisOffY,
+    0.54 * ir,
+    irisOffX,
+    irisOffY,
+    0.89 * ir
+  );
+  ringBandGlow.addColorStop(0, 'rgba(232, 74, 39, 0)');
+  ringBandGlow.addColorStop(0.45, `rgba(255, 168, 62, ${Math.min(0.44, 0.16 * energy)})`);
+  ringBandGlow.addColorStop(0.76, `rgba(232, 74, 39, ${Math.min(0.38, 0.14 * energy)})`);
+  ringBandGlow.addColorStop(1, 'rgba(232, 74, 39, 0)');
+  ctx.fillStyle = ringBandGlow;
+  ctx.beginPath();
+  ctx.arc(irisOffX, irisOffY, 0.90 * ir, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 1c. Self-luminous dial rings, ticks, cardinal diamonds & Roman numerals (upright + overload tremor)
+  ctx.save();
+  ctx.translate(irisOffX, irisOffY);
+  ctx.rotate(-clock.tiltRad + rotFlutter);
+  ctx.translate(dialShakeX, dialShakeY);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  const fineLw = Math.max(0.85, 0.0135 * ir);
+  const numLw = Math.max(1.05, (clock.mobile || ir < 52 ? 0.022 : 0.018) * ir);
+
+  // Outer & inner luminous chapter rings (wide vermilion halo -> crisp white-gold core)
+  const glowRings = [
+    { rad: 0.848 * ir, weight: 1.0 },
+    { rad: 0.586 * ir, weight: 0.82 },
+    { rad: 0.422 * ir, weight: 0.72 },
+  ];
+  for (const ring of glowRings) {
+    ctx.beginPath();
+    ctx.arc(0, 0, ring.rad, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(232, 74, 39, ${Math.min(0.72, 0.34 * energy * ring.weight)})`;
+    ctx.lineWidth = fineLw * 3.8;
+    ctx.stroke();
+
+    ctx.strokeStyle = `rgba(255, 206, 98, ${Math.min(0.86, 0.44 * energy * ring.weight)})`;
+    ctx.lineWidth = fineLw * 1.7;
+    ctx.stroke();
+
+    ctx.strokeStyle = `rgba(255, 248, 224, ${Math.min(0.92, 0.52 * energy * ring.weight)})`;
+    ctx.lineWidth = fineLw * 0.65;
+    ctx.stroke();
+  }
+
+  // Shimmering extra chrono-arc shimmer ring during time-warp or click burst
+  const ringSurge = Math.max(clock.timeWarp, clock.clickFlare);
+  if (ringSurge > 0.01) {
+    ctx.save();
+    ctx.rotate(clock.minuteRad * 0.5 - clock.hourRad * 0.5);
+    for (let i = 0; i < 6; i += 1) {
+      const a0 = (i / 6) * Math.PI * 2 + 0.08;
+      const a1 = a0 + 0.64;
+      ctx.beginPath();
+      ctx.arc(0, 0, 0.506 * ir, a0, a1);
+      ctx.strokeStyle = `rgba(255, 174, 66, ${Math.min(0.84, 0.54 * ringSurge)})`;
+      ctx.lineWidth = fineLw * 2.2;
+      ctx.stroke();
+      ctx.strokeStyle = `rgba(255, 248, 224, ${Math.min(0.95, 0.66 * ringSurge)})`;
+      ctx.lineWidth = fineLw * 0.75;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Deterministic crackling golden-white temporal overload arcs when held too long
+  if (clock.overload > 0.05) {
+    const ov = clock.overload;
+    const sparkCount = 6;
+    for (let i = 0; i < sparkCount; i += 1) {
+      const baseAngle =
+        (i / sparkCount) * Math.PI * 2 + clock.secondRad * 0.35 + clock.shakeX * 0.4;
+      const rStart = (i % 2 === 0 ? 0.43 : 0.61) * ir;
+      const rMid = (rStart / ir + 0.14) * ir;
+      const rEnd = Math.min(0.92 * ir, rStart + (0.24 + 0.08 * ov) * ir);
+      const zig = ((i % 2 === 0 ? 1 : -1) * 0.085 + clock.shakeY * 0.06) * ov;
+
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(baseAngle) * rStart, Math.sin(baseAngle) * rStart);
+      ctx.lineTo(Math.cos(baseAngle + zig) * rMid, Math.sin(baseAngle + zig) * rMid);
+      ctx.lineTo(Math.cos(baseAngle - zig * 0.6) * rEnd, Math.sin(baseAngle - zig * 0.6) * rEnd);
+      ctx.strokeStyle = `rgba(232, 74, 39, ${0.54 * ov})`;
+      ctx.lineWidth = fineLw * 2.4;
+      ctx.stroke();
+      ctx.strokeStyle = `rgba(255, 250, 232, ${0.86 * ov})`;
+      ctx.lineWidth = fineLw * 0.78;
+      ctx.stroke();
+    }
+  }
+
+  // Glowing cardinal diamonds
+  traceCardinalDiamondsPath(ctx, ir);
+  ctx.fillStyle = `rgba(255, 232, 166, ${Math.min(0.94, 0.58 * energy)})`;
+  ctx.fill();
+  ctx.strokeStyle = `rgba(232, 74, 39, ${Math.min(0.82, 0.46 * energy)})`;
+  ctx.lineWidth = fineLw * 2.2;
+  ctx.stroke();
+
+  // Glowing Roman numerals (3-pass additive halo: Signal Vermilion -> Amber Gold -> White-Gold core)
+  traceClockNumeralsPath(ctx, ir, clock.mobile);
+  ctx.strokeStyle = `rgba(232, 74, 39, ${Math.min(0.76, 0.36 * energy)})`;
+  ctx.lineWidth = numLw * 3.4;
+  ctx.stroke();
+  ctx.strokeStyle = `rgba(255, 198, 86, ${Math.min(0.88, 0.48 * energy)})`;
+  ctx.lineWidth = numLw * 1.65;
+  ctx.stroke();
+  ctx.strokeStyle = `rgba(255, 248, 224, ${Math.min(0.96, 0.64 * energy)})`;
+  ctx.lineWidth = numLw * 0.72;
+  ctx.stroke();
+  ctx.restore();
+
+  // 1d. Self-luminous hands, time-warp counter-rotation trails, click starburst & central jewel
+  ctx.save();
+  ctx.translate(px, py);
+  ctx.rotate(-clock.tiltRad);
+  ctx.translate(dialShakeX * 1.15, dialShakeY * 1.15);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  // Counter-rotating motion-trail arcs during time-warp burst
+  if (clock.timeWarp > 0.015) {
+    const tw = clock.timeWarp;
+    const hourPolar = clock.hourRad - Math.PI * 0.5;
+    const minPolar = clock.minuteRad - Math.PI * 0.5;
+    const secPolar = clock.secondRad - Math.PI * 0.5;
+
+    // Hour hand spins CCW -> trail stretches CW behind it
+    const drawTrailArc = (
+      rad: number,
+      startA: number,
+      endA: number,
+      widthPx: number,
+      warmAlpha: number,
+      coreAlpha: number
+    ) => {
+      const steps = 4;
+      for (let s = 0; s < steps; s += 1) {
+        const f0 = s / steps;
+        const f1 = (s + 1) / steps;
+        const tA = startA + (endA - startA) * f0;
+        const tB = startA + (endA - startA) * f1;
+        const fade = Math.pow(1 - f0, 1.5);
+        const arcStart = Math.min(tA, tB);
+        const arcEnd = Math.max(tA, tB);
+        ctx.beginPath();
+        ctx.arc(0, 0, rad, arcStart, arcEnd);
+        ctx.strokeStyle = `rgba(232, 74, 39, ${warmAlpha * fade})`;
+        ctx.lineWidth = widthPx * 2.2;
+        ctx.stroke();
+        ctx.strokeStyle = `rgba(255, 226, 148, ${coreAlpha * fade})`;
+        ctx.lineWidth = widthPx * 0.85;
+        ctx.stroke();
+      }
+    };
+
+    drawTrailArc(0.37 * ir, hourPolar, hourPolar + 0.72 * tw, Math.max(1.2, 0.022 * ir), 0.42 * tw, 0.54 * tw);
+    drawTrailArc(0.56 * ir, minPolar, minPolar - 1.18 * tw, Math.max(1.1, 0.018 * ir), 0.46 * tw, 0.62 * tw);
+    drawTrailArc(0.76 * ir, secPolar, secPolar + 1.95 * tw, Math.max(0.95, 0.014 * ir), 0.52 * tw, 0.74 * tw);
+  }
+
+  // Hour hand luminous bloom
+  ctx.save();
+  ctx.rotate(clock.hourRad);
+  traceHourHandPath(ctx, ir);
+  ctx.strokeStyle = `rgba(232, 74, 39, ${Math.min(0.84, 0.42 * energy)})`;
+  ctx.lineWidth = Math.max(2.2, 0.044 * ir);
+  ctx.stroke();
+  ctx.strokeStyle = `rgba(255, 200, 88, ${Math.min(0.92, 0.54 * energy)})`;
+  ctx.lineWidth = Math.max(1.2, 0.022 * ir);
+  ctx.stroke();
+  ctx.fillStyle = `rgba(255, 246, 214, ${Math.min(0.92, 0.56 * energy)})`;
+  ctx.fill('evenodd');
+  ctx.restore();
+
+  // Minute hand luminous bloom
+  ctx.save();
+  ctx.rotate(clock.minuteRad);
+  traceMinuteHandPath(ctx, ir);
+  ctx.strokeStyle = `rgba(232, 74, 39, ${Math.min(0.86, 0.44 * energy)})`;
+  ctx.lineWidth = Math.max(2.0, 0.038 * ir);
+  ctx.stroke();
+  ctx.strokeStyle = `rgba(255, 208, 102, ${Math.min(0.94, 0.58 * energy)})`;
+  ctx.lineWidth = Math.max(1.1, 0.020 * ir);
+  ctx.stroke();
+  ctx.fillStyle = `rgba(255, 250, 226, ${Math.min(0.95, 0.62 * energy)})`;
+  ctx.fill('evenodd');
+  ctx.restore();
+
+  // Razor-thin sweeping second hand blazing white-gold filament
+  const secEnergy = Math.min(1.6, (0.42 + reveal * 0.58 + clock.timeWarp * 0.55 + clock.clickFlare * 0.6) * themeBoost);
+  ctx.save();
+  ctx.rotate(clock.secondRad);
+  ctx.beginPath();
+  ctx.moveTo(0, 0.165 * ir);
+  ctx.lineTo(0, -0.805 * ir);
+  ctx.strokeStyle = `rgba(232, 74, 39, ${Math.min(0.82, 0.44 * secEnergy)})`;
+  ctx.lineWidth = Math.max(2.2, 0.034 * ir);
+  ctx.stroke();
+  ctx.strokeStyle = `rgba(255, 204, 92, ${Math.min(0.92, 0.56 * secEnergy)})`;
+  ctx.lineWidth = Math.max(1.2, 0.018 * ir);
+  ctx.stroke();
+  ctx.strokeStyle = `rgba(255, 252, 238, ${Math.min(0.98, 0.76 * secEnergy)})`;
+  ctx.lineWidth = Math.max(0.7, 0.009 * ir);
+  ctx.stroke();
+  ctx.restore();
+
+  // Central blazing jewel hub bloom (tight & jewel-like to preserve dark obsidian pupil depth)
+  const hubRadius = (0.14 + reveal * 0.045 + clock.timeWarp * 0.13 + clock.clickFlare * 0.18) * ir;
+  const hubGlow = ctx.createRadialGradient(0, 0, 0.01 * ir, 0, 0, hubRadius);
+  hubGlow.addColorStop(0, `rgba(255, 252, 238, ${Math.min(0.98, 0.72 * energy)})`);
+  hubGlow.addColorStop(0.32, `rgba(255, 206, 94, ${Math.min(0.76, 0.36 * energy)})`);
+  hubGlow.addColorStop(0.68, `rgba(232, 74, 39, ${Math.min(0.46, 0.18 * energy)})`);
+  hubGlow.addColorStop(1, 'rgba(232, 74, 39, 0)');
+  ctx.fillStyle = hubGlow;
+  ctx.beginPath();
+  ctx.arc(0, 0, hubRadius, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Click/tap + peak time-warp upright 4-point diamond starburst flare from pupil center
+  const starburst = Math.min(1, clock.clickFlare + clock.timeWarp * 0.45);
+  if (starburst > 0.02) {
+    const rayLong = (0.48 + starburst * 0.44) * ir;
+    const rayShort = (0.22 + starburst * 0.20) * ir;
+    const rayHalfW = (0.022 + starburst * 0.016) * ir;
+
+    const drawStarRay = (len: number, halfW: number, rotRad: number, alpha: number) => {
+      ctx.save();
+      ctx.rotate(rotRad);
+      const grad = ctx.createLinearGradient(0, -len, 0, len);
+      grad.addColorStop(0, 'rgba(232, 74, 39, 0)');
+      grad.addColorStop(0.24, `rgba(255, 178, 72, ${0.52 * alpha})`);
+      grad.addColorStop(0.5, `rgba(255, 252, 238, ${0.96 * alpha})`);
+      grad.addColorStop(0.76, `rgba(255, 178, 72, ${0.52 * alpha})`);
+      grad.addColorStop(1, 'rgba(232, 74, 39, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(0, -len);
+      ctx.quadraticCurveTo(halfW, 0, 0, len);
+      ctx.quadraticCurveTo(-halfW, 0, 0, -len);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    };
+
+    drawStarRay(rayLong, rayHalfW, 0, starburst);
+    drawStarRay(rayLong, rayHalfW, Math.PI * 0.5, starburst);
+    drawStarRay(rayShort, rayHalfW * 0.7, Math.PI * 0.25, starburst * 0.55);
+    drawStarRay(rayShort, rayHalfW * 0.7, -Math.PI * 0.25, starburst * 0.55);
+  }
+
+  ctx.restore();
+  ctx.restore();
+
+  // 2. Soft golden-vermilion outer iris halo spilling onto adjacent wet sclera (clipped to almond)
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const rimSpill = ctx.createRadialGradient(
+    irisOffX,
+    irisOffY,
+    0.72 * ir,
+    irisOffX,
+    irisOffY,
+    1.44 * ir
+  );
+  rimSpill.addColorStop(0, `rgba(255, 198, 92, ${Math.min(0.32, 0.10 * energy)})`);
+  rimSpill.addColorStop(0.38, `rgba(232, 74, 39, ${Math.min(0.34, 0.14 * energy)})`);
+  rimSpill.addColorStop(1, 'rgba(232, 74, 39, 0)');
+  ctx.fillStyle = rimSpill;
+  ctx.beginPath();
+  ctx.arc(irisOffX, irisOffY, 1.46 * ir, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
 function drawLayer2GeometricIrisAndPupil(
   ctx: CanvasRenderingContext2D,
   r: number,
   irisOffX: number,
   irisOffY: number,
   reveal: number,
-  lightMode: boolean
+  lightMode: boolean,
+  clock: ClockRenderParams
 ): void {
   const ir = 0.98 * r;
   const px = irisOffX * 1.13;
@@ -755,6 +1457,9 @@ function drawLayer2GeometricIrisAndPupil(
     ctx.fill();
   }
 
+  // 2.10 Upright metallic-gold Roman clock dial & carved spear hands inlaid inside the iris
+  drawClockDialInlay(ctx, ir, irisOffX, irisOffY, px, py, reveal, clock);
+
   ctx.restore();
   ctx.restore();
 }
@@ -765,7 +1470,8 @@ function drawLayer3CastShadowFlareAndCatchlights(
   irisOffX: number,
   irisOffY: number,
   reveal: number,
-  lightMode: boolean
+  lightMode: boolean,
+  clock: ClockRenderParams
 ): void {
   const flareBoost = (lightMode ? 1.10 : 1.0) * (0.88 + reveal * 0.26);
 
@@ -800,44 +1506,47 @@ function drawLayer3CastShadowFlareAndCatchlights(
   ctx.fillStyle = 'rgba(4, 3, 11, 0.56)';
   ctx.fill();
 
-  // 3.2 Piercing diagonal white-to-rose/vermilion specular corneal flare across lower-left iris
-  const fx = irisOffX - 0.55 * r;
-  const fy = irisOffY + 0.42 * r;
+  // 3.1b Self-luminous golden-amber -> Signal Vermilion clock glow piercing gently through lid shadow
+  drawClockEmissiveGlowPass(ctx, r, irisOffX, irisOffY, reveal, lightMode, clock);
 
-  const flareBloom = ctx.createRadialGradient(fx, fy, 0.02 * r, fx, fy, 0.90 * r);
-  flareBloom.addColorStop(0, `rgba(255, 246, 242, ${Math.min(0.96, 0.78 * flareBoost)})`);
-  flareBloom.addColorStop(0.24, `rgba(255, 152, 118, ${Math.min(0.86, 0.56 * flareBoost)})`);
-  flareBloom.addColorStop(0.52, `rgba(222, 71, 112, ${Math.min(0.68, 0.36 * flareBoost)})`);
+  // 3.2 Subtle lower-left limbal corneal specular flare (positioned along outer bezel so VI stays crisp)
+  const fx = irisOffX - 0.78 * r;
+  const fy = irisOffY + 0.56 * r;
+
+  const flareBloom = ctx.createRadialGradient(fx, fy, 0.02 * r, fx, fy, 0.62 * r);
+  flareBloom.addColorStop(0, `rgba(255, 248, 236, ${Math.min(0.62, 0.44 * flareBoost)})`);
+  flareBloom.addColorStop(0.30, `rgba(255, 174, 108, ${Math.min(0.50, 0.30 * flareBoost)})`);
+  flareBloom.addColorStop(0.62, `rgba(232, 74, 39, ${Math.min(0.32, 0.16 * flareBoost)})`);
   flareBloom.addColorStop(1, 'rgba(232, 41, 58, 0)');
   ctx.fillStyle = flareBloom;
   ctx.beginPath();
-  ctx.arc(fx, fy, 0.92 * r, 0, Math.PI * 2);
+  ctx.arc(fx, fy, 0.64 * r, 0, Math.PI * 2);
   ctx.fill();
 
-  // Organic curved corneal window reflection hugging the lower-left iris curvature
+  // Sleek curved corneal glass reflection hugging the outer iris rim (clear of Roman numeral track)
   ctx.save();
   ctx.beginPath();
-  ctx.arc(irisOffX, irisOffY, 0.72 * r, 2.06, 2.66);
-  ctx.arc(irisOffX, irisOffY, 0.55 * r, 2.62, 2.10, true);
+  ctx.arc(irisOffX, irisOffY, 0.92 * r, 2.08, 2.66);
+  ctx.arc(irisOffX, irisOffY, 0.85 * r, 2.64, 2.10, true);
   ctx.closePath();
   const arcShardGrad = ctx.createLinearGradient(
-    irisOffX - 0.72 * r,
-    irisOffY + 0.18 * r,
-    irisOffX - 0.26 * r,
-    irisOffY + 0.68 * r
+    irisOffX - 0.88 * r,
+    irisOffY + 0.24 * r,
+    irisOffX - 0.34 * r,
+    irisOffY + 0.82 * r
   );
-  arcShardGrad.addColorStop(0, 'rgba(255, 224, 218, 0.88)');
-  arcShardGrad.addColorStop(0.48, 'rgba(255, 255, 255, 0.98)');
-  arcShardGrad.addColorStop(1, 'rgba(255, 186, 168, 0.82)');
+  arcShardGrad.addColorStop(0, 'rgba(255, 234, 214, 0.54)');
+  arcShardGrad.addColorStop(0.48, 'rgba(255, 252, 244, 0.78)');
+  arcShardGrad.addColorStop(1, 'rgba(255, 206, 168, 0.48)');
   ctx.fillStyle = arcShardGrad;
   ctx.fill();
 
   // Crisp secondary companion corneal glint beside main curved reflection
   ctx.beginPath();
-  ctx.arc(irisOffX, irisOffY, 0.74 * r, 1.84, 1.98);
-  ctx.arc(irisOffX, irisOffY, 0.60 * r, 1.96, 1.86, true);
+  ctx.arc(irisOffX, irisOffY, 0.92 * r, 1.88, 2.00);
+  ctx.arc(irisOffX, irisOffY, 0.86 * r, 1.99, 1.89, true);
   ctx.closePath();
-  ctx.fillStyle = 'rgba(255, 240, 234, 0.92)';
+  ctx.fillStyle = 'rgba(255, 246, 234, 0.72)';
   ctx.fill();
   ctx.restore();
 
@@ -909,10 +1618,12 @@ function drawLayer4LashesHairAndEmbers(
   ctx: CanvasRenderingContext2D,
   r: number,
   reveal: number,
-  lightMode: boolean
+  lightMode: boolean,
+  clock: ClockRenderParams
 ): void {
   const inkBlack = '#020308';
-  const lashRim = `rgba(246, 122, 96, ${0.26 + reveal * 0.16})`;
+  const clockSurge = clock.glowPulse * 0.14 + clock.timeWarp * 0.34 + clock.clickFlare * 0.40;
+  const lashRim = `rgba(255, 166, 98, ${Math.min(0.76, 0.28 + reveal * 0.18 + clockSurge * 0.22)})`;
 
   // 4.1 Sweeping foreground hair locks along upper-left temple flank (behind outer lash crest)
   for (const lock of FOREGROUND_HAIR_LOCKS) {
@@ -985,7 +1696,7 @@ function drawLayer4LashesHairAndEmbers(
   }
 
   // 4.5 Sparse glowing Vermilion-Crimson embers drifting freely near outer lashes & lower flank
-  const emberBoost = (lightMode ? 1.14 : 1.0) * (0.78 + reveal * 0.34);
+  const emberBoost = (lightMode ? 1.14 : 1.0) * (0.78 + reveal * 0.34 + clockSurge * 0.28);
   for (const ember of FLOATING_EMBERS) {
     const ex = ember.x * r;
     const ey = ember.y * r;
@@ -999,11 +1710,11 @@ function drawLayer4LashesHairAndEmbers(
 
     const halo = ctx.createRadialGradient(ex, ey, haloInnerR, ex, ey, haloR);
     if (ember.vermilion) {
-      halo.addColorStop(0, `rgba(255, 142, 88, ${0.84 * alpha})`);
-      halo.addColorStop(0.42, `rgba(232, 74, 39, ${0.44 * alpha})`);
+      halo.addColorStop(0, `rgba(255, 184, 96, ${0.86 * alpha})`);
+      halo.addColorStop(0.42, `rgba(232, 74, 39, ${0.46 * alpha})`);
       halo.addColorStop(1, 'rgba(232, 74, 39, 0)');
     } else {
-      halo.addColorStop(0, `rgba(255, 92, 112, ${0.82 * alpha})`);
+      halo.addColorStop(0, `rgba(255, 112, 108, ${0.82 * alpha})`);
       halo.addColorStop(0.42, `rgba(232, 41, 58, ${0.42 * alpha})`);
       halo.addColorStop(1, 'rgba(232, 41, 58, 0)');
     }
@@ -1017,7 +1728,7 @@ function drawLayer4LashesHairAndEmbers(
     ctx.rotate(ember.angle);
     ctx.beginPath();
     ctx.ellipse(0, 0, rad * ember.elongation * 0.55, rad * 0.40, 0, 0, Math.PI * 2);
-    ctx.fillStyle = ember.vermilion ? '#FFE4D4' : '#FFD6DE';
+    ctx.fillStyle = ember.vermilion ? '#FFF0D4' : '#FFD8DC';
     ctx.fill();
     ctx.restore();
   }
@@ -1219,13 +1930,40 @@ export function createHeroEyeRenderer(options?: { canvas?: HTMLCanvasElement }):
       r = Math.min(minSpan * 0.16, alongTopRight / 2.86, alongBotLeft / 2.55);
     }
 
+    const clampSigned = (v: number): number =>
+      Number.isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0;
+
     const { gazeX, gazeY } = clampGaze(state.gazeX, state.gazeY, state.reducedMotion);
     const effectiveReveal = state.reducedMotion ? 0 : clampUnit(state.reveal);
+    const clockParams: ClockRenderParams = {
+      hourRad: normalizeAngleRad(
+        state.clockHourRad ?? DEFAULT_CLOCK_ANGLES.hourRad,
+        DEFAULT_CLOCK_ANGLES.hourRad
+      ),
+      minuteRad: normalizeAngleRad(
+        state.clockMinuteRad ?? DEFAULT_CLOCK_ANGLES.minuteRad,
+        DEFAULT_CLOCK_ANGLES.minuteRad
+      ),
+      secondRad: normalizeAngleRad(
+        state.clockSecondRad ?? DEFAULT_CLOCK_ANGLES.secondRad,
+        DEFAULT_CLOCK_ANGLES.secondRad
+      ),
+      glowPulse: state.reducedMotion ? 0 : clampUnit(state.clockGlowPulse ?? 0),
+      timeWarp: clampUnit(state.timeWarpIntensity ?? 0),
+      overload: clampUnit(state.overloadIntensity ?? 0),
+      shakeX: clampSigned(state.clockShakeX ?? 0),
+      shakeY: clampSigned(state.clockShakeY ?? 0),
+      clickFlare: state.reducedMotion ? 0 : clampUnit(state.clickFlare ?? 0),
+      tiltRad: tilt,
+      mobile: state.mobile,
+    };
 
     const localGazeX = gazeX * cosT + gazeY * sinT;
     const localGazeY = -gazeX * sinT + gazeY * cosT;
     const irisOffX = localGazeX * 0.34 * r;
     const irisOffY = localGazeY * 0.18 * r;
+    const eyeShakeX = clockParams.shakeX * 0.026 * r;
+    const eyeShakeY = clockParams.shakeY * 0.026 * r;
 
     const voidHex = state.lightMode ? '#050810' : '#030710';
 
@@ -1236,21 +1974,38 @@ export function createHeroEyeRenderer(options?: { canvas?: HTMLCanvasElement }):
     ctx.fillStyle = voidHex;
     ctx.fillRect(0, 0, width, height);
 
-    ctx.translate(anchorX, anchorY);
+    ctx.translate(anchorX + eyeShakeX, anchorY + eyeShakeY);
     ctx.rotate(tilt);
 
     if (Number.isFinite(r) && r > 0) {
-      drawLayer1CavityAndSclera(ctx, r, irisOffX, irisOffY, effectiveReveal, state.lightMode);
-      drawLayer2GeometricIrisAndPupil(ctx, r, irisOffX, irisOffY, effectiveReveal, state.lightMode);
+      drawLayer1CavityAndSclera(
+        ctx,
+        r,
+        irisOffX,
+        irisOffY,
+        effectiveReveal,
+        state.lightMode,
+        clockParams
+      );
+      drawLayer2GeometricIrisAndPupil(
+        ctx,
+        r,
+        irisOffX,
+        irisOffY,
+        effectiveReveal,
+        state.lightMode,
+        clockParams
+      );
       drawLayer3CastShadowFlareAndCatchlights(
         ctx,
         r,
         irisOffX,
         irisOffY,
         effectiveReveal,
-        state.lightMode
+        state.lightMode,
+        clockParams
       );
-      drawLayer4LashesHairAndEmbers(ctx, r, effectiveReveal, state.lightMode);
+      drawLayer4LashesHairAndEmbers(ctx, r, effectiveReveal, state.lightMode, clockParams);
     }
 
     ctx.restore();
