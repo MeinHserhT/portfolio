@@ -273,9 +273,12 @@ export function computeDropletKinematics(
 
 /**
  * Returns whether the liquid glass portal should report `data-lens-active="true"`.
+ * Under `prefers-reduced-motion: reduce`, the static hover/touch reveal still reports active
+ * while kinetic springs, wobble, parallax, ripples, and gaze motion remain disabled.
  */
-export function isLensVisuallyActive(lensStrength: number, reducedMotion: boolean): boolean {
-  if (reducedMotion || !Number.isFinite(lensStrength)) return false;
+export function isLensVisuallyActive(lensStrength: number, _reducedMotion = false): boolean {
+  void _reducedMotion;
+  if (!Number.isFinite(lensStrength)) return false;
   return lensStrength >= LENS_ACTIVE_THRESHOLD;
 }
 

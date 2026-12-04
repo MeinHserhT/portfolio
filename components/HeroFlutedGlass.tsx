@@ -1330,7 +1330,7 @@ export default function HeroFlutedGlass({ sectionRef }: HeroFlutedGlassProps) {
 
       const eyeBounds = eyeRenderer.getBounds();
       const aspect = cssWidth / Math.max(cssHeight, 1);
-      const effectiveLensStrength = reducedMotion ? 0 : clampNum(lensStrength, 0, 1);
+      const effectiveLensStrength = clampNum(lensStrength, 0, 1);
       const radiusPx = computeDropletRadiusPx({
         cssWidth,
         cssHeight,
@@ -1570,7 +1570,6 @@ export default function HeroFlutedGlass({ sectionRef }: HeroFlutedGlassProps) {
     };
 
     const resetToRest = () => {
-      if (reducedMotion) return;
       targetX = restX;
       targetY = restY;
       targetTilt = 0;
@@ -1578,6 +1577,27 @@ export default function HeroFlutedGlass({ sectionRef }: HeroFlutedGlassProps) {
       targetGazeX = 0;
       targetGazeY = 0;
       targetEyeReveal = 0;
+      if (reducedMotion) {
+        if (lensStrength > 0 || lensVelX !== 0 || lensVelY !== 0 || lensStrengthVel !== 0) {
+          curX = restX;
+          curY = restY;
+          velX = 0;
+          velY = 0;
+          curTilt = 0;
+          lensStrength = 0;
+          lensStrengthVel = 0;
+          lensVelX = 0;
+          lensVelY = 0;
+          gazeX = 0;
+          gazeY = 0;
+          eyeReveal = 0;
+          wobbleEnergy = 0;
+          pulseActive = false;
+          renderCurrentFrame();
+          canvas.dataset.settled = 'true';
+        }
+        return;
+      }
       if (!isSettled()) {
         wakeLoop();
       }
@@ -1588,7 +1608,6 @@ export default function HeroFlutedGlass({ sectionRef }: HeroFlutedGlassProps) {
       clientY: number,
       hoveringInteractive: boolean
     ) => {
-      if (reducedMotion) return;
       const rect = section.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
 
@@ -1603,6 +1622,45 @@ export default function HeroFlutedGlass({ sectionRef }: HeroFlutedGlassProps) {
         pointerInsideHero: true,
       });
       const nextStrength = stageAct * damp;
+
+      if (reducedMotion) {
+        // Direct static hover/touch reveal: zero rAF loop, zero springs/wobble/parallax/ripples, static gaze
+        const wasOpen = lensStrength > 0.001;
+        const isOpen = nextStrength > 0.001;
+        if (!wasOpen && !isOpen) return;
+        const posChanged = Math.hypot(nx - lensX, ny - lensY) > 0.001;
+        const strengthChanged = Math.abs(nextStrength - lensStrength) > 0.002;
+        if (!posChanged && !strengthChanged) return;
+
+        curX = restX;
+        curY = restY;
+        velX = 0;
+        velY = 0;
+        curTilt = 0;
+        lensX = nx;
+        lensY = ny;
+        targetLensX = nx;
+        targetLensY = ny;
+        lensVelX = 0;
+        lensVelY = 0;
+        lensStrength = nextStrength;
+        targetLensStrength = nextStrength;
+        lensStrengthVel = 0;
+        gazeX = 0;
+        gazeY = 0;
+        targetGazeX = 0;
+        targetGazeY = 0;
+        eyeReveal = 0;
+        targetEyeReveal = 0;
+        wobbleEnergy = 0;
+        pulseActive = false;
+
+        if (isSectionVisible && isTabVisible) {
+          renderCurrentFrame();
+          canvas.dataset.settled = 'true';
+        }
+        return;
+      }
 
       // Keep fluted curtain calmly anchored over left typography & CTA; subtle micro-parallax over right stage
       const fluteMove = hoveringInteractive ? 0 : nextStrength;
@@ -1677,22 +1735,23 @@ export default function HeroFlutedGlass({ sectionRef }: HeroFlutedGlassProps) {
     };
 
     const handlePointerDown = (e: PointerEvent) => {
-      if (reducedMotion) return;
       const interactive = isInteractiveTarget(e.target);
-      const rect = section.getBoundingClientRect();
-      const nx = rect.width > 0 ? clampNum((e.clientX - rect.left) / rect.width, 0, 1) : 0;
-      const ny = rect.height > 0 ? clampNum((e.clientY - rect.top) / rect.height, 0, 1) : 1;
-      const stageAct = computeStageActivation(nx, ny, isMobile);
-      const now = performance.now();
-      if (
-        !interactive &&
-        stageAct > 0.05 &&
-        (e.pointerType !== 'touch' || now - lastTouchPulseMs > 60)
-      ) {
-        if (e.pointerType === 'touch') {
-          lastTouchPulseMs = now;
+      if (!reducedMotion) {
+        const rect = section.getBoundingClientRect();
+        const nx = rect.width > 0 ? clampNum((e.clientX - rect.left) / rect.width, 0, 1) : 0;
+        const ny = rect.height > 0 ? clampNum((e.clientY - rect.top) / rect.height, 0, 1) : 1;
+        const stageAct = computeStageActivation(nx, ny, isMobile);
+        const now = performance.now();
+        if (
+          !interactive &&
+          stageAct > 0.05 &&
+          (e.pointerType !== 'touch' || now - lastTouchPulseMs > 60)
+        ) {
+          if (e.pointerType === 'touch') {
+            lastTouchPulseMs = now;
+          }
+          triggerPulseAtClient(e.clientX, e.clientY);
         }
-        triggerPulseAtClient(e.clientX, e.clientY);
       }
       updateInteractionFromClient(e.clientX, e.clientY, interactive);
     };
@@ -1708,18 +1767,19 @@ export default function HeroFlutedGlass({ sectionRef }: HeroFlutedGlassProps) {
     };
 
     const handleTouchStart = (e: TouchEvent) => {
-      if (reducedMotion) return;
       const touch = e.touches[0];
       if (!touch) return;
       const interactive = isInteractiveTarget(e.target);
-      const rect = section.getBoundingClientRect();
-      const nx = rect.width > 0 ? clampNum((touch.clientX - rect.left) / rect.width, 0, 1) : 0;
-      const ny = rect.height > 0 ? clampNum((touch.clientY - rect.top) / rect.height, 0, 1) : 1;
-      const stageAct = computeStageActivation(nx, ny, isMobile);
-      const now = performance.now();
-      if (!interactive && stageAct > 0.05 && now - lastTouchPulseMs > 60) {
-        lastTouchPulseMs = now;
-        triggerPulseAtClient(touch.clientX, touch.clientY);
+      if (!reducedMotion) {
+        const rect = section.getBoundingClientRect();
+        const nx = rect.width > 0 ? clampNum((touch.clientX - rect.left) / rect.width, 0, 1) : 0;
+        const ny = rect.height > 0 ? clampNum((touch.clientY - rect.top) / rect.height, 0, 1) : 1;
+        const stageAct = computeStageActivation(nx, ny, isMobile);
+        const now = performance.now();
+        if (!interactive && stageAct > 0.05 && now - lastTouchPulseMs > 60) {
+          lastTouchPulseMs = now;
+          triggerPulseAtClient(touch.clientX, touch.clientY);
+        }
       }
       updateInteractionFromClient(touch.clientX, touch.clientY, interactive);
     };
