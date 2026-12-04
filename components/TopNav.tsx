@@ -28,7 +28,7 @@ function SunIcon() {
       strokeWidth="1.5"
       strokeLinecap="square"
       aria-hidden="true"
-      className="hidden dark:block"
+      className="absolute inset-0 ui-ease theme-icon transition-[opacity,transform] duration-300 ease-[var(--ease-out-smooth)] opacity-0 -rotate-45 scale-75 dark:opacity-100 dark:rotate-0 dark:scale-100"
     >
       <circle cx="9" cy="9" r="3.25" />
       <path d="M9 1.75V3.5M9 14.5V16.25M1.75 9H3.5M14.5 9H16.25M3.87 3.87L5.1 5.1M12.9 12.9L14.13 14.13M14.13 3.87L12.9 5.1M5.1 12.9L3.87 14.13" />
@@ -48,7 +48,7 @@ function MoonIcon() {
       strokeLinecap="square"
       strokeLinejoin="miter"
       aria-hidden="true"
-      className="block dark:hidden"
+      className="absolute inset-0 ui-ease theme-icon transition-[opacity,transform] duration-300 ease-[var(--ease-out-smooth)] opacity-100 rotate-0 scale-100 dark:opacity-0 dark:rotate-45 dark:scale-75"
     >
       <path d="M14.75 10.65A5.75 5.75 0 0 1 7.35 3.25a5.75 5.75 0 1 0 7.4 7.4Z" />
     </svg>
@@ -214,7 +214,7 @@ export default function TopNav() {
   return (
     <>
       <header
-        className={`fixed top-0 inset-x-0 z-40 transition-[background-color,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`fixed top-0 inset-x-0 z-40 ui-ease transition-[background-color,border-color] duration-300 ease-[var(--ease-out-smooth)] ${
           headerElevated
             ? 'bg-[var(--nav-scrolled)] border-b border-[var(--border)]'
             : 'bg-transparent border-b border-transparent'
@@ -269,11 +269,11 @@ export default function TopNav() {
                 onClick={toggleLocale}
                 aria-label={copy.nav.languageAriaLabel}
                 aria-pressed={locale === 'vi'}
-                className="group relative inline-grid grid-cols-2 items-center min-h-11 p-[3px] rounded-[var(--radius-control)] bg-transparent text-[length:var(--text-sm)] font-medium shrink-0 touch-manipulation select-none will-change-transform transition-[background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)]"
+                className="group relative inline-grid grid-cols-2 items-center min-h-11 p-[3px] rounded-[var(--radius-control)] bg-transparent text-[length:var(--text-sm)] font-medium shrink-0 touch-manipulation select-none will-change-transform ui-ease transition-[background-color] duration-200 ease-[var(--ease-out-smooth)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)]"
               >
                 <span
                   aria-hidden="true"
-                  className={`pointer-events-none absolute top-[3px] bottom-[3px] left-[3px] w-[calc(50%-3px)] rounded-[2px] bg-[var(--accent)] transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                  className={`pointer-events-none absolute top-[3px] bottom-[3px] left-[3px] w-[calc(50%-3px)] rounded-[2px] bg-[var(--accent)] ui-ease transition-transform duration-300 ease-[var(--ease-out-smooth)] ${
                     locale === 'vi' ? 'translate-x-full' : 'translate-x-0'
                   }`}
                 />
@@ -283,7 +283,7 @@ export default function TopNav() {
                     <span
                       key={code}
                       aria-hidden="true"
-                      className={`relative z-10 inline-flex items-center justify-center h-9 px-1.5 sm:px-2.5 rounded-[2px] transition-colors duration-150 ${
+                      className={`relative z-10 inline-flex items-center justify-center h-9 px-1.5 sm:px-2.5 rounded-[2px] ui-ease transition-colors duration-200 ease-[var(--ease-out-smooth)] ${
                         active
                           ? 'text-[var(--accent-fg)] font-semibold'
                           : 'text-[var(--ink-secondary)] group-hover:text-[var(--ink)]'
@@ -303,10 +303,12 @@ export default function TopNav() {
                 onClick={handleToggleTheme}
                 aria-label={copy.nav.themeAriaLabel}
                 aria-pressed={isDark}
-                className="inline-flex items-center justify-center min-h-11 min-w-11 rounded-[var(--radius-control)] bg-transparent text-[var(--ink)] hover:bg-[var(--surface-hover)] touch-manipulation select-none will-change-transform transition-[background-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)]"
+                className="inline-flex items-center justify-center min-h-11 min-w-11 rounded-[var(--radius-control)] bg-transparent text-[var(--ink)] hover:bg-[var(--surface-hover)] touch-manipulation select-none will-change-transform ui-ease transition-[background-color,color] duration-200 ease-[var(--ease-out-smooth)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)]"
               >
-                <SunIcon />
-                <MoonIcon />
+                <span className="relative inline-flex items-center justify-center size-[18px]">
+                  <SunIcon />
+                  <MoonIcon />
+                </span>
               </button>
             </Tooltip>
 
@@ -317,7 +319,7 @@ export default function TopNav() {
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-nav-panel"
               aria-label={mobileMenuOpen ? copy.nav.closeMenuLabel : copy.nav.openMenuLabel}
-              className="md:hidden inline-flex items-center justify-center gap-1.5 min-h-11 px-2.5 rounded-[var(--radius-control)] bg-transparent text-[var(--ink)] text-[length:var(--text-sm)] font-medium hover:bg-[var(--surface-hover)] touch-manipulation select-none will-change-transform transition-[background-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)]"
+              className="md:hidden inline-flex items-center justify-center gap-1.5 min-h-11 px-2.5 rounded-[var(--radius-control)] bg-transparent text-[var(--ink)] text-[length:var(--text-sm)] font-medium hover:bg-[var(--surface-hover)] touch-manipulation select-none will-change-transform ui-ease transition-[background-color,color] duration-200 ease-[var(--ease-out-smooth)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)]"
             >
               {mobileMenuOpen ? <CloseIcon /> : <MenuIcon />}
               <span>{mobileMenuOpen ? closeText : menuText}</span>
@@ -329,9 +331,9 @@ export default function TopNav() {
           id="mobile-nav-panel"
           data-open={mobileMenuOpen}
           inert={!mobileMenuOpen}
-          className="collapsible md:hidden"
+          className="collapsible ui-ease md:hidden"
         >
-          <div className="collapsible-inner">
+          <div className="collapsible-inner ui-ease">
             <nav
               aria-label={copy.nav.mobileLabel}
               className="border-t border-[var(--border)] bg-[var(--bg)] px-4 pt-2 pb-5 divide-y divide-[var(--border)]"
@@ -359,13 +361,13 @@ export default function TopNav() {
         </div>
       </header>
 
-      {mobileMenuOpen && (
-        <div
-          aria-hidden="true"
-          onClick={() => closeMenu(true)}
-          className="fixed inset-x-0 top-16 bottom-0 z-30 bg-black/55 md:hidden"
-        />
-      )}
+      <div
+        aria-hidden="true"
+        onClick={() => closeMenu(true)}
+        className={`fixed inset-x-0 top-16 bottom-0 z-30 bg-black/55 md:hidden ui-ease transition-opacity duration-300 ease-[var(--ease-out-smooth)] ${
+          mobileMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+        }`}
+      />
     </>
   );
 }

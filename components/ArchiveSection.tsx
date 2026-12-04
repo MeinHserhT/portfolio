@@ -99,7 +99,7 @@ export default function ArchiveSection() {
                   tabIndex={isActive ? 0 : -1}
                   onClick={() => handleSelectCategory(category)}
                   onKeyDown={(event) => handleTabKeyDown(event, index)}
-                  className={`min-h-[44px] px-4 py-2 text-[length:var(--text-sm)] whitespace-nowrap shrink-0 transition-[color,background-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:-outline-offset-2 ${
+                  className={`min-h-[44px] px-4 py-2 text-[length:var(--text-sm)] whitespace-nowrap shrink-0 ui-ease transition-[color,background-color] duration-300 ease-[var(--ease-out-smooth)] focus-visible:outline-2 focus-visible:-outline-offset-2 ${
                     isActive
                       ? 'bg-[var(--accent)] text-[var(--accent-fg)] font-semibold focus-visible:outline-current'
                       : 'bg-transparent text-[var(--ink-secondary)] font-medium hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] active:bg-[var(--surface-subtle)] focus-visible:outline-[var(--accent-text)]'
@@ -182,7 +182,7 @@ export default function ArchiveSection() {
 
                       <span
                         aria-hidden="true"
-                        className="row-start-1 col-start-2 md:row-start-auto md:col-start-auto md:col-span-1 justify-self-end inline-flex items-center justify-center size-8 rounded-[var(--radius-control)] border border-[var(--border-strong)] text-[var(--ink-secondary)] group-hover:border-[var(--accent-text)] group-hover:text-[var(--accent-text)] transition-[color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                        className="row-start-1 col-start-2 md:row-start-auto md:col-start-auto md:col-span-1 justify-self-end inline-flex items-center justify-center size-8 rounded-[var(--radius-control)] border border-[var(--border-strong)] text-[var(--ink-secondary)] group-hover:border-[var(--accent-text)] group-hover:text-[var(--accent-text)] ui-ease transition-[color,border-color] duration-200 ease-[var(--ease-out-smooth)]"
                       >
                         <svg
                           viewBox="0 0 16 16"
@@ -196,7 +196,7 @@ export default function ArchiveSection() {
                           <path d="M3 8h10" />
                           <path
                             d="M8 3v10"
-                            className={`origin-center transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                            className={`origin-center ui-ease transition-[transform,opacity] duration-300 ease-[var(--ease-out-smooth)] ${
                               isOpen ? 'scale-y-0 opacity-0' : 'scale-y-100 opacity-100'
                             }`}
                           />
@@ -209,10 +209,10 @@ export default function ArchiveSection() {
                     id={panelId}
                     role="region"
                     aria-labelledby={buttonId}
-                    className="collapsible"
+                    className="collapsible ui-ease"
                     data-open={isOpen}
                   >
-                    <div className="collapsible-inner">
+                    <div className="collapsible-inner ui-ease">
                       <div className="px-2 sm:px-4 pb-6 pt-1">
                         <ul className="space-y-2 list-disc pl-5 marker:text-[var(--accent-text)] text-[length:var(--text-body)] text-[var(--ink-secondary)] leading-relaxed max-w-[65ch]">
                           {item.highlights.map((point) => (

@@ -15,6 +15,7 @@
 
   --radius-control: 4px;
   --radius-card: 8px;
+  --ease-out-smooth: cubic-bezier(0.22, 1, 0.36, 1);
 
   --bg: #F7F8FA;
   --surface: #FFFFFF;
@@ -111,8 +112,8 @@
   }
 }
 
-/* Freeze transitions for one paint frame so light/dark tokens swap cleanly together */
-html.theme-switching *,
+/* Freeze color transitions for one paint frame so light/dark tokens swap cleanly together */
+html.theme-switching *:not(.theme-icon),
 html.theme-switching *::before,
 html.theme-switching *::after {
   transition: none !important;
@@ -125,8 +126,14 @@ html.theme-switching *::after {
   ::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  /* Keep explicit user-triggered toggle/disclosure ease-out transitions (.ui-ease). */
+  *:not(.ui-ease),
+  *:not(.ui-ease)::before,
+  *:not(.ui-ease)::after {
+    transition-duration: 0.01ms !important;
   }
 }
 
@@ -170,8 +177,8 @@ html.theme-switching *::after {
   display: grid;
   grid-template-rows: 0fr;
   transition:
-    grid-template-rows 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    grid-template-rows 380ms var(--ease-out-smooth),
+    opacity 280ms var(--ease-out-smooth);
   opacity: 0;
 }
 
@@ -182,6 +189,12 @@ html.theme-switching *::after {
 
 .collapsible-inner {
   overflow: hidden;
+  transform: translateY(-6px);
+  transition: transform 380ms var(--ease-out-smooth);
+}
+
+.collapsible[data-open='true'] > .collapsible-inner {
+  transform: translateY(0);
 }
 
 .draw-line {
