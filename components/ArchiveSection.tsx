@@ -3,6 +3,7 @@
 import React, { useRef, useState } from 'react';
 import { filterArchiveItems, type ArchiveFilter } from '@/lib/portfolio-data';
 import { useLanguage } from './LanguageProvider';
+import { useSakugaButton } from './SakugaButton';
 import SectionHeader from './SectionHeader';
 
 const CATEGORIES: readonly ArchiveFilter[] = [
@@ -32,6 +33,9 @@ export default function ArchiveSection() {
   const [selectedCategory, setSelectedCategory] = useState<ArchiveFilter>('All');
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const resetFilterSakugaRef = useSakugaButton<HTMLButtonElement>({
+    variant: 'secondary',
+  });
 
   const filteredItems = filterArchiveItems(items, selectedCategory);
   const activeTabIndex = Math.max(0, CATEGORIES.indexOf(selectedCategory));
@@ -134,9 +138,10 @@ export default function ArchiveSection() {
               </p>
             </div>
             <button
+              ref={resetFilterSakugaRef}
               type="button"
               onClick={() => handleSelectCategory('All')}
-              className="min-h-[44px] px-4 py-2 rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--bg)] text-[length:var(--text-sm)] font-medium text-[var(--ink)] hover:bg-[var(--surface-hover)] active:bg-[var(--surface-subtle)] transition-[background-color,border-color,color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)]"
+              className="min-h-[44px] px-4 py-2 rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--bg)] text-[length:var(--text-sm)] font-medium text-[var(--ink)] hover:bg-[var(--surface-hover)] active:bg-[var(--surface-subtle)] touch-manipulation select-none will-change-transform transition-[background-color,border-color,color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)]"
             >
               {resetFilterLabel}
             </button>

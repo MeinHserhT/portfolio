@@ -290,3 +290,30 @@ html.theme-switching *::after {
   transform-origin: left;
   animation: cue-line 1.4s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
+/* Sakuga VFX front overlay canvas, behind-button burst layer, and 1-frame impact invert */
+canvas.sakuga-fx {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 2147483000;
+}
+
+canvas.sakuga-back-canvas {
+  position: absolute;
+  left: -160px;
+  top: -160px;
+  width: calc(100% + 320px);
+  height: calc(100% + 320px);
+  pointer-events: none;
+  z-index: -1;
+}
+
+[data-sakuga-impact='true'] {
+  background-color: var(--ink) !important;
+  color: var(--bg) !important;
+  transition: none !important;
+}
+

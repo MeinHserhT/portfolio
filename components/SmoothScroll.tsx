@@ -5,8 +5,10 @@ import {
   clampScrollDestination,
   computeScrollDuration,
   easeInOutCubic,
+  parseAnchorScrollDelay,
 } from '@/lib/motion';
 import { useLanguage } from './LanguageProvider';
+import { useSakugaButton } from './SakugaButton';
 import { Tooltip } from './Tooltip';
 
 function ArrowUpIcon() {
@@ -31,9 +33,14 @@ function ArrowUpIcon() {
 export default function SmoothScroll() {
   const { copy } = useLanguage();
   const [showTop, setShowTop] = useState(false);
+  const backToTopSakugaRef = useSakugaButton<HTMLAnchorElement>({
+    variant: 'secondary',
+    fixed: true,
+  });
 
   useEffect(() => {
     let frame = 0;
+    let delayTimer = 0;
     let cueTimer = 0;
     let arrivedTarget: HTMLElement | null = null;
     const root = document.documentElement;
@@ -62,6 +69,10 @@ export default function SmoothScroll() {
     };
 
     const stopScroll = () => {
+      if (delayTimer) {
+        window.clearTimeout(delayTimer);
+        delayTimer = 0;
+      }
       if (frame) {
         cancelAnimationFrame(frame);
         frame = 0;
@@ -86,12 +97,11 @@ export default function SmoothScroll() {
       const link = targetEl?.closest<HTMLAnchorElement>('a[href^="#"]');
       const hash = link?.getAttribute('href');
       const target = hash && hash.length > 1 ? document.getElementById(hash.slice(1)) : null;
-      if (!target) return;
+      if (!link || !target) return;
 
       event.preventDefault();
       stopScroll();
 
-      const from = window.scrollY;
       // Offset non-top anchors so section headings clear the fixed header, clamped to maxScroll.
       const destination = () => {
         if (hash === '#top') return 0;
@@ -103,8 +113,6 @@ export default function SmoothScroll() {
         );
       };
 
-      const duration = computeScrollDuration(destination() - from);
-
       const land = () => {
         stopScroll();
         if (window.location.hash !== hash) {
@@ -115,29 +123,42 @@ export default function SmoothScroll() {
         if (hash !== '#top') cueArrival(target);
       };
 
-      // Override html.scroll-smooth while rAF drives each frame so browsers never double-smooth.
-      root.style.scrollBehavior = 'auto';
+      const beginScroll = () => {
+        delayTimer = 0;
+        const from = window.scrollY;
+        const duration = computeScrollDuration(destination() - from);
 
-      if (duration === 0) {
-        window.scrollTo(0, destination());
-        land();
-        return;
-      }
+        // Override html.scroll-smooth while rAF drives each frame so browsers never double-smooth.
+        root.style.scrollBehavior = 'auto';
 
-      let start: number | null = null;
-
-      const step = (now: number) => {
-        if (start === null) start = now;
-        const elapsed = Math.max(0, now - start);
-        const t = Math.min(1, elapsed / duration);
-        window.scrollTo(0, from + (destination() - from) * easeInOutCubic(t));
-        if (t < 1) {
-          frame = requestAnimationFrame(step);
-        } else {
+        if (duration === 0) {
+          window.scrollTo(0, destination());
           land();
+          return;
         }
+
+        let start: number | null = null;
+
+        const step = (now: number) => {
+          if (start === null) start = now;
+          const elapsed = Math.max(0, now - start);
+          const t = Math.min(1, elapsed / duration);
+          window.scrollTo(0, from + (destination() - from) * easeInOutCubic(t));
+          if (t < 1) {
+            frame = requestAnimationFrame(step);
+          } else {
+            land();
+          }
+        };
+        frame = requestAnimationFrame(step);
       };
-      frame = requestAnimationFrame(step);
+
+      const delayMs = parseAnchorScrollDelay(link.dataset.sakugaScrollDelay);
+      if (delayMs > 0) {
+        delayTimer = window.setTimeout(beginScroll, delayMs);
+      } else {
+        beginScroll();
+      }
     };
 
     const onScroll = () => setShowTop(window.scrollY > window.innerHeight * 0.75);
@@ -166,9 +187,10 @@ export default function SmoothScroll() {
     >
       <Tooltip content={copy.backToTopLabel} side="left">
         <a
+          ref={backToTopSakugaRef}
           href="#top"
           aria-label={copy.backToTopLabel}
-          className="inline-flex items-center justify-center size-11 rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--surface-hover)] hover:border-[var(--ink)] active:scale-[0.97] transition-[background-color,border-color,color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)]"
+          className="inline-flex items-center justify-center size-11 rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--surface-hover)] hover:border-[var(--ink)] touch-manipulation select-none will-change-transform transition-[background-color,border-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)]"
         >
           <ArrowUpIcon />
         </a>

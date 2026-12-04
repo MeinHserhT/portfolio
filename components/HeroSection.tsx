@@ -3,7 +3,9 @@
 import { useRef } from 'react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
+import { SAKUGA_HERO_SCROLL_DELAY_MS } from '@/lib/sakuga-vfx';
 import { useLanguage } from './LanguageProvider';
+import { SakugaPrimaryAnchor } from './SakugaButton';
 
 const HeroFlutedGlass = dynamic(() => import('./HeroFlutedGlass'), {
   ssr: false,
@@ -69,12 +71,14 @@ export default function HeroSection() {
             </div>
 
             <div className="shrink-0">
-              <a
+              <SakugaPrimaryAnchor
                 href="#projects"
-                className="inline-flex items-center justify-center min-h-12 px-7 rounded-[var(--radius-control)] bg-[var(--accent)] text-[var(--accent-fg)] font-medium text-[length:var(--text-body)] whitespace-nowrap hover:bg-[var(--accent-hover)] active:scale-[0.98] transition-[background-color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)] w-full sm:w-auto"
+                scrollDelayMs={SAKUGA_HERO_SCROLL_DELAY_MS}
+                wrapperClassName="w-full sm:w-auto"
+                className="inline-flex items-center justify-center min-h-12 px-7 rounded-[var(--radius-control)] bg-[var(--accent)] text-[var(--accent-fg)] font-medium text-[length:var(--text-body)] whitespace-nowrap hover:bg-[var(--accent-hover)] transition-[background-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)] w-full sm:w-auto"
               >
                 {hero.primaryCta}
-              </a>
+              </SakugaPrimaryAnchor>
             </div>
           </div>
         </div>
