@@ -23,19 +23,18 @@ test('easeInOutCubic stays bounded, symmetric, and starts/ends gently', () => {
   );
 });
 
-test('computeScrollDuration scales smoothly with distance and honors reduced motion', () => {
-  assert.equal(computeScrollDuration(1200, true), 0);
-  assert.equal(computeScrollDuration(0, false), 0);
-  assert.equal(computeScrollDuration(1.5, false), 0);
+test('computeScrollDuration scales smoothly with distance and skips negligible jumps', () => {
+  assert.equal(computeScrollDuration(0), 0);
+  assert.equal(computeScrollDuration(1.5), 0);
 
-  const shortJump = computeScrollDuration(500, false);
-  const longJump = computeScrollDuration(2800, false);
-  const hugeJump = computeScrollDuration(20000, false);
+  const shortJump = computeScrollDuration(500);
+  const longJump = computeScrollDuration(2800);
+  const hugeJump = computeScrollDuration(20000);
 
   assert.ok(shortJump >= SMOOTH_SCROLL_MIN_MS);
   assert.ok(longJump > shortJump);
   assert.equal(hugeJump, SMOOTH_SCROLL_MAX_MS);
-  assert.equal(computeScrollDuration(-900, false), computeScrollDuration(900, false));
+  assert.equal(computeScrollDuration(-900), computeScrollDuration(900));
 });
 
 test('clampScrollDestination keeps anchor targets within [0, maxScroll]', () => {

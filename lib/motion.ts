@@ -35,9 +35,10 @@ export function easeInOutCubic(t: number): number {
     : 1 - (-2 * clamped + 2) ** 3 / 2;
 }
 
-export function computeScrollDuration(distancePx: number, reducedMotion: boolean): number {
+// Explicit user-clicked anchor navigation keeps gradual scrolling even when OS animation effects are off.
+export function computeScrollDuration(distancePx: number): number {
   const distance = Math.abs(distancePx);
-  if (reducedMotion || distance < 2) return 0;
+  if (distance < 2) return 0;
   return Math.min(
     SMOOTH_SCROLL_MAX_MS,
     Math.round(SMOOTH_SCROLL_MIN_MS + distance * SMOOTH_SCROLL_MS_PER_PX)

@@ -67,7 +67,7 @@ export default function SmoothScroll() {
         frame = 0;
       }
       if (root.style.scrollBehavior === 'auto') {
-        root.style.scrollBehavior = '';
+        root.style.removeProperty('scroll-behavior');
       }
     };
 
@@ -103,8 +103,7 @@ export default function SmoothScroll() {
         );
       };
 
-      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const duration = computeScrollDuration(destination() - from, reduced);
+      const duration = computeScrollDuration(destination() - from);
 
       const land = () => {
         stopScroll();
@@ -116,25 +115,22 @@ export default function SmoothScroll() {
         if (hash !== '#top') cueArrival(target);
       };
 
+      // Override html.scroll-smooth while rAF drives each frame so browsers never double-smooth.
+      root.style.scrollBehavior = 'auto';
+
       if (duration === 0) {
-        root.style.scrollBehavior = 'auto';
-        window.scrollTo({ top: destination(), behavior: 'instant' });
+        window.scrollTo(0, destination());
         land();
         return;
       }
 
-      // Override html.scroll-smooth while rAF drives each frame so browsers never double-smooth.
-      root.style.scrollBehavior = 'auto';
       let start: number | null = null;
 
       const step = (now: number) => {
         if (start === null) start = now;
         const elapsed = Math.max(0, now - start);
         const t = Math.min(1, elapsed / duration);
-        window.scrollTo({
-          top: from + (destination() - from) * easeInOutCubic(t),
-          behavior: 'instant',
-        });
+        window.scrollTo(0, from + (destination() - from) * easeInOutCubic(t));
         if (t < 1) {
           frame = requestAnimationFrame(step);
         } else {
