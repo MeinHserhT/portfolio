@@ -1,10 +1,12 @@
 import type { Metadata, Viewport } from 'next';
 import { Bricolage_Grotesque, Be_Vietnam_Pro } from 'next/font/google';
+import { HERO_CONTENT, PORTFOLIO_COPY } from '@/lib/portfolio-data';
+import { SITE_URL } from '@/lib/site-config';
 import './globals.css';
 
 const bricolage = Bricolage_Grotesque({
   subsets: ['latin', 'vietnamese'],
-  weight: ['500', '600', '700', '800'],
+  weight: ['600', '700'],
   variable: '--font-bricolage',
   display: 'swap',
 });
@@ -16,21 +18,34 @@ const beVietnamPro = Be_Vietnam_Pro({
   display: 'swap',
 });
 
+const DEFAULT_META = PORTFOLIO_COPY.en.meta;
+
 export const metadata: Metadata = {
-  title: 'Vo Ngoc Minh | Technical Consultant & Web Developer',
-  description:
-    'Personal portfolio of Vo Ngoc Minh, Technical Consultant and Web Developer based in Kuala Lumpur, Malaysia. Building web applications with Next.js, React, and TypeScript.',
+  metadataBase: new URL(SITE_URL),
+  title: DEFAULT_META.title,
+  description: DEFAULT_META.description,
+  authors: [{ name: HERO_CONTENT.name, url: SITE_URL }],
+  creator: HERO_CONTENT.name,
+  alternates: {
+    canonical: '/',
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
   openGraph: {
-    title: 'Vo Ngoc Minh | Technical Consultant & Web Developer',
-    description:
-      'Personal portfolio of Vo Ngoc Minh, Technical Consultant and Web Developer based in Kuala Lumpur, Malaysia.',
+    title: DEFAULT_META.title,
+    description: DEFAULT_META.description,
+    url: '/',
+    siteName: HERO_CONTENT.name,
+    locale: 'en_US',
+    alternateLocale: ['vi_VN'],
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Vo Ngoc Minh | Technical Consultant & Web Developer',
-    description:
-      'Personal portfolio of Vo Ngoc Minh, Technical Consultant and Web Developer based in Kuala Lumpur, Malaysia.',
+    title: DEFAULT_META.title,
+    description: DEFAULT_META.description,
   },
 };
 

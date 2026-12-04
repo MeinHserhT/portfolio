@@ -1,8 +1,13 @@
 'use client';
 
 import { useRef } from 'react';
+import dynamic from 'next/dynamic';
+import Image from 'next/image';
 import { useLanguage } from './LanguageProvider';
-import HeroFlutedGlass from './HeroFlutedGlass';
+
+const HeroFlutedGlass = dynamic(() => import('./HeroFlutedGlass'), {
+  ssr: false,
+});
 
 export default function HeroSection() {
   const { copy } = useLanguage();
@@ -20,14 +25,14 @@ export default function HeroSection() {
         className="pointer-events-none select-none absolute inset-0 -z-10 overflow-hidden"
       >
         {/* Instant-LCP static architectural base layer and no-JS fallback */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/assets/hero-studio.png"
+        <Image
+          src="/assets/hero-studio.webp"
           alt=""
           width={1376}
           height={768}
+          priority
           fetchPriority="high"
-          decoding="async"
+          sizes="100vw"
           className="w-full h-full object-cover object-[86%_center] sm:object-right opacity-[0.22] dark:opacity-100"
         />
         <div className="absolute inset-0 bg-[linear-gradient(90deg,var(--bg)_0%,color-mix(in_srgb,var(--bg)_95%,transparent)_56%,color-mix(in_srgb,var(--bg)_62%,transparent)_100%)] dark:bg-[linear-gradient(90deg,color-mix(in_srgb,var(--bg)_94%,transparent)_0%,color-mix(in_srgb,var(--bg)_86%,transparent)_68%,color-mix(in_srgb,var(--bg)_70%,transparent)_100%)] sm:dark:bg-[linear-gradient(90deg,color-mix(in_srgb,var(--bg)_88%,transparent)_0%,color-mix(in_srgb,var(--bg)_56%,transparent)_48%,transparent_88%)]" />
