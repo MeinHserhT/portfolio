@@ -1,9 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { motion, useScroll, useSpring } from 'motion/react';
 import { type Locale } from '@/lib/portfolio-data';
-import { SPRING_SNAPPY, toggleThemeInstant } from '@/lib/motion';
+import { toggleThemeInstant } from '@/lib/motion';
 import { useLanguage } from './LanguageProvider';
 import { Tooltip } from './Tooltip';
 
@@ -96,13 +95,7 @@ export default function TopNav() {
   const [scrolled, setScrolled] = useState(false);
   const [isDark, setIsDark] = useState(true);
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
-
-  const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, {
-    stiffness: 280,
-    damping: 32,
-    restDelta: 0.001,
-  });
+  const progressBarRef = useRef<HTMLDivElement>(null);
 
   const closeMenu = useCallback((restoreFocus: boolean) => {
     setMobileMenuOpen(false);
@@ -127,10 +120,34 @@ export default function TopNav() {
   }, []);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    let rafId = 0;
+
+    const updateScrollState = () => {
+      rafId = 0;
+      const y = window.scrollY;
+      setScrolled(y > 24);
+      const bar = progressBarRef.current;
+      if (bar) {
+        const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+        const progress = maxScroll > 0 ? Math.min(1, Math.max(0, y / maxScroll)) : 0;
+        bar.style.transform = `scaleX(${progress})`;
+      }
+    };
+
+    const scheduleUpdate = () => {
+      if (rafId === 0) {
+        rafId = requestAnimationFrame(updateScrollState);
+      }
+    };
+
+    updateScrollState();
+    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', scheduleUpdate, { passive: true });
+    return () => {
+      if (rafId !== 0) cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', scheduleUpdate);
+      window.removeEventListener('resize', scheduleUpdate);
+    };
   }, []);
 
   useEffect(() => {
@@ -181,13 +198,14 @@ export default function TopNav() {
             : 'bg-transparent border-b border-transparent'
         }`}
       >
-        {scrolled && (
-          <motion.div
-            aria-hidden="true"
-            style={{ scaleX }}
-            className="origin-left absolute left-0 right-0 -bottom-px h-[2px] bg-[var(--accent)] pointer-events-none"
-          />
-        )}
+        <div
+          ref={progressBarRef}
+          aria-hidden="true"
+          style={{ transform: 'scaleX(0)' }}
+          className={`origin-left absolute left-0 right-0 -bottom-px h-[2px] bg-[var(--accent)] pointer-events-none transition-[transform,opacity] duration-100 ease-out motion-reduce:transition-none ${
+            scrolled ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
 
         <div className="max-w-[1160px] mx-auto h-16 px-4 sm:px-8 flex items-center justify-between gap-2 sm:gap-6">
           <a
@@ -228,8 +246,14 @@ export default function TopNav() {
                 onClick={toggleLocale}
                 aria-label={copy.nav.languageAriaLabel}
                 aria-pressed={locale === 'vi'}
-                className="group relative inline-flex items-center min-h-11 p-[3px] rounded-[var(--radius-control)] bg-transparent active:scale-[0.98] text-[length:var(--text-sm)] font-medium shrink-0 transition-[background-color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)]"
+                className="group relative inline-grid grid-cols-2 items-center min-h-11 p-[3px] rounded-[var(--radius-control)] bg-transparent active:scale-[0.98] text-[length:var(--text-sm)] font-medium shrink-0 transition-[background-color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)]"
               >
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute top-[3px] bottom-[3px] left-[3px] w-[calc(50%-3px)] rounded-[2px] bg-[var(--accent)] transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                    locale === 'vi' ? 'translate-x-full' : 'translate-x-0'
+                  }`}
+                />
                 {LOCALES.map((code) => {
                   const active = locale === code;
                   return (
@@ -242,13 +266,6 @@ export default function TopNav() {
                           : 'text-[var(--ink-secondary)] group-hover:text-[var(--ink)]'
                       }`}
                     >
-                      {active && (
-                        <motion.span
-                          layoutId="nav-lang-pill"
-                          transition={SPRING_SNAPPY}
-                          className="absolute inset-0 -z-10 rounded-[2px] bg-[var(--accent)]"
-                        />
-                      )}
                       {code.toUpperCase()}
                     </span>
                   );
