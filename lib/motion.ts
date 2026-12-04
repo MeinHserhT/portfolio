@@ -53,3 +53,13 @@ export function clampScrollDestination(
   const maxScroll = Math.max(0, scrollHeight - viewportHeight);
   return Math.min(maxScroll, Math.max(0, targetTop));
 }
+
+export const ANCHOR_SCROLL_MAX_DELAY_MS = 600;
+
+export function parseAnchorScrollDelay(raw: string | undefined): number {
+  if (!raw) return 0;
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed) || parsed <= 0) return 0;
+  return Math.min(ANCHOR_SCROLL_MAX_DELAY_MS, Math.round(parsed));
+}
+

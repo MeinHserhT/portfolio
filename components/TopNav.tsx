@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { type Locale } from '@/lib/portfolio-data';
 import { toggleThemeInstant } from '@/lib/motion';
 import { useLanguage } from './LanguageProvider';
+import { useSakugaButton } from './SakugaButton';
 import { Tooltip } from './Tooltip';
 
 const NAV_HREFS = [
@@ -96,6 +97,27 @@ export default function TopNav() {
   const [isDark, setIsDark] = useState(true);
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
   const progressBarRef = useRef<HTMLDivElement>(null);
+
+  const langSakugaRef = useSakugaButton<HTMLButtonElement>({
+    variant: 'secondary',
+    fixed: true,
+  });
+  const themeSakugaRef = useSakugaButton<HTMLButtonElement>({
+    variant: 'secondary',
+    fixed: true,
+  });
+  const menuSakugaRef = useSakugaButton<HTMLButtonElement>({
+    variant: 'secondary',
+    fixed: true,
+  });
+
+  const setMenuButtonRef = useCallback(
+    (node: HTMLButtonElement | null) => {
+      menuTriggerRef.current = node;
+      menuSakugaRef(node);
+    },
+    [menuSakugaRef]
+  );
 
   const closeMenu = useCallback((restoreFocus: boolean) => {
     setMobileMenuOpen(false);
@@ -242,11 +264,12 @@ export default function TopNav() {
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <Tooltip content={copy.nav.languageTooltip} side="bottom">
               <button
+                ref={langSakugaRef}
                 type="button"
                 onClick={toggleLocale}
                 aria-label={copy.nav.languageAriaLabel}
                 aria-pressed={locale === 'vi'}
-                className="group relative inline-grid grid-cols-2 items-center min-h-11 p-[3px] rounded-[var(--radius-control)] bg-transparent active:scale-[0.98] text-[length:var(--text-sm)] font-medium shrink-0 transition-[background-color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)]"
+                className="group relative inline-grid grid-cols-2 items-center min-h-11 p-[3px] rounded-[var(--radius-control)] bg-transparent text-[length:var(--text-sm)] font-medium shrink-0 touch-manipulation select-none will-change-transform transition-[background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)]"
               >
                 <span
                   aria-hidden="true"
@@ -275,11 +298,12 @@ export default function TopNav() {
 
             <Tooltip content={copy.nav.themeTooltip} side="bottom" align="end">
               <button
+                ref={themeSakugaRef}
                 type="button"
                 onClick={handleToggleTheme}
                 aria-label={copy.nav.themeAriaLabel}
                 aria-pressed={isDark}
-                className="inline-flex items-center justify-center min-h-11 min-w-11 rounded-[var(--radius-control)] bg-transparent text-[var(--ink)] hover:bg-[var(--surface-hover)] active:scale-[0.97] transition-[background-color,color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)]"
+                className="inline-flex items-center justify-center min-h-11 min-w-11 rounded-[var(--radius-control)] bg-transparent text-[var(--ink)] hover:bg-[var(--surface-hover)] touch-manipulation select-none will-change-transform transition-[background-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)]"
               >
                 <SunIcon />
                 <MoonIcon />
@@ -287,13 +311,13 @@ export default function TopNav() {
             </Tooltip>
 
             <button
-              ref={menuTriggerRef}
+              ref={setMenuButtonRef}
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-nav-panel"
               aria-label={mobileMenuOpen ? copy.nav.closeMenuLabel : copy.nav.openMenuLabel}
-              className="md:hidden inline-flex items-center justify-center gap-1.5 min-h-11 px-2.5 rounded-[var(--radius-control)] bg-transparent text-[var(--ink)] text-[length:var(--text-sm)] font-medium hover:bg-[var(--surface-hover)] active:scale-[0.97] transition-[background-color,color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)]"
+              className="md:hidden inline-flex items-center justify-center gap-1.5 min-h-11 px-2.5 rounded-[var(--radius-control)] bg-transparent text-[var(--ink)] text-[length:var(--text-sm)] font-medium hover:bg-[var(--surface-hover)] touch-manipulation select-none will-change-transform transition-[background-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)]"
             >
               {mobileMenuOpen ? <CloseIcon /> : <MenuIcon />}
               <span>{mobileMenuOpen ? closeText : menuText}</span>
