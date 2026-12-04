@@ -2,7 +2,7 @@
 
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
-import type { EyeRegionBounds } from '@/lib/hero-eye-contract';
+import { computeRealClockAngles, type EyeRegionBounds } from '@/lib/hero-eye-contract';
 import { createHeroEyeRenderer } from '@/lib/hero-eye-renderer';
 import {
   LIQUID_GLASS_SETTLE_EPS,
@@ -14,10 +14,14 @@ import {
   computeInteractiveDamping,
   computeStageActivation,
   computeTargetGaze,
+  createClockWarpState,
+  isClockWarpActive,
   isInteractiveTarget,
   isLensVisuallyActive,
   isLiquidGlassSettled,
+  isPointerOverPupilZone,
   smoothstepNum,
+  stepClockWarpState,
 } from '@/lib/hero-liquid-glass';
 
 export interface HeroFlutedGlassProps {
@@ -373,13 +377,19 @@ vec4 computeGlassColor(vec2 fragCoord) {
         vec3 eyeFluted = sampleEye(vec2(refX, refY), uEyeReady, 0.0);
         vec3 eyeFluteGlow = max(eyeFluted - vec3(0.018, 0.030, 0.062), vec3(0.0));
         float eyeRedEnergy = clamp(eyeFluteGlow.r * 1.25 - eyeFluteGlow.g * 0.15, 0.0, 1.0);
-        float eyeLuma = dot(eyeFluteGlow, vec3(0.42, 0.32, 0.26));
+        float eyeGoldEnergy = clamp(
+          min(eyeFluteGlow.r, eyeFluteGlow.g * 1.25) - eyeFluteGlow.b * 0.55,
+          0.0,
+          1.0
+        );
+        float eyeLuma = dot(eyeFluteGlow, vec3(0.42, 0.34, 0.24));
         colDark = mix(
           colDark,
-          colDark * 0.84 + eyeFluted * 0.92,
-          0.16 * idleHintMask * (0.35 + 0.65 * eyeLuma)
+          colDark * 0.82 + eyeFluted * 1.04,
+          0.25 * idleHintMask * (0.38 + 0.62 * eyeLuma)
         );
-        colDark += vec3(0.95, 0.24, 0.18) * eyeRedEnergy * idleHintMask * (0.15 * (1.0 - groove * 0.45));
+        colDark += vec3(0.95, 0.27, 0.18) * eyeRedEnergy * idleHintMask * (0.17 * (1.0 - groove * 0.42));
+        colDark += vec3(1.00, 0.76, 0.34) * eyeGoldEnergy * idleHintMask * (0.24 * (1.0 - groove * 0.35));
       }
       flutedCol = colDark;
     } else {
@@ -405,13 +415,22 @@ vec4 computeGlassColor(vec2 fragCoord) {
         vec3 eyeFluted = sampleEye(vec2(refX, refY), uEyeReady, 1.0);
         vec3 eyeFluteGlow = max(eyeFluted - vec3(0.018, 0.030, 0.062), vec3(0.0));
         float eyeRedEnergy = clamp(eyeFluteGlow.r * 1.25 - eyeFluteGlow.g * 0.15, 0.0, 1.0);
-        float eyeLuma = dot(eyeFluteGlow, vec3(0.42, 0.32, 0.26));
+        float eyeGoldEnergy = clamp(
+          min(eyeFluteGlow.r, eyeFluteGlow.g * 1.25) - eyeFluteGlow.b * 0.55,
+          0.0,
+          1.0
+        );
+        float eyeLuma = dot(eyeFluteGlow, vec3(0.42, 0.34, 0.24));
         vec3 lightHintTint = mix(
           vec3(0.26, 0.32, 0.44),
-          lightVermDeep,
-          clamp(eyeRedEnergy * 1.4, 0.0, 1.0)
+          mix(lightVermDeep, vec3(0.86, 0.52, 0.12), clamp(eyeGoldEnergy * 1.6, 0.0, 0.78)),
+          clamp((eyeRedEnergy + eyeGoldEnergy) * 1.4, 0.0, 1.0)
         );
-        colLight = mix(colLight, lightHintTint, clamp(eyeLuma * 0.14 * idleHintMask, 0.0, 0.15));
+        colLight = mix(
+          colLight,
+          lightHintTint,
+          clamp((eyeLuma * 0.23 + eyeGoldEnergy * 0.14) * idleHintMask, 0.0, 0.26)
+        );
       }
       flutedCol = colLight;
     }
@@ -896,7 +915,7 @@ function createCanvas2DRenderer(canvas: HTMLCanvasElement): GlassRenderer | null
       const eyeDestW = u.eyeBounds.width * w;
       const eyeDestH = u.eyeBounds.height * h;
 
-      // Subtle idle eye bleed (~12%) refracted behind vertical reeds inside the right/upper zone
+      // Subtle idle golden-vermilion eye bleed (~24-25%) refracted behind vertical reeds inside the right/upper zone
       if (eyeCanDraw && u.entrance > 0.05) {
         ctx.save();
         if (isMobile) {
@@ -912,10 +931,11 @@ function createCanvas2DRenderer(canvas: HTMLCanvasElement): GlassRenderer | null
           // Seamless radial translucent silhouette hint (avoids dark rectangular ROI multiply seams)
           const ix = u.eyeBounds.irisCenterX * w;
           const iy = u.eyeBounds.irisCenterY * h;
-          const ir = Math.min(eyeDestW, eyeDestH) * 0.42;
-          const hintGrad = ctx.createRadialGradient(ix, iy, ir * 0.08, ix, iy, ir);
-          hintGrad.addColorStop(0, `rgba(196, 52, 20, ${(0.11 * u.entrance).toFixed(3)})`);
-          hintGrad.addColorStop(0.55, `rgba(51, 69, 104, ${(0.06 * u.entrance).toFixed(3)})`);
+          const ir = Math.min(eyeDestW, eyeDestH) * 0.44;
+          const hintGrad = ctx.createRadialGradient(ix, iy, ir * 0.06, ix, iy, ir);
+          hintGrad.addColorStop(0, `rgba(218, 128, 32, ${(0.20 * u.entrance).toFixed(3)})`);
+          hintGrad.addColorStop(0.32, `rgba(196, 52, 20, ${(0.15 * u.entrance).toFixed(3)})`);
+          hintGrad.addColorStop(0.68, `rgba(51, 69, 104, ${(0.07 * u.entrance).toFixed(3)})`);
           hintGrad.addColorStop(1, 'rgba(51, 69, 104, 0)');
           ctx.fillStyle = hintGrad;
           ctx.beginPath();
@@ -923,7 +943,7 @@ function createCanvas2DRenderer(canvas: HTMLCanvasElement): GlassRenderer | null
           ctx.fill();
         } else {
           ctx.globalCompositeOperation = 'lighter';
-          ctx.globalAlpha = 0.14 * u.entrance;
+          ctx.globalAlpha = 0.25 * u.entrance;
           ctx.drawImage(u.eyeCanvas, eyeDestX, eyeDestY, eyeDestW, eyeDestH);
         }
         ctx.restore();
@@ -1215,6 +1235,16 @@ export default function HeroFlutedGlass({ sectionRef }: HeroFlutedGlassProps) {
     let wobblePhase = 0;
     let lastTouchPulseMs = -1000;
 
+    // Real-time clockwork eye, living hover glow & long-hover time-warp state
+    let clockAnimTime = 0;
+    let clockGlowPulse = 0;
+    let clockWarp = createClockWarpState();
+    let pointerActiveInHero = false;
+    let pointerNx = initialBounds.irisCenterX;
+    let pointerNy = initialBounds.irisCenterY;
+    let pointerHoveringInteractive = false;
+    let settledClockSnapshot = computeRealClockAngles();
+
     let rafId: number | null = null;
     let lastTimeMs: number | null = null;
     let hasPaintedFirstFrame = false;
@@ -1256,6 +1286,10 @@ export default function HeroFlutedGlass({ sectionRef }: HeroFlutedGlassProps) {
         wobbleEnergy = 0;
         pulseActive = false;
         pulseAge = 0;
+        clockGlowPulse = 0;
+        clockWarp = createClockWarpState();
+        pointerActiveInHero = false;
+        pointerHoveringInteractive = false;
       }
 
       const isSoftware = renderer?.isSoftware ?? false;
@@ -1313,6 +1347,22 @@ export default function HeroFlutedGlass({ sectionRef }: HeroFlutedGlassProps) {
         pulsePhase = pulseAge * 7.8;
       }
 
+      const warpActive = isClockWarpActive(clockWarp);
+      const isClockLive =
+        warpActive ||
+        (!reducedMotion &&
+          (eyeReveal >= LIQUID_GLASS_SETTLE_EPS ||
+            targetEyeReveal >= LIQUID_GLASS_SETTLE_EPS ||
+            pulseActive));
+
+      if (isClockLive || reducedMotion || !hasPaintedFirstFrame) {
+        settledClockSnapshot = computeRealClockAngles();
+      }
+
+      const clockHourRad = settledClockSnapshot.hourRad + clockWarp.hourOffsetRad;
+      const clockMinuteRad = settledClockSnapshot.minuteRad + clockWarp.minuteOffsetRad;
+      const clockSecondRad = settledClockSnapshot.secondRad + clockWarp.secondOffsetRad;
+
       // Render decoupled underlying eye only when quantized state or size changes (dirty flag)
       const eyeDirty = eyeRenderer.render({
         gazeX,
@@ -1321,6 +1371,15 @@ export default function HeroFlutedGlass({ sectionRef }: HeroFlutedGlassProps) {
         lightMode: isLightMode,
         reducedMotion,
         mobile: isMobile,
+        clockHourRad,
+        clockMinuteRad,
+        clockSecondRad,
+        clockGlowPulse: reducedMotion ? 0 : clockGlowPulse,
+        timeWarpIntensity: clockWarp.intensity,
+        overloadIntensity: clockWarp.overloadIntensity,
+        clockShakeX: clockWarp.shakeX,
+        clockShakeY: clockWarp.shakeY,
+        clickFlare: reducedMotion ? 0 : pulseAmp,
       });
 
       if (!eyeHasPainted && eyeDirty && eyeRenderer.canvas.width > 0 && eyeRenderer.canvas.height > 0) {
@@ -1350,9 +1409,13 @@ export default function HeroFlutedGlass({ sectionRef }: HeroFlutedGlassProps) {
         wobblePhase
       );
 
+      const lensTremorX = reducedMotion ? 0 : clockWarp.shakeX * 0.0022;
+      const lensTremorY = reducedMotion ? 0 : clockWarp.shakeY * 0.0032;
+
       canvas.dataset.lensActive = isLensVisuallyActive(effectiveLensStrength, reducedMotion)
         ? 'true'
         : 'false';
+      canvas.dataset.clockWarp = clockWarp.mode;
 
       renderer.render({
         width: canvas.width,
@@ -1374,8 +1437,8 @@ export default function HeroFlutedGlass({ sectionRef }: HeroFlutedGlassProps) {
         eyeBounds,
         eyeReady: eyeHasPainted,
         eyeDirty,
-        lensX,
-        lensY,
+        lensX: clampNum(lensX + lensTremorX, 0, 1),
+        lensY: clampNum(lensY + lensTremorY, 0, 1),
         lensRadius: lensRadiusNorm,
         lensStrength: effectiveLensStrength,
         lensStretch: kinematics.stretch,
@@ -1391,8 +1454,16 @@ export default function HeroFlutedGlass({ sectionRef }: HeroFlutedGlassProps) {
       }
     };
 
-    const isSettled = () =>
-      isLiquidGlassSettled(
+    const isSettled = () => {
+      const warpActive = isClockWarpActive(clockWarp);
+      const clockLivingActive =
+        !reducedMotion &&
+        (eyeReveal >= LIQUID_GLASS_SETTLE_EPS ||
+          targetEyeReveal >= LIQUID_GLASS_SETTLE_EPS ||
+          clockGlowPulse >= LIQUID_GLASS_SETTLE_EPS ||
+          warpActive);
+
+      return isLiquidGlassSettled(
         {
           reducedMotion,
           sweepElapsed,
@@ -1424,9 +1495,12 @@ export default function HeroFlutedGlass({ sectionRef }: HeroFlutedGlassProps) {
           targetEyeReveal,
           wobbleEnergy,
           pulseActive,
+          clockLivingActive,
+          warpActive,
         },
         LIQUID_GLASS_SETTLE_EPS
       );
+    };
 
     const stopLoop = () => {
       if (rafId !== null) {
@@ -1448,6 +1522,8 @@ export default function HeroFlutedGlass({ sectionRef }: HeroFlutedGlassProps) {
       const wallDt =
         lastTimeMs === null ? 1 / 60 : clampNum((nowMs - lastTimeMs) / 1000, 0.001, 0.5);
       lastTimeMs = nowMs;
+
+      const aspect = cssWidth / Math.max(cssHeight, 1);
 
       if (!reducedMotion) {
         if (sweepElapsed < SWEEP_DURATION_S) {
@@ -1500,7 +1576,6 @@ export default function HeroFlutedGlass({ sectionRef }: HeroFlutedGlassProps) {
         eyeReveal += (targetEyeReveal - eyeReveal) * revealRate;
 
         // Excite wobble gently from droplet motion and damp cleanly to 0 at rest
-        const aspect = cssWidth / Math.max(cssHeight, 1);
         const speedIso = Math.hypot(lensVelX * aspect, lensVelY);
         const transitionDrive = Math.abs(lensStrengthVel) * 0.26 + speedIso * 0.16;
         if (transitionDrive > 0.015) {
@@ -1520,6 +1595,59 @@ export default function HeroFlutedGlass({ sectionRef }: HeroFlutedGlassProps) {
             pulseAge = 0;
           }
         }
+
+        if (eyeReveal >= LIQUID_GLASS_SETTLE_EPS || targetEyeReveal >= LIQUID_GLASS_SETTLE_EPS) {
+          clockAnimTime += wallDt;
+          const targetGlow =
+            smoothstepNum(0.05, 0.72, eyeReveal) * (0.5 + 0.5 * Math.sin(clockAnimTime * 2.15));
+          clockGlowPulse += (targetGlow - clockGlowPulse) * (1 - Math.exp(-8.5 * wallDt));
+        } else {
+          clockGlowPulse *= Math.exp(-8.5 * wallDt);
+          if (clockGlowPulse < LIQUID_GLASS_SETTLE_EPS) {
+            clockGlowPulse = 0;
+          }
+        }
+      }
+
+      // Advance pupil long-hover (~1.15s dwell -> ~2.5s counter-rotation burst -> cooldown)
+      // Confined strictly inside the iris; settles to 0% idle GPU once burst finishes.
+      const bounds = eyeRenderer.getBounds();
+      const effectivePortalStrength = Math.max(lensStrength, targetLensStrength);
+      const inPupilZone =
+        pointerActiveInHero &&
+        isPointerOverPupilZone(
+          pointerNx,
+          pointerNy,
+          bounds,
+          aspect,
+          isMobile,
+          effectivePortalStrength,
+          pointerHoveringInteractive,
+          false
+        );
+      const inBurstKeepZone =
+        pointerActiveInHero &&
+        isPointerOverPupilZone(
+          pointerNx,
+          pointerNy,
+          bounds,
+          aspect,
+          isMobile,
+          effectivePortalStrength,
+          pointerHoveringInteractive,
+          true
+        );
+
+      clockWarp = stepClockWarpState(clockWarp, {
+        dt: wallDt,
+        inPupilZone,
+        inBurstKeepZone,
+        reducedMotion,
+      });
+
+      if (!reducedMotion && clockWarp.overloadIntensity > 0.01) {
+        wobbleEnergy = Math.max(wobbleEnergy, clockWarp.overloadIntensity * 0.44);
+        wobblePhase += wallDt * (16.0 * clockWarp.overloadIntensity);
       }
 
       if (isSettled()) {
@@ -1540,6 +1668,7 @@ export default function HeroFlutedGlass({ sectionRef }: HeroFlutedGlassProps) {
         eyeReveal = targetEyeReveal;
         wobbleEnergy = 0;
         pulseActive = false;
+        clockGlowPulse = 0;
         renderCurrentFrame();
         lastSoftwareDrawMs = nowMs;
         canvas.dataset.settled = 'true';
@@ -1557,7 +1686,7 @@ export default function HeroFlutedGlass({ sectionRef }: HeroFlutedGlassProps) {
 
     const wakeLoop = () => {
       if (disposed || !renderer || !isSectionVisible || !isTabVisible) return;
-      if (reducedMotion) {
+      if (reducedMotion && isSettled()) {
         renderCurrentFrame();
         canvas.dataset.settled = 'true';
         return;
@@ -1570,6 +1699,8 @@ export default function HeroFlutedGlass({ sectionRef }: HeroFlutedGlassProps) {
     };
 
     const resetToRest = () => {
+      pointerActiveInHero = false;
+      pointerHoveringInteractive = false;
       targetX = restX;
       targetY = restY;
       targetTilt = 0;
@@ -1578,7 +1709,11 @@ export default function HeroFlutedGlass({ sectionRef }: HeroFlutedGlassProps) {
       targetGazeY = 0;
       targetEyeReveal = 0;
       if (reducedMotion) {
-        if (lensStrength > 0 || lensVelX !== 0 || lensVelY !== 0 || lensStrengthVel !== 0) {
+        stopLoop();
+        clockGlowPulse = 0;
+        const hadWarp = isClockWarpActive(clockWarp) || clockWarp.mode !== 'armed';
+        clockWarp = createClockWarpState();
+        if (hadWarp || lensStrength > 0 || lensVelX !== 0 || lensVelY !== 0 || lensStrengthVel !== 0) {
           curX = restX;
           curY = restY;
           velX = 0;
@@ -1615,6 +1750,11 @@ export default function HeroFlutedGlass({ sectionRef }: HeroFlutedGlassProps) {
       const nx = clampNum((clientX - rect.left) / rect.width, 0, 1);
       const ny = clampNum(localY / rect.height, 0, 1);
 
+      pointerActiveInHero = true;
+      pointerNx = nx;
+      pointerNy = ny;
+      pointerHoveringInteractive = hoveringInteractive;
+
       const stageAct = computeStageActivation(nx, ny, isMobile);
       const damp = computeInteractiveDamping({
         localY: Math.min(localY, clientY),
@@ -1624,13 +1764,44 @@ export default function HeroFlutedGlass({ sectionRef }: HeroFlutedGlassProps) {
       const nextStrength = stageAct * damp;
 
       if (reducedMotion) {
-        // Direct static hover/touch reveal: zero rAF loop, zero springs/wobble/parallax/ripples, static gaze
+        // Direct static hover/touch reveal with zero springs/wobble/parallax/ripples;
+        // allows pupil-confined clock continuous spin & gentle overload shimmer while held over the eye.
+        const bounds = eyeRenderer.getBounds();
+        const aspect = rect.width / Math.max(rect.height, 1);
+        const inPupilZone = isPointerOverPupilZone(
+          nx,
+          ny,
+          bounds,
+          aspect,
+          isMobile,
+          nextStrength,
+          hoveringInteractive,
+          false
+        );
+        const inBurstKeepZone = isPointerOverPupilZone(
+          nx,
+          ny,
+          bounds,
+          aspect,
+          isMobile,
+          nextStrength,
+          hoveringInteractive,
+          true
+        );
+
         const wasOpen = lensStrength > 0.001;
         const isOpen = nextStrength > 0.001;
-        if (!wasOpen && !isOpen) return;
+        const wasWarpActive = isClockWarpActive(clockWarp);
+        if (!wasOpen && !isOpen && !wasWarpActive) return;
+
         const posChanged = Math.hypot(nx - lensX, ny - lensY) > 0.001;
         const strengthChanged = Math.abs(nextStrength - lensStrength) > 0.002;
-        if (!posChanged && !strengthChanged) return;
+        const needsWarpStep =
+          (inPupilZone && clockWarp.mode === 'armed') ||
+          (!inBurstKeepZone &&
+            (clockWarp.mode === 'spinning' || clockWarp.mode === 'overloading'));
+
+        if (!posChanged && !strengthChanged && !needsWarpStep) return;
 
         curX = restX;
         curY = restY;
@@ -1654,10 +1825,25 @@ export default function HeroFlutedGlass({ sectionRef }: HeroFlutedGlassProps) {
         targetEyeReveal = 0;
         wobbleEnergy = 0;
         pulseActive = false;
+        clockGlowPulse = 0;
+
+        if (needsWarpStep) {
+          clockWarp = stepClockWarpState(clockWarp, {
+            dt: 0.001,
+            inPupilZone,
+            inBurstKeepZone,
+            reducedMotion: true,
+          });
+        }
 
         if (isSectionVisible && isTabVisible) {
           renderCurrentFrame();
-          canvas.dataset.settled = 'true';
+          if (isClockWarpActive(clockWarp)) {
+            wakeLoop();
+          } else {
+            stopLoop();
+            canvas.dataset.settled = 'true';
+          }
         }
         return;
       }
@@ -1839,9 +2025,14 @@ export default function HeroFlutedGlass({ sectionRef }: HeroFlutedGlassProps) {
         targetEyeReveal = 0;
         wobbleEnergy = 0;
         pulseActive = false;
+        clockGlowPulse = 0;
+        clockWarp = createClockWarpState();
+        pointerActiveInHero = false;
+        pointerHoveringInteractive = false;
         renderCurrentFrame();
         canvas.dataset.settled = 'true';
         canvas.dataset.lensActive = 'false';
+        canvas.dataset.clockWarp = 'armed';
       } else {
         wakeLoop();
       }

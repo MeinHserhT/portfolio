@@ -5,6 +5,43 @@ export const LENS_ACTIVE_THRESHOLD = 0.28;
 export const DEFAULT_TOP_NAV_HEIGHT_PX = 68;
 export const INTERACTIVE_DAMPING_MULTIPLIER = 0.22;
 
+export const TIME_WARP_DWELL_S = 0.85;
+export const TIME_WARP_OVERLOAD_DELAY_S = 2.6;
+export const TIME_WARP_OVERLOAD_RAMP_S = 2.0;
+export const PUPIL_DWELL_RADIUS_DESKTOP = 0.21;
+export const PUPIL_BURST_KEEP_RADIUS_DESKTOP = 0.29;
+export const PUPIL_DWELL_RADIUS_MOBILE = 0.16;
+export const PUPIL_BURST_KEEP_RADIUS_MOBILE = 0.24;
+
+export type ClockWarpMode = 'armed' | 'dwelling' | 'spinning' | 'overloading' | 'aborting';
+
+export interface ClockWarpState {
+  mode: ClockWarpMode;
+  dwellElapsed: number;
+  spinElapsed: number;
+  /** Counter-clockwise hour hand offset during continuous time-warp (radians). */
+  hourOffsetRad: number;
+  /** Clockwise minute hand offset during continuous time-warp (radians). */
+  minuteOffsetRad: number;
+  /** Counter-clockwise second hand offset during continuous time-warp (radians). */
+  secondOffsetRad: number;
+  /** Combined dwell-charge + spin luminous intensity in [0, 1]. */
+  intensity: number;
+  /** Temporal overload intensity in [0, 1] when cursor stays over the eye too long. */
+  overloadIntensity: number;
+  /** Signed horizontal micro-vibration offset in [-1, 1] during overload. */
+  shakeX: number;
+  /** Signed vertical micro-vibration offset in [-1, 1] during overload. */
+  shakeY: number;
+}
+
+export interface ClockWarpStepInput {
+  dt: number;
+  inPupilZone: boolean;
+  inBurstKeepZone: boolean;
+  reducedMotion: boolean;
+}
+
 export interface InteractiveDampingInput {
   /** Pointer Y relative to the hero section's top edge (CSS px). */
   localY: number;
@@ -71,6 +108,10 @@ export interface LiquidGlassSettleState {
   targetEyeReveal: number;
   wobbleEnergy: number;
   pulseActive: boolean;
+  /** True while the liquid glass portal actively reveals the eye (keeps living second hand & glow pulse running). */
+  clockLivingActive?: boolean;
+  /** True while time-warp dwell, counter-rotation burst, or abort damping is in progress. */
+  warpActive?: boolean;
 }
 
 interface ClosestCapable {
@@ -282,16 +323,322 @@ export function isLensVisuallyActive(lensStrength: number, _reducedMotion = fals
   return lensStrength >= LENS_ACTIVE_THRESHOLD;
 }
 
+const TWO_PI = Math.PI * 2;
+const TIME_WARP_CHARGE_PEAK = 0.36;
+const TIME_WARP_HOUR_RPS = -1.05;
+const TIME_WARP_MINUTE_RPS = 1.75;
+const TIME_WARP_SECOND_RPS = -3.4;
+
+/** Wraps a signed angle into (-PI, PI] so mid-spin aborts take the shortest path back to real time. */
+export function wrapSignedPi(rad: number): number {
+  if (!Number.isFinite(rad)) return 0;
+  let wrapped = ((rad + Math.PI) % TWO_PI + TWO_PI) % TWO_PI - Math.PI;
+  if (wrapped <= -Math.PI) wrapped += TWO_PI;
+  return wrapped === 0 ? 0 : wrapped;
+}
+
+function wrapPreserveSignTwoPi(rad: number): number {
+  if (!Number.isFinite(rad)) return 0;
+  const mod = rad % TWO_PI;
+  return mod === 0 ? 0 : mod;
+}
+
+/**
+ * Checks whether the active liquid-glass pointer is positioned over the eye's pupil/iris zone.
+ * Uses a slightly wider hysteresis radius when keeping an already-triggered spin alive.
+ */
+export function isPointerOverPupilZone(
+  nx: number,
+  ny: number,
+  bounds: EyeRegionBounds,
+  aspect: number,
+  mobile: boolean,
+  lensStrength: number,
+  hoveringInteractive: boolean,
+  expandedForBurst = false
+): boolean {
+  if (hoveringInteractive || !Number.isFinite(nx) || !Number.isFinite(ny)) {
+    return false;
+  }
+  const minStrength = expandedForBurst ? 0.22 : LENS_ACTIVE_THRESHOLD;
+  if (!Number.isFinite(lensStrength) || lensStrength < minStrength) {
+    return false;
+  }
+
+  const safeAspect = Number.isFinite(aspect) && aspect > 0 ? clampNum(aspect, 0.4, 2.4) : 1.6;
+  const dx = (clampNum(nx, 0, 1) - bounds.irisCenterX) * Math.min(safeAspect, 1.85);
+  const dy = clampNum(ny, 0, 1) - bounds.irisCenterY;
+  const dist = Math.hypot(dx, dy);
+  const threshold = mobile
+    ? expandedForBurst
+      ? PUPIL_BURST_KEEP_RADIUS_MOBILE
+      : PUPIL_DWELL_RADIUS_MOBILE
+    : expandedForBurst
+      ? PUPIL_BURST_KEEP_RADIUS_DESKTOP
+      : PUPIL_DWELL_RADIUS_DESKTOP;
+
+  return dist <= threshold;
+}
+
+export function createClockWarpState(): ClockWarpState {
+  return {
+    mode: 'armed',
+    dwellElapsed: 0,
+    spinElapsed: 0,
+    hourOffsetRad: 0,
+    minuteOffsetRad: 0,
+    secondOffsetRad: 0,
+    intensity: 0,
+    overloadIntensity: 0,
+    shakeX: 0,
+    shakeY: 0,
+  };
+}
+
+/**
+ * Advances the pupil hover continuous time-warp & overload tremor state machine:
+ * - Dwell ~0.85s on the pupil/iris shows real local time while charging the golden chrono-ring.
+ * - Transitions into continuous counter-rotation (`spinning`): hour & second CCW, minute CW,
+ *   continuing indefinitely while the pointer remains over the eye.
+ * - Holding past ~2.6s of continuous spinning enters `overloading`: angular speed builds further
+ *   and the clockwork iris begins to tremble with organic multi-harmonic vibration (`shakeX`/`shakeY`).
+ * - Moving off the eye (`aborting`) damps tremor swiftly and returns all 3 hands along the shortest
+ *   angular arc smoothly back onto exact real local time.
+ */
+export function stepClockWarpState(
+  state: ClockWarpState,
+  input: ClockWarpStepInput
+): ClockWarpState {
+  const dt = clampNum(input.dt, 0, 0.25);
+
+  if (state.mode === 'armed') {
+    if (!input.inPupilZone) {
+      return state;
+    }
+    const nextDwell = dt;
+    if (nextDwell >= TIME_WARP_DWELL_S) {
+      return {
+        mode: 'spinning',
+        dwellElapsed: TIME_WARP_DWELL_S,
+        spinElapsed: 0,
+        hourOffsetRad: 0,
+        minuteOffsetRad: 0,
+        secondOffsetRad: 0,
+        intensity: TIME_WARP_CHARGE_PEAK,
+        overloadIntensity: 0,
+        shakeX: 0,
+        shakeY: 0,
+      };
+    }
+    return {
+      mode: 'dwelling',
+      dwellElapsed: nextDwell,
+      spinElapsed: 0,
+      hourOffsetRad: 0,
+      minuteOffsetRad: 0,
+      secondOffsetRad: 0,
+      intensity: smoothstepNum(0.18, TIME_WARP_DWELL_S, nextDwell) * TIME_WARP_CHARGE_PEAK,
+      overloadIntensity: 0,
+      shakeX: 0,
+      shakeY: 0,
+    };
+  }
+
+  if (state.mode === 'dwelling') {
+    if (input.inPupilZone) {
+      const nextDwell = state.dwellElapsed + dt;
+      if (nextDwell >= TIME_WARP_DWELL_S) {
+        return {
+          mode: 'spinning',
+          dwellElapsed: TIME_WARP_DWELL_S,
+          spinElapsed: 0,
+          hourOffsetRad: 0,
+          minuteOffsetRad: 0,
+          secondOffsetRad: 0,
+          intensity: TIME_WARP_CHARGE_PEAK,
+          overloadIntensity: 0,
+          shakeX: 0,
+          shakeY: 0,
+        };
+      }
+      return {
+        mode: 'dwelling',
+        dwellElapsed: nextDwell,
+        spinElapsed: 0,
+        hourOffsetRad: 0,
+        minuteOffsetRad: 0,
+        secondOffsetRad: 0,
+        intensity: smoothstepNum(0.18, TIME_WARP_DWELL_S, nextDwell) * TIME_WARP_CHARGE_PEAK,
+        overloadIntensity: 0,
+        shakeX: 0,
+        shakeY: 0,
+      };
+    }
+
+    const nextDwell = Math.max(0, state.dwellElapsed - dt * 3.0);
+    if (nextDwell <= LIQUID_GLASS_SETTLE_EPS) {
+      return createClockWarpState();
+    }
+    return {
+      mode: 'dwelling',
+      dwellElapsed: nextDwell,
+      spinElapsed: 0,
+      hourOffsetRad: 0,
+      minuteOffsetRad: 0,
+      secondOffsetRad: 0,
+      intensity: smoothstepNum(0.18, TIME_WARP_DWELL_S, nextDwell) * TIME_WARP_CHARGE_PEAK,
+      overloadIntensity: 0,
+      shakeX: 0,
+      shakeY: 0,
+    };
+  }
+
+  if (state.mode === 'spinning' || state.mode === 'overloading') {
+    if (!input.inBurstKeepZone) {
+      return {
+        mode: 'aborting',
+        dwellElapsed: 0,
+        spinElapsed: 0,
+        hourOffsetRad: wrapSignedPi(state.hourOffsetRad),
+        minuteOffsetRad: wrapSignedPi(state.minuteOffsetRad),
+        secondOffsetRad: wrapSignedPi(state.secondOffsetRad),
+        intensity: clampNum(state.intensity, 0, 1),
+        overloadIntensity: clampNum(state.overloadIntensity, 0, 1),
+        shakeX: clampNum(state.shakeX, -1, 1),
+        shakeY: clampNum(state.shakeY, -1, 1),
+      };
+    }
+
+    const nextSpin = state.spinElapsed + dt;
+    const ramp = 0.22 + 0.78 * smoothstepNum(0, 0.72, nextSpin);
+    const overloadAge = Math.max(0, nextSpin - TIME_WARP_OVERLOAD_DELAY_S);
+    const isOverloading = nextSpin >= TIME_WARP_OVERLOAD_DELAY_S;
+    const overloadIntensity = isOverloading
+      ? smoothstepNum(0, TIME_WARP_OVERLOAD_RAMP_S, overloadAge)
+      : 0;
+
+    const motionScale = input.reducedMotion ? 0.62 : 1.0;
+    const speedFactor = ramp * (1 + 0.45 * overloadIntensity) * motionScale;
+
+    const nextHour = wrapPreserveSignTwoPi(
+      state.hourOffsetRad + TIME_WARP_HOUR_RPS * TWO_PI * speedFactor * dt
+    );
+    const nextMinute = wrapPreserveSignTwoPi(
+      state.minuteOffsetRad + TIME_WARP_MINUTE_RPS * TWO_PI * speedFactor * dt
+    );
+    const nextSecond = wrapPreserveSignTwoPi(
+      state.secondOffsetRad + TIME_WARP_SECOND_RPS * TWO_PI * speedFactor * dt
+    );
+
+    const baseSpinIntensity =
+      TIME_WARP_CHARGE_PEAK + (0.85 - TIME_WARP_CHARGE_PEAK) * smoothstepNum(0, 0.65, nextSpin);
+    const nextIntensity = clampNum(baseSpinIntensity + 0.15 * overloadIntensity, 0, 1);
+
+    let shakeX = 0;
+    let shakeY = 0;
+    if (overloadIntensity > 0) {
+      const tremAmp = overloadIntensity * (input.reducedMotion ? 0.38 : 1.0);
+      shakeX =
+        clampNum(
+          Math.sin(nextSpin * 59.0) * 0.56 + Math.cos(nextSpin * 97.0 + 1.1) * 0.44,
+          -1,
+          1
+        ) * tremAmp;
+      shakeY =
+        clampNum(
+          Math.cos(nextSpin * 67.0 + 0.4) * 0.56 + Math.sin(nextSpin * 109.0 + 2.3) * 0.44,
+          -1,
+          1
+        ) * tremAmp;
+    }
+
+    return {
+      mode: isOverloading ? 'overloading' : 'spinning',
+      dwellElapsed: TIME_WARP_DWELL_S,
+      spinElapsed: nextSpin,
+      hourOffsetRad: nextHour,
+      minuteOffsetRad: nextMinute,
+      secondOffsetRad: nextSecond,
+      intensity: nextIntensity,
+      overloadIntensity,
+      shakeX,
+      shakeY,
+    };
+  }
+
+  // mode === 'aborting'
+  const angleDecay = Math.exp(-6.2 * dt);
+  const intensityDecay = Math.exp(-7.0 * dt);
+  const overloadDecay = Math.exp(-9.5 * dt);
+  const shakeDecay = Math.exp(-11.5 * dt);
+
+  const nextHour = state.hourOffsetRad * angleDecay;
+  const nextMinute = state.minuteOffsetRad * angleDecay;
+  const nextSecond = state.secondOffsetRad * angleDecay;
+  const nextIntensity = state.intensity * intensityDecay;
+  const nextOverload = state.overloadIntensity * overloadDecay;
+  const nextShakeX = state.shakeX * shakeDecay;
+  const nextShakeY = state.shakeY * shakeDecay;
+
+  const maxResidual = Math.max(
+    Math.abs(nextHour),
+    Math.abs(nextMinute),
+    Math.abs(nextSecond),
+    nextIntensity,
+    nextOverload,
+    Math.abs(nextShakeX),
+    Math.abs(nextShakeY)
+  );
+
+  if (maxResidual < LIQUID_GLASS_SETTLE_EPS) {
+    return createClockWarpState();
+  }
+
+  return {
+    mode: 'aborting',
+    dwellElapsed: 0,
+    spinElapsed: 0,
+    hourOffsetRad: nextHour,
+    minuteOffsetRad: nextMinute,
+    secondOffsetRad: nextSecond,
+    intensity: nextIntensity,
+    overloadIntensity: nextOverload,
+    shakeX: nextShakeX,
+    shakeY: nextShakeY,
+  };
+}
+
+export function isClockWarpActive(
+  state: ClockWarpState,
+  eps = LIQUID_GLASS_SETTLE_EPS
+): boolean {
+  return (
+    state.mode === 'dwelling' ||
+    state.mode === 'spinning' ||
+    state.mode === 'overloading' ||
+    state.mode === 'aborting' ||
+    state.intensity >= eps ||
+    state.overloadIntensity >= eps ||
+    Math.abs(state.shakeX) >= eps ||
+    Math.abs(state.shakeY) >= eps ||
+    Math.abs(state.hourOffsetRad) >= eps ||
+    Math.abs(state.minuteOffsetRad) >= eps ||
+    Math.abs(state.secondOffsetRad) >= eps
+  );
+}
+
 /**
  * Strict settle predicate ensuring zero idle `requestAnimationFrame` churn once all
- * entrance sweeps, fluted glass springs, liquid droplet springs, gaze, wobble, and ripples settle.
+ * entrance sweeps, fluted glass springs, liquid droplet springs, gaze, wobble, ripples,
+ * and interactive clock animations settle.
  */
 export function isLiquidGlassSettled(
   state: LiquidGlassSettleState,
   eps = LIQUID_GLASS_SETTLE_EPS
 ): boolean {
-  if (state.reducedMotion) return true;
+  if (state.reducedMotion) return !state.warpActive;
   if (state.pulseActive) return false;
+  if (state.warpActive || state.clockLivingActive) return false;
   if (
     !Number.isFinite(state.sweepElapsed) ||
     !Number.isFinite(state.sweepDuration) ||
