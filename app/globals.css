@@ -104,6 +104,11 @@
     outline: 2px solid var(--accent-text);
     outline-offset: 2px;
   }
+
+  section[id],
+  footer[id] {
+    scroll-margin-top: 72px;
+  }
 }
 
 /* Freeze transitions for one paint frame so light/dark tokens swap cleanly together */

@@ -98,7 +98,13 @@ test('featured projects match exact 2-project specification, 2026 period, and UR
   assert.match(xiangqi.period, /2026/);
   assert.equal(xiangqi.liveUrl, 'https://cotuongonl.vercel.app/');
   assert.equal(xiangqi.liveCta, 'Play Xiangqi Master');
+  assert.equal(xiangqi.repoUrl, 'https://github.com/MeinHserhT/cotuongonl');
+  assert.equal(xiangqi.repoCta, 'View Source');
   assert.equal(xiangqi.imagePath, '/assets/projects/xiangqi.webp');
+
+  const viXiangqi = PORTFOLIO_COPY.vi.projectsSection.items[1];
+  assert.equal(viXiangqi.repoUrl, 'https://github.com/MeinHserhT/cotuongonl');
+  assert.equal(viXiangqi.repoCta, 'Xem mã nguồn');
 
   for (const locale of ['en', 'vi'] as const) {
     const projects = PORTFOLIO_COPY[locale].projectsSection.items;
