@@ -36,7 +36,7 @@ export default function HeroSection() {
         <HeroFlutedGlass sectionRef={sectionRef} />
       </div>
 
-      <div className="max-w-[1160px] mx-auto px-4 sm:px-8 pt-28 sm:pt-36 pb-16 sm:pb-24 min-h-[min(86dvh,780px)] flex flex-col justify-end">
+      <div className="max-w-[1160px] mx-auto px-4 sm:px-8 pt-28 sm:pt-36 pb-16 sm:pb-24 min-h-dvh flex flex-col justify-end">
         <div className="w-full">
           <h1
             id="hero-heading"
