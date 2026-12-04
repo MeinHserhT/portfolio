@@ -228,7 +228,7 @@ export default function TopNav() {
                 onClick={toggleLocale}
                 aria-label={copy.nav.languageAriaLabel}
                 aria-pressed={locale === 'vi'}
-                className="relative inline-flex items-center min-h-11 p-[3px] rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--surface)] hover:border-[var(--ink)] active:scale-[0.98] text-[length:var(--text-sm)] font-medium shrink-0 transition-[border-color,background-color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)]"
+                className="group relative inline-flex items-center min-h-11 p-[3px] rounded-[var(--radius-control)] bg-transparent active:scale-[0.98] text-[length:var(--text-sm)] font-medium shrink-0 transition-[background-color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)]"
               >
                 {LOCALES.map((code) => {
                   const active = locale === code;
@@ -239,7 +239,7 @@ export default function TopNav() {
                       className={`relative z-10 inline-flex items-center justify-center h-9 px-1.5 sm:px-2.5 rounded-[2px] transition-colors duration-150 ${
                         active
                           ? 'text-[var(--accent-fg)] font-semibold'
-                          : 'text-[var(--ink-secondary)]'
+                          : 'text-[var(--ink-secondary)] group-hover:text-[var(--ink)]'
                       }`}
                     >
                       {active && (
@@ -262,7 +262,7 @@ export default function TopNav() {
                 onClick={handleToggleTheme}
                 aria-label={copy.nav.themeAriaLabel}
                 aria-pressed={isDark}
-                className="inline-flex items-center justify-center min-h-11 min-w-11 rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--surface-hover)] hover:border-[var(--ink)] active:scale-[0.97] transition-[background-color,border-color,color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)]"
+                className="inline-flex items-center justify-center min-h-11 min-w-11 rounded-[var(--radius-control)] bg-transparent text-[var(--ink)] hover:bg-[var(--surface-hover)] active:scale-[0.97] transition-[background-color,color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)]"
               >
                 <SunIcon />
                 <MoonIcon />
@@ -276,7 +276,7 @@ export default function TopNav() {
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-nav-panel"
               aria-label={mobileMenuOpen ? copy.nav.closeMenuLabel : copy.nav.openMenuLabel}
-              className="md:hidden inline-flex items-center justify-center gap-1.5 min-h-11 px-2.5 rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] text-[length:var(--text-sm)] font-medium hover:bg-[var(--surface-hover)] hover:border-[var(--ink)] active:scale-[0.97] transition-[background-color,border-color,color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)]"
+              className="md:hidden inline-flex items-center justify-center gap-1.5 min-h-11 px-2.5 rounded-[var(--radius-control)] bg-transparent text-[var(--ink)] text-[length:var(--text-sm)] font-medium hover:bg-[var(--surface-hover)] active:scale-[0.97] transition-[background-color,color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)]"
             >
               {mobileMenuOpen ? <CloseIcon /> : <MenuIcon />}
               <span>{mobileMenuOpen ? closeText : menuText}</span>
