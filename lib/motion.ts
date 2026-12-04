@@ -23,3 +23,32 @@ export function toggleThemeInstant(nextDark?: boolean): boolean {
 
   return targetDark;
 }
+
+export const SMOOTH_SCROLL_MIN_MS = 750;
+export const SMOOTH_SCROLL_MAX_MS = 1600;
+export const SMOOTH_SCROLL_MS_PER_PX = 0.22;
+
+export function easeInOutCubic(t: number): number {
+  const clamped = Math.min(1, Math.max(0, t));
+  return clamped < 0.5
+    ? 4 * clamped * clamped * clamped
+    : 1 - (-2 * clamped + 2) ** 3 / 2;
+}
+
+export function computeScrollDuration(distancePx: number, reducedMotion: boolean): number {
+  const distance = Math.abs(distancePx);
+  if (reducedMotion || distance < 2) return 0;
+  return Math.min(
+    SMOOTH_SCROLL_MAX_MS,
+    Math.round(SMOOTH_SCROLL_MIN_MS + distance * SMOOTH_SCROLL_MS_PER_PX)
+  );
+}
+
+export function clampScrollDestination(
+  targetTop: number,
+  scrollHeight: number,
+  viewportHeight: number
+): number {
+  const maxScroll = Math.max(0, scrollHeight - viewportHeight);
+  return Math.min(maxScroll, Math.max(0, targetTop));
+}

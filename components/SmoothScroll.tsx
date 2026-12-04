@@ -1,17 +1,13 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import {
+  clampScrollDestination,
+  computeScrollDuration,
+  easeInOutCubic,
+} from '@/lib/motion';
 import { useLanguage } from './LanguageProvider';
 import { Tooltip } from './Tooltip';
-
-const easeOutCubic = (t: number) => 1 - (1 - t) ** 3;
-
-function cueArrival(target: HTMLElement) {
-  target.removeAttribute('data-arrived');
-  void target.offsetWidth;
-  target.setAttribute('data-arrived', '');
-  setTimeout(() => target.removeAttribute('data-arrived'), 1800);
-}
 
 function ArrowUpIcon() {
   return (
@@ -38,7 +34,42 @@ export default function SmoothScroll() {
 
   useEffect(() => {
     let frame = 0;
-    const cancel = () => cancelAnimationFrame(frame);
+    let cueTimer = 0;
+    let arrivedTarget: HTMLElement | null = null;
+    const root = document.documentElement;
+
+    const clearArrivalCue = () => {
+      if (cueTimer) {
+        window.clearTimeout(cueTimer);
+        cueTimer = 0;
+      }
+      if (arrivedTarget) {
+        arrivedTarget.removeAttribute('data-arrived');
+        arrivedTarget = null;
+      }
+    };
+
+    const cueArrival = (target: HTMLElement) => {
+      clearArrivalCue();
+      void target.offsetWidth;
+      target.setAttribute('data-arrived', '');
+      arrivedTarget = target;
+      cueTimer = window.setTimeout(() => {
+        target.removeAttribute('data-arrived');
+        if (arrivedTarget === target) arrivedTarget = null;
+        cueTimer = 0;
+      }, 1800);
+    };
+
+    const stopScroll = () => {
+      if (frame) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+      }
+      if (root.style.scrollBehavior === 'auto') {
+        root.style.scrollBehavior = '';
+      }
+    };
 
     const onClick = (event: MouseEvent) => {
       if (
@@ -51,39 +82,64 @@ export default function SmoothScroll() {
       ) {
         return;
       }
-      const link = (event.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
+      const targetEl = event.target instanceof Element ? event.target : null;
+      const link = targetEl?.closest<HTMLAnchorElement>('a[href^="#"]');
       const hash = link?.getAttribute('href');
       const target = hash && hash.length > 1 ? document.getElementById(hash.slice(1)) : null;
       if (!target) return;
 
       event.preventDefault();
-      cancel();
+      stopScroll();
+
       const from = window.scrollY;
-      // Offset non-top anchors so section headings clear the fixed header.
+      // Offset non-top anchors so section headings clear the fixed header, clamped to maxScroll.
       const destination = () => {
         if (hash === '#top') return 0;
         const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 72;
-        return Math.max(0, target.getBoundingClientRect().top + window.scrollY - margin);
+        return clampScrollDestination(
+          target.getBoundingClientRect().top + window.scrollY - margin,
+          root.scrollHeight,
+          window.innerHeight
+        );
       };
+
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const duration = reduced ? 0 : Math.min(820, 420 + Math.abs(destination() - from) * 0.12);
-      const start = performance.now();
+      const duration = computeScrollDuration(destination() - from, reduced);
 
       const land = () => {
-        history.pushState(null, '', hash);
+        stopScroll();
+        if (window.location.hash !== hash) {
+          history.pushState(null, '', hash);
+        }
         if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
         target.focus({ preventScroll: true });
         if (hash !== '#top') cueArrival(target);
       };
 
+      if (duration === 0) {
+        root.style.scrollBehavior = 'auto';
+        window.scrollTo({ top: destination(), behavior: 'instant' });
+        land();
+        return;
+      }
+
+      // Override html.scroll-smooth while rAF drives each frame so browsers never double-smooth.
+      root.style.scrollBehavior = 'auto';
+      let start: number | null = null;
+
       const step = (now: number) => {
-        const t = duration ? Math.min(1, (now - start) / duration) : 1;
+        if (start === null) start = now;
+        const elapsed = Math.max(0, now - start);
+        const t = Math.min(1, elapsed / duration);
         window.scrollTo({
-          top: from + (destination() - from) * easeOutCubic(t),
+          top: from + (destination() - from) * easeInOutCubic(t),
           behavior: 'instant',
         });
-        if (t < 1) frame = requestAnimationFrame(step);
-        else land();
+        if (t < 1) {
+          frame = requestAnimationFrame(step);
+        } else {
+          land();
+        }
       };
       frame = requestAnimationFrame(step);
     };
@@ -93,14 +149,15 @@ export default function SmoothScroll() {
     document.addEventListener('click', onClick);
     window.addEventListener('scroll', onScroll, { passive: true });
     const interrupts = ['wheel', 'touchstart', 'keydown'] as const;
-    interrupts.forEach((type) => window.addEventListener(type, cancel, { passive: true }));
+    interrupts.forEach((type) => window.addEventListener(type, stopScroll, { passive: true }));
     onScroll();
 
     return () => {
-      cancel();
+      stopScroll();
+      clearArrivalCue();
       document.removeEventListener('click', onClick);
       window.removeEventListener('scroll', onScroll);
-      interrupts.forEach((type) => window.removeEventListener(type, cancel));
+      interrupts.forEach((type) => window.removeEventListener(type, stopScroll));
     };
   }, []);
 

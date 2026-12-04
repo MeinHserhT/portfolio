@@ -218,6 +218,8 @@ export const FEATURED_PROJECTS: FeaturedProject[] = [
     ],
     liveUrl: 'https://cotuongonl.vercel.app/',
     liveCta: 'Play Xiangqi Master',
+    repoUrl: 'https://github.com/MeinHserhT/cotuongonl',
+    repoCta: 'View Source',
     imagePath: '/assets/projects/xiangqi.webp',
     imageAlt:
       'Xiangqi Master board at the start of a game against the medium AI, with the Elo and game mode panel on the right',
@@ -548,6 +550,8 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
           ],
           liveUrl: 'https://cotuongonl.vercel.app/',
           liveCta: 'Chơi Cờ Tướng',
+          repoUrl: 'https://github.com/MeinHserhT/cotuongonl',
+          repoCta: 'Xem mã nguồn',
           imagePath: '/assets/projects/xiangqi.webp',
           imageAlt:
             'Bàn cờ Xiangqi Master ở đầu ván đấu với máy cấp độ trung bình, bên phải là bảng Elo và chọn chế độ chơi',
