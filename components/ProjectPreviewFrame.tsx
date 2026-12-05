@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import type { Locale } from '@/lib/portfolio-data';
 
@@ -111,15 +112,13 @@ export default function ProjectPreviewFrame({
           </p>
         </div>
       ) : (
-        /* eslint-disable-next-line @next/next/no-img-element */
-        <img
+        <Image
           ref={imgRef}
           src={src}
           alt={resolvedAlt}
           width={1600}
           height={900}
-          loading="lazy"
-          decoding="async"
+          sizes="(max-width: 1024px) 100vw, 660px"
           onLoad={() => setStatus('loaded')}
           onError={() => setStatus('error')}
           className="relative z-10 block w-full h-full object-cover object-top"

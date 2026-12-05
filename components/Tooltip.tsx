@@ -9,8 +9,6 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
-import { SPRING_SNAPPY } from '@/lib/motion';
 
 interface TooltipGroupContextValue {
   activeId: string | null;
@@ -104,10 +102,10 @@ function getPositionClasses(
   return `${vertical} ${horizontal}`;
 }
 
-const INITIAL_OFFSET: Record<NonNullable<TooltipProps['side']>, { x: number; y: number }> = {
-  top: { x: 0, y: 4 },
-  bottom: { x: 0, y: -4 },
-  left: { x: 4, y: 0 },
+const CLOSED_OFFSET_CLASS: Record<NonNullable<TooltipProps['side']>, string> = {
+  top: 'translate-y-1',
+  bottom: '-translate-y-1',
+  left: 'translate-x-1',
 };
 
 export function Tooltip({
@@ -175,26 +173,25 @@ export function Tooltip({
     },
   });
 
-  const offset = INITIAL_OFFSET[side];
-
   return (
     <span className="relative inline-flex">
       {trigger}
-      <AnimatePresence>
-        {open && (
-          <motion.span
-            id={tooltipId}
-            role="tooltip"
-            initial={{ opacity: 0, scale: 0.97, x: offset.x, y: offset.y }}
-            animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
-            exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.08 } }}
-            transition={SPRING_SNAPPY}
-            className={`pointer-events-none hidden sm:block absolute z-50 whitespace-nowrap rounded-[var(--radius-control)] px-2.5 py-1 text-[length:var(--text-sm)] leading-snug bg-[var(--ink)] text-[var(--bg)] shadow-sm ${getPositionClasses(side, align)}`}
-          >
-            {content}
-          </motion.span>
-        )}
-      </AnimatePresence>
+      <span
+        className={`pointer-events-none hidden sm:block absolute z-50 ${getPositionClasses(side, align)}`}
+      >
+        <span
+          id={tooltipId}
+          role="tooltip"
+          aria-hidden={!open}
+          className={`block whitespace-nowrap rounded-[var(--radius-control)] px-2.5 py-1 text-[length:var(--text-sm)] leading-snug bg-[var(--ink)] text-[var(--bg)] shadow-sm ui-ease transition-[opacity,transform,visibility] duration-[240ms] ease-[var(--ease-out-smooth)] ${
+            open
+              ? 'visible opacity-100 scale-100 translate-x-0 translate-y-0'
+              : `invisible opacity-0 scale-[0.97] ${CLOSED_OFFSET_CLASS[side]}`
+          }`}
+        >
+          {content}
+        </span>
+      </span>
     </span>
   );
 }

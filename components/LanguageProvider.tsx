@@ -46,8 +46,13 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const locale = useSyncExternalStore(subscribeLocale, getClientLocale, getServerLocale);
 
   useEffect(() => {
+    const meta = PORTFOLIO_COPY[locale].meta;
     document.documentElement.lang = locale;
-    document.title = PORTFOLIO_COPY[locale].meta.title;
+    document.title = meta.title;
+    const descriptionTag = document.querySelector('meta[name="description"]');
+    if (descriptionTag) {
+      descriptionTag.setAttribute('content', meta.description);
+    }
   }, [locale]);
 
   const setLocale = useCallback((next: Locale) => {
