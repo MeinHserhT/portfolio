@@ -8,13 +8,13 @@ Reading this as: Bilingual (EN/VI) personal portfolio for a Technical Consultant
   - **ENERGY 2 (Balanced studio authority):** Confident dark-studio presence led by architectural display typography and one calibrated Signal Vermilion accent, without loud hype gradients or sterile minimalism.
   - **RHYTHM 3 (Asymmetric, mixed compositions):** Every section below the full-bleed hero switches spatial structure to fit its actual content rather than repeating card grids.
   - **MOTION 2 (Scroll-reveal and brisk UI transitions):** Calibrated `150ms` to `240ms` `cubic-bezier(0.22, 1, 0.36, 1)` transitions and one-shot scroll reveals, fully suppressed under `prefers-reduced-motion: reduce`.
-- **Theme Strategy (R-21, R-34):** High-Contrast Dark Studio is the default theme on first load, matching the technical engineering studio identity confirmed by the owner. A full Light mode toggle ships alongside it with parity contrast and instant single-frame theme switching.
+- **Theme Strategy:** High-Contrast Dark Studio is the default theme on first load, matching the technical engineering studio identity confirmed by the owner. A full Light mode toggle ships alongside it with parity contrast and instant single-frame theme switching.
 
 ---
 
 ## Palette & Verified WCAG AA Contrast
 
-Active palette uses neutral marine-charcoal / cool-stone surfaces plus one Signal Vermilion accent (R-29). Every color pairing below was verified via `/home/antigravity/.gemini/skills/antislop-human/contrast-check.py` (0 failures across all 76 tested pairings).
+Active palette uses neutral marine-charcoal / cool-stone surfaces plus one Signal Vermilion accent. Every color pairing below was verified against WCAG AA contrast requirements (0 failures across all 76 tested pairings).
 
 ### Dark Studio (Default, `.dark`)
 
@@ -94,18 +94,18 @@ Active palette uses neutral marine-charcoal / cool-stone surfaces plus one Signa
 
 ---
 
-## Decision Log (R-31)
+## Decision Log
 
 - **Deep marine-charcoal `#0B0E11` default canvas:** Grounds the engineering studio voice and matches the dark architectural photography while avoiding generic pure-black or neon-purple templates.
 - **Single Signal Vermilion `#E84A27` / `#C43414` accent:** Provides crisp focal hierarchy for one primary action and architectural hairlines without flooding cards or icons with accent color.
 - **Dark `--accent-fg: #0B0E11` and `--border-strong: #647586`:** Selected strictly by WCAG AA computation (`5.01:1` button text and `>= 3.22:1` interactive borders across every dark surface).
 - **`Bricolage Grotesque` + `Be Vietnam Pro` pairing:** Both carry native Vietnamese diacritics with distinct architectural display character and clean body legibility, eliminating the 3rd monospace font.
 - **Strict 3-size body scale (`--text-heading`, `--text-body`, `--text-sm`):** Keeps every section below the hero visually disciplined and relies on weight, family, and tone rather than ad-hoc sizes.
-- **Tight architectural radii (`4px` controls, `8px` cards):** Reinforces crisp studio drafting geometry and prevents uniform pill-shaped AI defaults (R-11).
+- **Tight architectural radii (`4px` controls, `8px` cards):** Reinforces crisp studio drafting geometry and prevents uniform pill-shaped defaults.
 - **Alternating section compositions (RHYTHM 3):** Matches each section's real content shape (flagship showcase, capability ledger, filterable archive, career timeline, 2-column direct-correspondence ledger) so the page never repeats a template grid.
-- **Top-level `<header>`, `<main>`, `<footer>` landmarks plus skip link:** Ensures screen-reader landmark navigation and keyboard jumping work cleanly across every breakpoint (R-32, R-39).
-- **Brisk `150ms` to `240ms` explicit transitions with reduced-motion gating:** Supports MOTION 2 tactile feedback with named CSS properties only (never wildcard transitions) and respects vestibular preferences (R-19, R-39).
-- **Fluted Architectural Glass Light-Field (`components/HeroFlutedGlass.tsx`, R-07, R-17, R-31):** Replaces UI-heavy hero widgets with a progressive WebGL2/WebGL1/Canvas2D architectural fluted glass optical stage over the `hero-studio.webp` instant-LCP fallback. Refractions execute a bounded 2.5s entrance sweep and settle cleanly to 0% idle GPU (zero endless loop and no pause/play chrome), wake smoothly at 60fps on pointer/touch movement, tap aperture pulses, or scroll, pause off-screen or in hidden tabs, maintain Dark and Light studio palette parity, and drop to a crisp static resting frame under `prefers-reduced-motion: reduce`.
-- **Form-free 2-column editorial Contact section (C-3, R-05, R-31):** Replaces a static-site contact form and redundant email action buttons with a quiet heading/note column paired beside a `1px`-ruled 4-channel ledger (Email, GitHub, LinkedIn, Phone) so every real contact link is directly accessible without visual clutter.
+- **Top-level `<header>`, `<main>`, `<footer>` landmarks plus skip link:** Ensures screen-reader landmark navigation and keyboard jumping work cleanly across every breakpoint.
+- **Brisk `150ms` to `240ms` explicit transitions with reduced-motion gating:** Supports MOTION 2 tactile feedback with named CSS properties only (never wildcard transitions) and respects vestibular preferences.
+- **Fluted Architectural Glass Light-Field (`components/HeroFlutedGlass.tsx`):** Replaces UI-heavy hero widgets with a progressive WebGL2/WebGL1/Canvas2D architectural fluted glass optical stage over the `hero-studio.webp` instant-LCP fallback. Refractions execute a bounded 2.5s entrance sweep and settle cleanly to 0% idle GPU (zero endless loop and no pause/play chrome), wake smoothly at 60fps on pointer/touch movement, tap aperture pulses, or scroll, pause off-screen or in hidden tabs, maintain Dark and Light studio palette parity, and drop to a crisp static resting frame under `prefers-reduced-motion: reduce`.
+- **Form-free 2-column editorial Contact section:** Replaces a static-site contact form and redundant email action buttons with a quiet heading/note column paired beside a `1px`-ruled 4-channel ledger (Email, GitHub, LinkedIn, Phone) so every real contact link is directly accessible without visual clutter.
 - **Sakuga VFX button reactions (`lib/sakuga-vfx.ts`, `components/SakugaButton.tsx`):** Preserves the studio resting appearance of all native buttons and links (`4px` radii, vermilion primary fills, borderless nav controls) while layering spring squash/overshoot physics and cel-shaded Canvas 2D anime reactions adapted from [Sakuga VFX](https://github.com/finktheartist/sakuga-vfx) (Justin Finkelman, MIT License) in its original anime palette without manga SFX lettering. Full impact reactions (1-frame color inversion, behind-button burst, shards, corner puffs, smoke rings) run on the primary Hero and Featured Project CTAs (with a `180ms` smooth-scroll beat on `#projects`), while lighter secondary squash + edge-aware corner ticks run on utility buttons (`TopNav` language/theme/menu, floating back-to-top, archive reset filter). Explicit user clicks remain active regardless of OS reduced-motion settings, and the rAF clock stops at `0%` idle CPU/GPU once springs and particles settle.
 

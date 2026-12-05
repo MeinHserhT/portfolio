@@ -19,9 +19,6 @@ npm install
 # Run the development server
 npm run dev
 
-# Run unit tests (Node built-in test runner)
-node --test lib/*.test.ts
-
 # Lint and build for production
 npm run lint
 npm run build
