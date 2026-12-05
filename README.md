@@ -28,4 +28,4 @@ See [DESIGN.md](./DESIGN.md) for the full design system specification, verified 
 
 ## Credits
 
-- **Button VFX:** Adapted from [**Sakuga VFX**](https://finktheartist.tech/sakuga-vfx) ([GitHub repository](https://github.com/finktheartist/sakuga-vfx)) by **Justin Finkelman**, licensed under the [MIT License](https://github.com/finktheartist/sakuga-vfx/blob/main/LICENSE). The core spring physics and cel-shaded Canvas 2D button reactions (`lib/sakuga-vfx.ts`) are adapted for React/TypeScript without the Japanese manga SFX lettering (`ドン!`, `カチッ`, etc.) and with an idle-zero animation loop.
+- **Button VFX:** Adapted from [Sakuga VFX](https://github.com/finktheartist/sakuga-vfx) by Justin Finkelman ([MIT License](https://github.com/finktheartist/sakuga-vfx/blob/main/LICENSE)).
