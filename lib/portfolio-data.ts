@@ -94,8 +94,6 @@ export interface PortfolioContent {
     currentFocus: string;
     primaryCta: string;
     secondaryCta: string;
-    artworkAlt: string;
-    portraitAlt: string;
   };
   projectsSection: {
     title: string;
@@ -143,32 +141,6 @@ export interface PortfolioContent {
   };
   backToTopLabel: string;
 }
-
-export const BANNED_BUZZWORDS = [
-  'ai-powered',
-  'ai powered',
-  'next-gen',
-  'next generation',
-  'revolutionary',
-  'elevate',
-  'empower',
-  'seamless',
-  'robust',
-  'passionate',
-  'cutting-edge',
-  'cutting edge',
-  'unlock',
-  'craft',
-  'delve',
-  'synergy',
-  'solutions-driven',
-  'game-changer',
-  'ultimate',
-  'effortless',
-  'reimagined',
-  'world-class',
-  'industry-leading',
-] as const;
 
 export const HERO_CONTENT = {
   name: 'Vo Ngoc Minh',
@@ -402,13 +374,7 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
       openMenuLabel: 'Open navigation menu',
       closeMenuLabel: 'Close navigation menu',
     },
-    hero: {
-      ...HERO_CONTENT,
-      artworkAlt:
-        'Interactive monochrome halftone and ASCII artwork of a left-handed badminton jump smash with a vermilion shuttlecock accent',
-      portraitAlt:
-        'Interactive monochrome halftone and ASCII artwork of a left-handed badminton jump smash with a vermilion shuttlecock accent',
-    },
+    hero: HERO_CONTENT,
     projectsSection: {
       title: 'A tab organizer and a real-time Xiangqi game',
       description:
@@ -501,10 +467,6 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
       currentFocus: 'TDCX (Dự án Google) · Ứng dụng Web & Hệ thống Tracking',
       primaryCta: 'Xem dự án tiêu biểu',
       secondaryCta: 'Gửi tin nhắn',
-      artworkAlt:
-        'Tác phẩm halftone và ASCII đơn sắc tương tác mô tả cú nhảy đập cầu lông tay trái với điểm nhấn cầu đỏ son',
-      portraitAlt:
-        'Tác phẩm halftone và ASCII đơn sắc tương tác mô tả cú nhảy đập cầu lông tay trái với điểm nhấn cầu đỏ son',
     },
     projectsSection: {
       title: 'Một trình quản lý tab và một bàn cờ tướng trực tuyến',
@@ -743,124 +705,4 @@ export function filterArchiveItems(
     return items;
   }
   return items.filter((item) => item.category === category);
-}
-
-export function collectAllVisibleStrings(): string[] {
-  const strings: string[] = [
-    CONTACT_DETAILS.email,
-    CONTACT_DETAILS.phoneDisplay,
-    CONTACT_DETAILS.linkedinDisplay,
-    CONTACT_DETAILS.githubDisplay,
-    CONTACT_DETAILS.location,
-  ];
-
-  for (const locale of ['en', 'vi'] as const) {
-    const content = PORTFOLIO_COPY[locale];
-    strings.push(
-      content.meta.title,
-      content.meta.description,
-      content.nav.primaryLabel,
-      content.nav.mobileLabel,
-      content.nav.skipToContent,
-      ...Object.values(content.nav.links),
-      content.nav.themeTooltip,
-      content.nav.themeAriaLabel,
-      content.nav.languageTooltip,
-      content.nav.languageAriaLabel,
-      content.nav.emailCta,
-      content.nav.menuButtonLabel,
-      content.nav.closeButtonLabel,
-      content.nav.openMenuLabel,
-      content.nav.closeMenuLabel,
-      content.hero.name,
-      content.hero.headline,
-      content.hero.subheadline,
-      content.hero.location,
-      content.hero.currentFocus,
-      content.hero.primaryCta,
-      content.hero.secondaryCta,
-      content.hero.artworkAlt,
-      content.hero.portraitAlt,
-      content.projectsSection.title,
-      content.projectsSection.description,
-      content.projectsSection.opensInNewTab,
-      content.projectsSection.imageLoadingLabel,
-      content.projectsSection.imageErrorLabel,
-      content.capabilitiesSection.title,
-      content.capabilitiesSection.description,
-      content.archiveSection.title,
-      content.archiveSection.filterGroupLabel,
-      ...Object.values(content.archiveSection.categoryLabels),
-      content.archiveSection.showingPrefix,
-      content.archiveSection.showingConnector,
-      content.archiveSection.emptyState,
-      content.archiveSection.emptyStateTitle,
-      content.archiveSection.emptyStateDescription,
-      content.archiveSection.resetFilterLabel,
-      content.archiveSection.expandLabel,
-      content.archiveSection.collapseLabel,
-      content.experienceSection.title,
-      content.experienceSection.description,
-      content.experienceSection.educationHeading,
-      content.experienceSection.education.institution,
-      content.experienceSection.education.degree,
-      content.experienceSection.education.period,
-      content.experienceSection.education.location,
-      content.contactSection.title,
-      content.contactSection.description,
-      ...Object.values(content.contactSection.labels),
-      content.backToTopLabel
-    );
-
-    for (const p of content.projectsSection.items) {
-      strings.push(p.title, p.period, p.summary, p.liveCta, p.imageAlt, ...p.stack, ...p.highlights);
-      if (p.repoCta) strings.push(p.repoCta);
-    }
-    for (const c of content.capabilitiesSection.items) {
-      strings.push(c.category, c.description, ...c.skills);
-    }
-    for (const a of content.archiveSection.items) {
-      strings.push(a.title, a.organization, a.period, a.category, ...a.highlights, ...a.technologies);
-    }
-    for (const e of content.experienceSection.items) {
-      strings.push(e.organization, e.role, e.period, e.location, e.summary, ...e.highlights);
-    }
-  }
-
-  return strings;
-}
-
-export function auditCopyCompliance(texts: string[]): {
-  hasEmDash: boolean;
-  emDashMatches: string[];
-  hasSpacedEnDash: boolean;
-  spacedEnDashMatches: string[];
-  buzzwordMatches: string[];
-} {
-  const emDashMatches: string[] = [];
-  const spacedEnDashMatches: string[] = [];
-  const buzzwordMatches: string[] = [];
-
-  for (const text of texts) {
-    if (text.includes('\u2014')) {
-      emDashMatches.push(text);
-    }
-    if (text.includes(' \u2013 ') || text.includes('\u2013')) {
-      spacedEnDashMatches.push(text);
-    }
-    const lower = text.toLowerCase();
-    for (const word of BANNED_BUZZWORDS) {
-      if (lower.includes(word.toLowerCase())) {
-        buzzwordMatches.push(`${word} in "${text}"`);
-      }
-    }
-  }
-
-  return {
-    hasEmDash: emDashMatches.length > 0,
-    emDashMatches,
-    hasSpacedEnDash: spacedEnDashMatches.length > 0,
-    spacedEnDashMatches,
-    buzzwordMatches,
-  };
 }
