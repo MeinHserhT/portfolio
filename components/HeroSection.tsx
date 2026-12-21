@@ -2,12 +2,11 @@
 
 import { useRef } from 'react';
 import dynamic from 'next/dynamic';
-import Image from 'next/image';
 import { SAKUGA_HERO_SCROLL_DELAY_MS } from '@/lib/sakuga-vfx';
 import { useLanguage } from './LanguageProvider';
 import { SakugaPrimaryAnchor } from './SakugaButton';
 
-const HeroFlutedGlass = dynamic(() => import('./HeroFlutedGlass'), {
+const HeroBadmintonAscii = dynamic(() => import('./HeroBadmintonAscii'), {
   ssr: false,
 });
 
@@ -15,6 +14,15 @@ export default function HeroSection() {
   const { copy } = useLanguage();
   const { hero } = copy;
   const sectionRef = useRef<HTMLElement>(null);
+  const focusParts = hero.currentFocus.split(' · ');
+  const primaryMetaLine =
+    focusParts.length > 1
+      ? `${hero.location} · ${focusParts[0]}`
+      : hero.location;
+  const secondaryMetaLine =
+    focusParts.length > 1
+      ? focusParts.slice(1).join(' · ')
+      : hero.currentFocus;
 
   return (
     <section
@@ -26,24 +34,10 @@ export default function HeroSection() {
         aria-hidden="true"
         className="pointer-events-none select-none absolute inset-0 -z-10 overflow-hidden"
       >
-        {/* Instant-LCP static architectural base layer and no-JS fallback */}
-        <Image
-          src="/assets/hero-studio.webp"
-          alt=""
-          width={1376}
-          height={768}
-          priority
-          fetchPriority="high"
-          sizes="100vw"
-          className="w-full h-full object-cover object-[86%_center] sm:object-right opacity-[0.22] dark:opacity-100"
-        />
-        <div className="absolute inset-0 bg-[linear-gradient(90deg,var(--bg)_0%,color-mix(in_srgb,var(--bg)_95%,transparent)_56%,color-mix(in_srgb,var(--bg)_62%,transparent)_100%)] dark:bg-[linear-gradient(90deg,color-mix(in_srgb,var(--bg)_94%,transparent)_0%,color-mix(in_srgb,var(--bg)_86%,transparent)_68%,color-mix(in_srgb,var(--bg)_70%,transparent)_100%)] sm:dark:bg-[linear-gradient(90deg,color-mix(in_srgb,var(--bg)_88%,transparent)_0%,color-mix(in_srgb,var(--bg)_56%,transparent)_48%,transparent_88%)]" />
-        <div className="absolute inset-0 bg-[linear-gradient(180deg,color-mix(in_srgb,var(--bg)_92%,transparent)_0%,transparent_22%,transparent_76%,var(--bg)_100%)] dark:bg-[linear-gradient(180deg,color-mix(in_srgb,var(--bg)_72%,transparent)_0%,color-mix(in_srgb,var(--bg)_68%,transparent)_42%,color-mix(in_srgb,var(--bg)_86%,transparent)_76%,var(--bg)_100%)] sm:dark:bg-[linear-gradient(180deg,color-mix(in_srgb,var(--bg)_72%,transparent)_0%,transparent_20%,transparent_76%,var(--bg)_100%)]" />
-
-        <HeroFlutedGlass sectionRef={sectionRef} />
+        <HeroBadmintonAscii sectionRef={sectionRef} />
       </div>
 
-      <div className="max-w-[1160px] mx-auto px-4 sm:px-8 pt-28 sm:pt-36 pb-16 sm:pb-24 min-h-dvh flex flex-col justify-end">
+      <div className="max-w-[1160px] mx-auto px-4 sm:px-8 pt-28 sm:pt-36 pb-16 sm:pb-24 lg:pt-36 lg:pb-10 min-h-svh flex flex-col justify-end lg:justify-center">
         <div className="w-full">
           <h1
             id="hero-heading"
@@ -61,12 +55,16 @@ export default function HeroSection() {
           </div>
 
           <div className="rise [animation-delay:140ms] mt-7 sm:mt-9 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8">
-            <div className="min-w-0 max-w-[52ch]">
-              <p className="text-[length:var(--text-body)] text-[var(--ink-secondary)] leading-[1.65]">
+            <div className="min-w-0">
+              <p className="max-w-[52ch] text-[length:var(--text-body)] text-[var(--ink-secondary)] leading-[1.65]">
                 {hero.subheadline}
               </p>
               <p className="mt-4 text-[length:var(--text-sm)] text-[var(--ink-muted)] leading-[1.5]">
-                {hero.location} · {hero.currentFocus}
+                <span className="block sm:inline">{primaryMetaLine}</span>
+                <span className="hidden sm:inline" aria-hidden="true">
+                  {' · '}
+                </span>
+                <span className="block sm:inline">{secondaryMetaLine}</span>
               </p>
             </div>
 

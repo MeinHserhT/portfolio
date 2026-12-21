@@ -405,9 +405,9 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
     hero: {
       ...HERO_CONTENT,
       artworkAlt:
-        'Fluted architectural glass refracting vermilion and cool silver light over dark slate planes',
+        'Interactive monochrome halftone and ASCII artwork of a left-handed badminton jump smash with a vermilion shuttlecock accent',
       portraitAlt:
-        'Fluted architectural glass refracting vermilion and cool silver light over dark slate planes',
+        'Interactive monochrome halftone and ASCII artwork of a left-handed badminton jump smash with a vermilion shuttlecock accent',
     },
     projectsSection: {
       title: 'A tab organizer and a real-time Xiangqi game',
@@ -502,9 +502,9 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
       primaryCta: 'Xem dự án tiêu biểu',
       secondaryCta: 'Gửi tin nhắn',
       artworkAlt:
-        'Kính kiến trúc sọc dọc khúc xạ ánh sáng đỏ son và bạc lạnh trên nền đá xám tối',
+        'Tác phẩm halftone và ASCII đơn sắc tương tác mô tả cú nhảy đập cầu lông tay trái với điểm nhấn cầu đỏ son',
       portraitAlt:
-        'Kính kiến trúc sọc dọc khúc xạ ánh sáng đỏ son và bạc lạnh trên nền đá xám tối',
+        'Tác phẩm halftone và ASCII đơn sắc tương tác mô tả cú nhảy đập cầu lông tay trái với điểm nhấn cầu đỏ son',
     },
     projectsSection: {
       title: 'Một trình quản lý tab và một bàn cờ tướng trực tuyến',
