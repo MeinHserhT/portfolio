@@ -11,8 +11,8 @@ import {
    Adapted from Bencho's AsciiWake by Lorenzo Cabra
    https://bencho.dev/blocks/ascii-wake (MIT License, https://bencho.dev/licence)
 
-   A badminton jump-smash silhouette drawn in ink dots, the dots
-   varying with directional studio shading like a halftone. The
+   An upper-body badminton ready-to-strike silhouette drawn in ink dots,
+   the dots varying with directional studio shading like a halftone. The
    pointer drags a wake through it: right under the hand the
    characters thicken to their densest and stay that way while
    the hand rests, and along the path it came from they thin back
@@ -58,6 +58,7 @@ const COLD = 0.04;
 const RING_S = 2.2;
 
 const ACTIVE_ALPHA = 0.18;
+const ACCENT_ALPHA = 0.42;
 const MOBILE_BREAKPOINT = 640;
 const DESKTOP_BREAKPOINT = 1024;
 const CONTENT_MAX_WIDTH = 1160;
@@ -86,16 +87,20 @@ interface RingWave {
   t: number;
 }
 
-/* -- the shape: badminton jump-smash silhouette -----------
+/* -- the shape: upper-body badminton ready-to-strike ------
    The dots are the ink, so which plane is dense depends on the
    page: on dark the dots are light and the lit plane is the
    dense one; on light they are dark, so it is printed like a
    halftone -- the lit plane sparse, the shaded side dense, while
    preserving crisp dark ink along the slender racket rim and
-   shaft. The shuttlecock stays vivid in the accent colour. */
+   shaft. The shuttlecock keeps a sculpted accent tone range so
+   the solid cork, collar, and feathered ribs stay crisp. */
 function toneDensity(lum: number, dark: boolean, isAccent: boolean): number {
   const l = clamp(lum, 0, 1);
-  if (isAccent) return 0.86 + 0.14 * l;
+  if (isAccent) {
+    const t = l * l;
+    return dark ? 0.06 + 0.94 * t : 0.08 + 0.92 * t;
+  }
   if (dark) return 0.24 + 0.76 * l;
   let density = 0.26 + 0.74 * clamp(1.05 - l, 0, 1);
   if (l >= 0.9) {
@@ -125,7 +130,7 @@ function computeStageBox(
     left = W * 0.06;
     right = W * 0.94;
     top = Math.max(80, H * 0.095);
-    bottom = H * 0.375;
+    bottom = H * 0.4;
     if (headingTop !== undefined && Number.isFinite(headingTop)) {
       const minBottom = Math.min(bottom, top + 64);
       bottom = Math.min(bottom, Math.max(minBottom, headingTop - 32));
@@ -133,27 +138,43 @@ function computeStageBox(
     biasX = 0.52;
     biasY = 0.5;
   } else if (W >= DESKTOP_BREAKPOINT) {
+    const containerLeft = Math.max(
+      CONTENT_GUTTER,
+      (W - CONTENT_MAX_WIDTH) * 0.5 + CONTENT_GUTTER
+    );
     const rightEdge = Math.min(
       W - CONTENT_GUTTER,
       (W + CONTENT_MAX_WIDTH) * 0.5 - CONTENT_GUTTER
     );
-    left = W * 0.46;
+    const containerW = Math.max(0, rightEdge - containerLeft);
+    left = Math.max(W * 0.5, containerLeft + containerW * 0.58);
     right = Math.max(left + 120, rightEdge);
-    top = Math.max(72, H * 0.11);
+    top = Math.max(76, H * 0.105);
     bottom = H * 0.8;
     if (ctaTop !== undefined && Number.isFinite(ctaTop)) {
       const minBottom = Math.min(bottom, top + 180);
       bottom = Math.min(bottom, Math.max(minBottom, ctaTop - 44));
     }
     biasX = 1;
-    biasY = 0.44;
+    biasY = 0.46;
   } else {
-    left = W * 0.44;
-    right = W * 0.97;
-    top = Math.max(72, H * 0.09);
-    bottom = H * 0.78;
-    biasX = 0.62;
-    biasY = 0.32;
+    left = W * 0.46;
+    right = W * 0.96;
+    top = Math.max(76, H * 0.09);
+    bottom = H * 0.76;
+    if (
+      headingTop !== undefined &&
+      Number.isFinite(headingTop) &&
+      headingTop - 32 >= top + 190
+    ) {
+      left = W * 0.22;
+      bottom = Math.min(H * 0.54, headingTop - 32);
+      biasX = 0.72;
+      biasY = 0.5;
+    } else {
+      biasX = 0.7;
+      biasY = 0.34;
+    }
   }
 
   const availW = Math.max(0, right - left);
@@ -302,13 +323,13 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
 
       let headingTop: number | undefined;
       let ctaTop: number | undefined;
-      if (mobile) {
+      if (W < DESKTOP_BREAKPOINT) {
         const el = host.querySelector<HTMLElement>('#hero-heading');
         if (el) {
           const top = el.getBoundingClientRect().top - rect.top;
           if (Number.isFinite(top) && top > 0) headingTop = Math.round(top);
         }
-      } else if (W >= DESKTOP_BREAKPOINT) {
+      } else {
         const el = host.querySelector<HTMLElement>('a[href="#projects"]');
         if (el) {
           const top = el.getBoundingClientRect().top - rect.top;
@@ -378,10 +399,10 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
           for (let i = 0; i < s.cols; i++) {
             const cx = ox + (i + 0.5 + rowShift) * s.cw;
             const sample = sampleBadmintonField((cx - box.x) * invW, v);
-            if (sample.alpha < ACTIVE_ALPHA) continue;
+            const isAccent = Boolean(sample.isAccent);
+            if (sample.alpha < (isAccent ? ACCENT_ALPHA : ACTIVE_ALPHA)) continue;
             const k = j * s.cols + i;
             const lum = clamp(sample.lum, 0, 1);
-            const isAccent = Boolean(sample.isAccent);
             s.lums[k] = lum;
             s.accents[k] = isAccent ? 1 : 0;
             s.mask[k] = toneDensity(lum, s.dark, isAccent);
