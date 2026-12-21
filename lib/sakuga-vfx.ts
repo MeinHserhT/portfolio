@@ -5,7 +5,7 @@
  * https://finktheartist.tech/sakuga-vfx
  * https://github.com/finktheartist/sakuga-vfx
  *
- * MIT License — Copyright (c) 2026 Justin Finkelman
+ * MIT License - Copyright (c) 2026 Justin Finkelman
  *
  * Adaptations for this portfolio:
  * - Omits all traced Japanese SFX lettering paths (ドン!, カチッ, etc.).
@@ -17,9 +17,9 @@
  *   edge-aware secondary tick placement so effects never clip off-screen.
  */
 
-export const TAU = Math.PI * 2;
+const TAU = Math.PI * 2;
 
-export const SAKUGA_PALETTE = {
+const SAKUGA_PALETTE = {
   fill: '#ffffff',
   shade: '#b8b3ff',
   line: '#5a4fd8',
@@ -27,7 +27,7 @@ export const SAKUGA_PALETTE = {
   ink: '#1d1a4a',
 } as const;
 
-export const SAKUGA_IMPACT_MS = 190;
+const SAKUGA_IMPACT_MS = 190;
 export const SAKUGA_HERO_SCROLL_DELAY_MS = 180;
 
 export type SakugaButtonVariant = 'primary' | 'secondary';
@@ -40,14 +40,14 @@ export interface SakugaButtonOptions {
   backCanvas?: HTMLCanvasElement | null;
 }
 
-export interface PointRect {
+interface PointRect {
   x: number;
   y: number;
   w: number;
   h: number;
 }
 
-export interface SecondaryTickAnchor {
+interface SecondaryTickAnchor {
   fx: number;
   fy: number;
   offsetX: number;
@@ -55,31 +55,27 @@ export interface SecondaryTickAnchor {
   dir: number;
 }
 
-export function clamp(value: number, min = 0, max = 1): number {
+function clamp(value: number, min = 0, max = 1): number {
   return Math.min(max, Math.max(min, value));
 }
 
-export function lerp(a: number, b: number, t: number): number {
-  return a + (b - a) * t;
-}
-
-export function rnd(a = 1, b?: number): number {
+function rnd(a = 1, b?: number): number {
   return b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 }
 
-export function easeOutCubic(t: number): number {
+function easeOutCubic(t: number): number {
   return 1 - (1 - t) ** 3;
 }
 
-export function easeInCubic(t: number): number {
+function easeInCubic(t: number): number {
   return t * t * t;
 }
 
-export function easeOutBack(t: number): number {
+function easeOutBack(t: number): number {
   return 1 + 2.70158 * (t - 1) ** 3 + 1.70158 * (t - 1) ** 2;
 }
 
-export class Spring {
+class Spring {
   x: number;
   v: number;
   to: number;
@@ -106,7 +102,7 @@ export class Spring {
   }
 }
 
-export function isSpringSettled(
+function isSpringSettled(
   spring: Pick<Spring, 'x' | 'v' | 'to'>,
   posTolerance = 0.001,
   velTolerance = 0.01
@@ -117,7 +113,7 @@ export function isSpringSettled(
   );
 }
 
-export function formatSquashTransform(
+function formatSquashTransform(
   y: number,
   pop: number,
   tilt: number,
@@ -134,7 +130,7 @@ export function formatSquashTransform(
  * Picks a visible corner & fan direction for secondary button ticks so buttons
  * hugging the top header or right viewport edge never launch ticks off-screen.
  */
-export function resolveSecondaryTickAnchor(
+function resolveSecondaryTickAnchor(
   rect: { top: number; right: number; bottom: number; left: number },
   viewportWidth: number,
   viewportHeight: number
@@ -191,7 +187,6 @@ class SakugaRuntime {
   private now = 0;
   private lastFrameMs = 0;
   private running = false;
-  private rafId = 0;
   private dpr = 1;
   private resizeBound = false;
 
@@ -206,24 +201,6 @@ class SakugaRuntime {
   private readonly layers: Layer[] = [this.front];
   private readonly steppers = new Set<Stepper>();
   private readonly timers: ScheduledTimer[] = [];
-
-  get isRunning(): boolean {
-    return this.running;
-  }
-
-  get activeParticleCount(): number {
-    let count = 0;
-    for (const layer of this.layers) count += layer.live.length;
-    return count;
-  }
-
-  get activeStepperCount(): number {
-    return this.steppers.size;
-  }
-
-  get pendingTimerCount(): number {
-    return this.timers.length;
-  }
 
   private ensureFront(): void {
     if (typeof window === 'undefined' || typeof document === 'undefined') return;
@@ -305,7 +282,7 @@ class SakugaRuntime {
     this.steppers.delete(stepper);
   }
 
-  advance(dt: number): void {
+  private advance(dt: number): void {
     this.now += dt;
 
     if (this.timers.length > 0) {
@@ -399,17 +376,16 @@ class SakugaRuntime {
     this.advance(dt);
     if (this.isIdle()) {
       this.running = false;
-      this.rafId = 0;
       return;
     }
-    this.rafId = window.requestAnimationFrame(this.loop);
+    window.requestAnimationFrame(this.loop);
   };
 
   private start(): void {
     if (this.running || typeof window === 'undefined') return;
     this.running = true;
     this.lastFrameMs = performance.now();
-    this.rafId = window.requestAnimationFrame(this.loop);
+    window.requestAnimationFrame(this.loop);
   }
 }
 
@@ -1104,9 +1080,4 @@ export function attachSakugaButton(
     el.removeAttribute('data-sakuga-impact');
     el.style.transform = '';
   };
-}
-
-/** Factory exported for unit testing clock/particle lifecycle without touching the global DOM. */
-export function createSakugaRuntimeForTest(): SakugaRuntime {
-  return new SakugaRuntime();
 }

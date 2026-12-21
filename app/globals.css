@@ -31,8 +31,6 @@
   --accent-fg: #FFFFFF;
   --accent-text: #B82E10;
   --nav-scrolled: #F7F8FA;
-  --nav-bg: var(--nav-scrolled);
-  --row-tint: rgb(196 52 20 / 0.05);
   --error: #B42318;
   --success: #136B3A;
 }
@@ -53,8 +51,6 @@
   --accent-fg: #0B0E11;
   --accent-text: #FF7A59;
   --nav-scrolled: #0B0E11;
-  --nav-bg: var(--nav-scrolled);
-  --row-tint: rgb(232 74 39 / 0.08);
   --error: #FF7A70;
   --success: #52D18A;
 }
@@ -161,18 +157,6 @@ html.theme-switching *::after {
   }
 }
 
-.press {
-  transition:
-    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
-    color 180ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.press:active {
-  transform: scale(0.98);
-}
-
 .collapsible {
   display: grid;
   grid-template-rows: 0fr;
@@ -195,58 +179,6 @@ html.theme-switching *::after {
 
 .collapsible[data-open='true'] > .collapsible-inner {
   transform: translateY(0);
-}
-
-.draw-line {
-  position: relative;
-  transition: color 180ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.draw-line::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  background: currentColor;
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.draw-line[aria-current]::after {
-  background: var(--accent-text);
-}
-
-.draw-line:focus-visible::after,
-.draw-line[aria-current]::after {
-  transform: scaleX(1);
-}
-
-.row {
-  position: relative;
-  isolation: isolate;
-}
-
-.row::before {
-  content: '';
-  position: absolute;
-  inset: 0 -0.75rem;
-  z-index: -1;
-  background: var(--row-tint);
-  opacity: 0;
-  transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-@media (hover: hover) {
-  .draw-line:hover::after {
-    transform: scaleX(1);
-  }
-
-  .row:hover::before {
-    opacity: 1;
-  }
 }
 
 @keyframes skeleton {
@@ -318,15 +250,6 @@ canvas.sakuga-back-canvas {
 }
 
 /* == ASCII wake ========================================== */
-.asc {
-  position: relative;
-  cursor: pointer;
-  touch-action: none;
-  -webkit-tap-highlight-color: transparent;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
 .asc-canvas {
   display: block;
   color: var(--ink);

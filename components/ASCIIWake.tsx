@@ -37,16 +37,21 @@ import {
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 /* lightest to densest; the first is always a blank */
-export const RAMPS = {
-  Classic: [' ', '.', ':', '-', '=', '+', '*', '#', '%', '@'],
-  Blocks: [' ', '·', '░', '▒', '▓', '█'],
-  Dots: [' ', '·', '•', '●'],
-  Binary: [' ', '.', ':', '0', '1'],
-} as const;
+const RAMP = [' ', '.', ':', '-', '=', '+', '*', '#', '%', '@'] as const;
+const RAMP_TOP = RAMP.length - 1;
 
 /* the face is the system's own monospace -- nothing downloaded */
 const MONO = `ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace`;
 
+/* how big a character is, px */
+const DESKTOP_SIZE = 10;
+const MOBILE_SIZE = 6.4;
+/* how wide the wake is, 0..100 */
+const REACH = 60;
+/* seconds for the wake to cool */
+const TRAIL = 1.2;
+/* how far the glyphs lean toward the hand, 0..100 */
+const PULL = 40;
 /* below this much heat a cell is the field: a dot */
 const COLD = 0.04;
 /* how long a press's ring takes to spread and fade, s */
@@ -66,11 +71,6 @@ const INTERACTIVE_SELECTOR =
 
 export interface AsciiWakeProps {
   sectionRef?: React.RefObject<HTMLElement | null>;
-  glyphs?: keyof typeof RAMPS | string;
-  size?: number;
-  reach?: number;
-  trail?: number;
-  pull?: number;
 }
 
 interface StageBox {
@@ -112,9 +112,7 @@ function computeStageBox(
   headingTop?: number,
   ctaTop?: number
 ): StageBox {
-  if (W <= 0 || H <= 0) {
-    return { x: 0, y: 0, width: 0, height: 0 };
-  }
+  if (W <= 0 || H <= 0) return { x: 0, y: 0, width: 0, height: 0 };
 
   let left: number;
   let right: number;
@@ -160,19 +158,11 @@ function computeStageBox(
 
   const availW = Math.max(0, right - left);
   const availH = Math.max(0, bottom - top);
-  if (availW <= 0 || availH <= 0) {
-    return { x: left, y: top, width: 0, height: 0 };
-  }
+  if (availW <= 0 || availH <= 0) return { x: left, y: top, width: 0, height: 0 };
 
-  let width: number;
-  let height: number;
-  if (availW / availH > BADMINTON_FIELD_ASPECT) {
-    height = availH;
-    width = height * BADMINTON_FIELD_ASPECT;
-  } else {
-    width = availW;
-    height = width / BADMINTON_FIELD_ASPECT;
-  }
+  const fitByHeight = availW / availH > BADMINTON_FIELD_ASPECT;
+  const height = fitByHeight ? availH : availW / BADMINTON_FIELD_ASPECT;
+  const width = fitByHeight ? height * BADMINTON_FIELD_ASPECT : availW;
 
   return {
     x: left + (availW - width) * biasX,
@@ -183,101 +173,17 @@ function computeStageBox(
 }
 
 function isInteractiveTarget(target: EventTarget | null): boolean {
-  if (!target) return false;
-  if (target instanceof Element) {
-    return Boolean(target.closest(INTERACTIVE_SELECTOR));
-  }
-  if (target instanceof Node && target.parentElement) {
-    return Boolean(target.parentElement.closest(INTERACTIVE_SELECTOR));
-  }
-  return false;
+  const el =
+    target instanceof Element
+      ? target
+      : target instanceof Node
+        ? target.parentElement
+        : null;
+  return Boolean(el?.closest(INTERACTIVE_SELECTOR));
 }
 
-function resolveRamp(glyphs: keyof typeof RAMPS | string): readonly string[] {
-  if (Object.prototype.hasOwnProperty.call(RAMPS, glyphs)) {
-    return RAMPS[glyphs as keyof typeof RAMPS];
-  }
-  return RAMPS.Classic;
-}
-
-export function AsciiWake({
-  sectionRef,
-  /* the ramp of glyphs */
-  glyphs = 'Classic',
-  /* how big a character is, px */
-  size = 10,
-  /* how wide the wake is, 0..100 */
-  reach = 60,
-  /* seconds for the wake to cool */
-  trail = 1.2,
-  /* how far the glyphs lean toward the hand, 0..100 */
-  pull = 40,
-}: AsciiWakeProps = {}) {
+export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
   const cv = useRef<HTMLCanvasElement>(null);
-  const knobs = useRef({ glyphs, size, reach, trail, pull });
-  const actionsRef = useRef<{
-    rebuild: () => void;
-    paint: () => void;
-  } | null>(null);
-
-  const st = useRef({
-    W: 0,
-    H: 0,
-    mobile: false,
-    dark: true,
-    reducedMotion: false,
-    visible: true,
-    ink: '#F2F4F7',
-    accent: '#E84A27',
-    crestAccent: '#FF6E4A',
-    stageX: 0,
-    stageY: 0,
-    stageW: 0,
-    stageH: 0,
-    cols: 0,
-    rows: 0,
-    cw: 0,
-    ch: 0,
-    ox: 0,
-    oy: 0,
-    font: '',
-    activeCells: 0,
-    lastHeadingTop: undefined as number | undefined,
-    lastCtaTop: undefined as number | undefined,
-    lastSize: size,
-    /* the wake, one number per cell */
-    heat: new Float32Array(0),
-    /* how far inside the shape each cell is, 0 outside to 1 */
-    mask: new Float32Array(0),
-    /* normalized studio luminance and shuttlecock accent flag per cell */
-    lums: new Float32Array(0),
-    accents: new Uint8Array(0),
-    /* the hand: where it is, where it was last stamped, and how
-       present it is (for the lean, which follows it out) */
-    hx: -999,
-    hy: -999,
-    lx: NaN,
-    ly: NaN,
-    near: 0,
-    inside: false,
-    /* rings going out from presses */
-    rings: [] as RingWave[],
-    deal: 0,
-    tick: 0,
-    raf: 0,
-    ratio: 1,
-  });
-
-  useEffect(() => {
-    const prevSize = knobs.current.size;
-    knobs.current = { glyphs, size, reach, trail, pull };
-    const actions = actionsRef.current;
-    if (!actions) return;
-    if (prevSize !== size) {
-      actions.rebuild();
-    }
-    actions.paint();
-  }, [glyphs, size, reach, trail, pull]);
 
   useEffect(() => {
     const canvas = cv.current;
@@ -288,13 +194,54 @@ export function AsciiWake({
     const g = canvas.getContext('2d');
     if (!g) return;
 
-    const s = st.current;
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     let disposed = false;
 
-    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-    s.reducedMotion = motionQuery.matches;
-    canvas.dataset.reducedMotion = s.reducedMotion ? 'true' : 'false';
-    canvas.dataset.rafActive = 'false';
+    const s = {
+      W: 0,
+      H: 0,
+      mobile: false,
+      dark: true,
+      reducedMotion: motionQuery.matches,
+      visible: true,
+      ink: '#F2F4F7',
+      accent: '#E84A27',
+      crestAccent: '#FF6E4A',
+      stageX: 0,
+      stageY: 0,
+      stageW: 0,
+      stageH: 0,
+      cols: 0,
+      rows: 0,
+      cw: 0,
+      ch: 0,
+      ox: 0,
+      oy: 0,
+      font: '',
+      lastHeadingTop: undefined as number | undefined,
+      lastCtaTop: undefined as number | undefined,
+      /* the wake, one number per cell */
+      heat: new Float32Array(0),
+      /* how far inside the shape each cell is, 0 outside to 1 */
+      mask: new Float32Array(0),
+      /* normalized studio luminance and shuttlecock accent flag per cell */
+      lums: new Float32Array(0),
+      accents: new Uint8Array(0),
+      /* the hand: where it is, where it was last stamped, and how
+         present it is (for the lean, which follows it out) */
+      hx: -999,
+      hy: -999,
+      lx: NaN,
+      ly: NaN,
+      near: 0,
+      inside: false,
+      /* rings going out from presses */
+      rings: [] as RingWave[],
+      deal: 0,
+      tick: 0,
+      raf: 0,
+      ratio: 1,
+    };
 
     /* which way round the shading reads: is the ink light (a dark page)? */
     const readPalette = () => {
@@ -304,15 +251,14 @@ export function AsciiWake({
         rgb && rgb.length >= 3
           ? rgb[0] * 0.299 + rgb[1] * 0.587 + rgb[2] * 0.114 > 128
           : document.documentElement.classList.contains('dark');
-      const rootStyles = getComputedStyle(document.documentElement);
       const accent =
-        rootStyles.getPropertyValue('--accent').trim() ||
-        (dark ? '#E84A27' : '#C43414');
+        getComputedStyle(document.documentElement)
+          .getPropertyValue('--accent')
+          .trim() || (dark ? '#E84A27' : '#C43414');
       s.dark = dark;
       s.ink = inkStr || (dark ? '#F2F4F7' : '#0E1318');
       s.accent = accent;
       s.crestAccent = dark ? '#FF6E4A' : accent;
-      canvas.dataset.theme = dark ? 'dark' : 'light';
     };
 
     const retone = () => {
@@ -324,8 +270,7 @@ export function AsciiWake({
 
     /* the wake's width: one cell's worth at 0, a broad swathe at 100 */
     const radius = () =>
-      (12 + (clamp(knobs.current.reach, 0, 100) / 100) * 58) *
-      clamp(s.stageW / 320, 0.85, 1.55);
+      (12 + (REACH / 100) * 58) * clamp(s.stageW / 320, 0.85, 1.55);
 
     const isNearStage = (x: number, y: number, margin: number) =>
       s.stageW > 0 &&
@@ -336,15 +281,10 @@ export function AsciiWake({
       y <= s.stageY + s.stageH + margin;
 
     const isSettled = () => {
-      let warm = 0;
       for (let k = 0; k < s.heat.length; k++) {
-        if (s.heat[k] > warm) {
-          warm = s.heat[k];
-          break;
-        }
+        if (s.heat[k] > 0) return false;
       }
       return (
-        warm === 0 &&
         s.rings.length === 0 &&
         Math.abs((s.inside ? 1 : 0) - s.near) < 0.004
       );
@@ -363,15 +303,15 @@ export function AsciiWake({
       let headingTop: number | undefined;
       let ctaTop: number | undefined;
       if (mobile) {
-        const headingEl = host.querySelector<HTMLElement>('#hero-heading');
-        if (headingEl) {
-          const top = headingEl.getBoundingClientRect().top - rect.top;
+        const el = host.querySelector<HTMLElement>('#hero-heading');
+        if (el) {
+          const top = el.getBoundingClientRect().top - rect.top;
           if (Number.isFinite(top) && top > 0) headingTop = Math.round(top);
         }
       } else if (W >= DESKTOP_BREAKPOINT) {
-        const ctaEl = host.querySelector<HTMLElement>('a[href="#projects"]');
-        if (ctaEl) {
-          const top = ctaEl.getBoundingClientRect().top - rect.top;
+        const el = host.querySelector<HTMLElement>('a[href="#projects"]');
+        if (el) {
+          const top = el.getBoundingClientRect().top - rect.top;
           if (Number.isFinite(top) && top > 0) ctaTop = Math.round(top);
         }
       }
@@ -383,7 +323,6 @@ export function AsciiWake({
         r === s.ratio &&
         headingTop === s.lastHeadingTop &&
         ctaTop === s.lastCtaTop &&
-        knobs.current.size === s.lastSize &&
         s.cols > 0
       ) {
         return false;
@@ -395,14 +334,13 @@ export function AsciiWake({
       s.mobile = mobile;
       s.lastHeadingTop = headingTop;
       s.lastCtaTop = ctaTop;
-      s.lastSize = knobs.current.size;
 
       canvas.width = Math.round(W * r);
       canvas.height = Math.round(H * r);
 
       readPalette();
 
-      const effSize = mobile ? 6.4 : knobs.current.size;
+      const effSize = mobile ? MOBILE_SIZE : DESKTOP_SIZE;
       /* rows a little tighter than the face's own leading, so the
          resting dots sit on an even grid rather than in stripes */
       s.ch = effSize * 0.82;
@@ -417,7 +355,8 @@ export function AsciiWake({
 
       s.cols =
         box.width > s.cw ? Math.max(0, Math.floor(box.width / s.cw - 0.5)) : 0;
-      s.rows = box.height > s.ch ? Math.max(0, Math.floor(box.height / s.ch)) : 0;
+      s.rows =
+        box.height > s.ch ? Math.max(0, Math.floor(box.height / s.ch)) : 0;
 
       const total = s.cols * s.rows;
       s.heat = new Float32Array(total);
@@ -429,7 +368,6 @@ export function AsciiWake({
       const ox = (s.ox = box.x + (box.width - (s.cols + 0.5) * s.cw) / 2);
       const oy = (s.oy = box.y + (box.height - s.rows * s.ch) / 2);
 
-      let active = 0;
       if (total > 0 && box.width > 0 && box.height > 0) {
         const invW = 1 / box.width;
         const invH = 1 / box.height;
@@ -439,8 +377,7 @@ export function AsciiWake({
           const rowShift = (j & 1) * 0.5;
           for (let i = 0; i < s.cols; i++) {
             const cx = ox + (i + 0.5 + rowShift) * s.cw;
-            const u = (cx - box.x) * invW;
-            const sample = sampleBadmintonField(u, v);
+            const sample = sampleBadmintonField((cx - box.x) * invW, v);
             if (sample.alpha < ACTIVE_ALPHA) continue;
             const k = j * s.cols + i;
             const lum = clamp(sample.lum, 0, 1);
@@ -448,13 +385,10 @@ export function AsciiWake({
             s.lums[k] = lum;
             s.accents[k] = isAccent ? 1 : 0;
             s.mask[k] = toneDensity(lum, s.dark, isAccent);
-            active++;
           }
         }
       }
 
-      s.activeCells = active;
-      canvas.dataset.activeCells = String(active);
       return true;
     };
 
@@ -489,9 +423,7 @@ export function AsciiWake({
       g.clearRect(0, 0, s.W + 1, s.H + 1);
       /* one ink for everything, the theme's own, with Signal Vermilion
          reserved for the shuttlecock and expanding press-ring crest */
-      const ink = s.ink;
-      const accent = s.accent;
-      const crestAccent = s.crestAccent;
+      const { ink, accent, crestAccent } = s;
       /* the resting dot: a real circle rather than a full stop, so
          it can be bigger than the face draws one */
       /* a halftone: the dot's AREA follows the density, up to nearly
@@ -500,13 +432,11 @@ export function AsciiWake({
       g.font = s.font;
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      const ramp = resolveRamp(knobs.current.glyphs);
-      const top = ramp.length - 1;
       /* the lean: up to most of a cell toward the hand, fading with
          distance over twice the wake's width; disabled under reduced
          motion so characters swap cleanly in place */
       const maxPull = s.reducedMotion ? 0 : s.mobile ? 9 : 14;
-      const lean = (clamp(knobs.current.pull, 0, 100) / 100) * s.near;
+      const lean = (PULL / 100) * s.near;
       const rad = radius();
       const far = rad * 2;
       const far2 = far * far;
@@ -566,9 +496,9 @@ export function AsciiWake({
           h *= 0.55 + 0.45 * m;
           const v = Math.min(1, h);
           /* the warm part shimmers, the cold field holds still */
-          let u = v * top + 0.5;
+          let u = v * RAMP_TOP + 0.5;
           if (h > COLD) u += (hash(k, s.deal) - 0.5) * 1.6 * Math.min(1, h * 2);
-          const idx = clamp(Math.floor(u), 1, top);
+          const idx = clamp(Math.floor(u), 1, RAMP_TOP);
           let x = cx;
           let yy = y;
           if (lean > 0.002 && maxPull > 0) {
@@ -596,7 +526,7 @@ export function AsciiWake({
             continue;
           }
           setFill(ringH > 0.24 ? crestAccent : isAccent ? accent : ink);
-          g.fillText(ramp[idx], x, yy);
+          g.fillText(RAMP[idx], x, yy);
         }
       }
 
@@ -610,25 +540,22 @@ export function AsciiWake({
         cancelAnimationFrame(s.raf);
         s.raf = 0;
       }
-      canvas.dataset.rafActive = 'false';
     };
 
     /* the loop runs only while the wake is warm or the hand is moving */
     const run = () => {
       if (disposed || !s.visible || document.hidden || !s.cols || s.raf) return;
       let prev = performance.now();
-      canvas.dataset.rafActive = 'true';
       const step = (t: number) => {
         if (disposed || !s.visible || document.hidden || !s.cols) {
           s.raf = 0;
-          canvas.dataset.rafActive = 'false';
           return;
         }
         const dt = Math.min(0.05, Math.max(0, (t - prev) / 1000));
         prev = t;
         /* the cooling: the same fraction off every cell, so a trail
            of seconds T is down to a twentieth after T */
-        const keep = Math.exp((-dt * 3) / Math.max(0.1, knobs.current.trail));
+        const keep = Math.exp((-dt * 3) / TRAIL);
         let warm = 0;
         for (let k = 0; k < s.heat.length; k++) {
           const h = s.heat[k] * keep;
@@ -648,16 +575,9 @@ export function AsciiWake({
           warm === 0 &&
           !s.rings.length &&
           Math.abs((s.inside ? 1 : 0) - s.near) < 0.004;
-        if (still) {
-          s.near = s.inside ? 1 : 0;
-        }
+        if (still) s.near = s.inside ? 1 : 0;
         paint();
-        if (still) {
-          s.raf = 0;
-          canvas.dataset.rafActive = 'false';
-        } else {
-          s.raf = requestAnimationFrame(step);
-        }
+        s.raf = still ? 0 : requestAnimationFrame(step);
       };
       s.raf = requestAnimationFrame(step);
     };
@@ -685,6 +605,15 @@ export function AsciiWake({
       }
     };
 
+    const releasePointer = () => {
+      delete host.dataset.ascHover;
+      const wasInside = s.inside;
+      s.inside = false;
+      s.lx = NaN;
+      s.ly = NaN;
+      if (wasInside || !isSettled()) run();
+    };
+
     /* the hand stamps along the whole line since its last frame, a
        stamp every third of a radius, so a flick is one stroke */
     const onPointerMove = (e: PointerEvent) => {
@@ -692,33 +621,20 @@ export function AsciiWake({
       const { x, y } = where(e);
 
       if (isInteractiveTarget(e.target) || y < TOP_NAV_HEIGHT) {
-        delete host.dataset.ascHover;
-        const wasInside = s.inside;
-        s.inside = false;
-        s.lx = NaN;
-        s.ly = NaN;
-        if (wasInside || !isSettled()) run();
+        releasePointer();
         return;
       }
 
       const rad = radius();
-      const overFigure = isNearStage(x, y, rad * 0.4);
-      if (overFigure) {
+      if (isNearStage(x, y, rad * 0.4)) {
         host.dataset.ascHover = 'true';
       } else {
         delete host.dataset.ascHover;
       }
 
-      const nearStage = isNearStage(x, y, rad * 2);
-      if (!nearStage) {
-        if (!Number.isNaN(s.lx)) {
-          stampStroke(s.lx, s.ly, x, y, rad);
-        }
-        const wasInside = s.inside;
-        s.inside = false;
-        s.lx = NaN;
-        s.ly = NaN;
-        if (wasInside || !isSettled()) run();
+      if (!isNearStage(x, y, rad * 2)) {
+        if (!Number.isNaN(s.lx)) stampStroke(s.lx, s.ly, x, y, rad);
+        releasePointer();
         return;
       }
 
@@ -733,12 +649,6 @@ export function AsciiWake({
       s.hy = y;
       s.inside = true;
       run();
-    };
-
-    const onPointerEnter = (e: PointerEvent) => {
-      s.lx = NaN;
-      s.ly = NaN;
-      onPointerMove(e);
     };
 
     const onPointerDown = (e: PointerEvent) => {
@@ -764,9 +674,7 @@ export function AsciiWake({
       }
 
       if (isNearStage(x, y, maxRingR + ringBand * 2.5)) {
-        if (s.rings.length >= MAX_RINGS) {
-          s.rings.shift();
-        }
+        if (s.rings.length >= MAX_RINGS) s.rings.shift();
         s.rings.push({ x, y, t: 0 });
         shouldRun = true;
       }
@@ -774,18 +682,8 @@ export function AsciiWake({
       if (shouldRun) run();
     };
 
-    const releasePointer = () => {
-      delete host.dataset.ascHover;
-      s.inside = false;
-      s.lx = NaN;
-      s.ly = NaN;
-      if (!isSettled()) run();
-    };
-
     const onPointerUp = (e: PointerEvent) => {
-      if (e.pointerType === 'touch') {
-        releasePointer();
-      }
+      if (e.pointerType === 'touch') releasePointer();
     };
 
     const onResize = () => {
@@ -805,14 +703,12 @@ export function AsciiWake({
 
     const onMotionChange = (e: MediaQueryListEvent) => {
       s.reducedMotion = e.matches;
-      canvas.dataset.reducedMotion = s.reducedMotion ? 'true' : 'false';
       paint();
     };
 
     /* a theme flip turns the shading round, so the field is re-toned */
     const themeObserver = new MutationObserver(() => {
-      const nextDark = document.documentElement.classList.contains('dark');
-      if (nextDark === s.dark) return;
+      if (document.documentElement.classList.contains('dark') === s.dark) return;
       readPalette();
       retone();
       paint();
@@ -834,9 +730,7 @@ export function AsciiWake({
         }
       }
       const ctaEl = host.querySelector<HTMLElement>('a[href="#projects"]');
-      if (ctaEl) {
-        resizeObserver.observe(ctaEl);
-      }
+      if (ctaEl) resizeObserver.observe(ctaEl);
     }
 
     let intersectionObserver: IntersectionObserver | null = null;
@@ -857,14 +751,6 @@ export function AsciiWake({
       intersectionObserver.observe(host);
     }
 
-    actionsRef.current = {
-      rebuild: () => {
-        build(true);
-      },
-      paint,
-    };
-
-    host.addEventListener('pointerenter', onPointerEnter, { passive: true });
     host.addEventListener('pointermove', onPointerMove, { passive: true });
     host.addEventListener('pointerdown', onPointerDown, { passive: true });
     host.addEventListener('pointerup', onPointerUp, { passive: true });
@@ -874,19 +760,15 @@ export function AsciiWake({
     document.addEventListener('visibilitychange', onVisibilityChange);
     motionQuery.addEventListener('change', onMotionChange);
 
-    if (build(true)) {
-      paint();
-    }
+    if (build(true)) paint();
 
     return () => {
       disposed = true;
-      actionsRef.current = null;
       stopLoop();
       delete host.dataset.ascHover;
       themeObserver.disconnect();
       resizeObserver?.disconnect();
       intersectionObserver?.disconnect();
-      host.removeEventListener('pointerenter', onPointerEnter);
       host.removeEventListener('pointermove', onPointerMove);
       host.removeEventListener('pointerdown', onPointerDown);
       host.removeEventListener('pointerup', onPointerUp);
@@ -899,13 +781,11 @@ export function AsciiWake({
   }, [sectionRef]);
 
   return (
-    <div aria-hidden="true" className="asc pointer-events-none w-full h-full">
-      <canvas
-        ref={cv}
-        aria-hidden="true"
-        className="asc-canvas pointer-events-none select-none w-full h-full opacity-0 data-[ascii-wake=ready]:opacity-100 transition-opacity duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-      />
-    </div>
+    <canvas
+      ref={cv}
+      aria-hidden="true"
+      className="asc-canvas pointer-events-none select-none w-full h-full opacity-0 data-[ascii-wake=ready]:opacity-100 transition-opacity duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+    />
   );
 }
 

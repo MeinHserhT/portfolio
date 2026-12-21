@@ -7,15 +7,11 @@ export interface BadmintonFieldSample {
   isAccent: boolean;
 }
 
-export const BADMINTON_FIELD_WIDTH = 192;
-export const BADMINTON_FIELD_HEIGHT = 288;
-export const BADMINTON_FIELD_ASPECT = BADMINTON_FIELD_WIDTH / BADMINTON_FIELD_HEIGHT;
-export const BADMINTON_SHUTTLE_POINT: Readonly<{ u: number; v: number }> = Object.freeze({
-  u: 0.1609,
-  v: 0.1874,
-});
+const FIELD_W = 192;
+const FIELD_H = 288;
+export const BADMINTON_FIELD_ASPECT = FIELD_W / FIELD_H;
 
-const FIELD_LENGTH = BADMINTON_FIELD_WIDTH * BADMINTON_FIELD_HEIGHT;
+const FIELD_LENGTH = FIELD_W * FIELD_H;
 const INV_LEVEL_MAX = 1 / 31;
 const LUM_MASK = 0x1f;
 const ACCENT_BIT = 0x20;
@@ -159,55 +155,23 @@ const ENCODED_FIELD_B64 =
   'CgsMDQ4PDw0KBUMD/68JCwsJCAoPDg0MBkID/7AKCwsIBwkPEA8PCgZAA/+yCAgHBwsQERANCwgI/7RABwgJCw0ODQsL/7YF' +
   'QQYHCQsL/7gGBgUEBAYG/7sEBP//////////////////3g==';
 
-const B64_ALPHABET =
-  'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-
 let cachedField: Uint8Array | null = null;
-
-function decodeBase64(input: string): Uint8Array {
-  const lut = new Int8Array(128).fill(-1);
-  for (let i = 0; i < B64_ALPHABET.length; i++) {
-    lut[B64_ALPHABET.charCodeAt(i)] = i;
-  }
-
-  const len = input.length;
-  let pad = 0;
-  if (len >= 1 && input.charCodeAt(len - 1) === 61) pad++;
-  if (len >= 2 && input.charCodeAt(len - 2) === 61) pad++;
-
-  const out = new Uint8Array(((len * 3) >> 2) - pad);
-  let outIdx = 0;
-
-  for (let i = 0; i < len; i += 4) {
-    const c0 = lut[input.charCodeAt(i)];
-    const c1 = lut[input.charCodeAt(i + 1)];
-    const c2 = i + 2 < len ? lut[input.charCodeAt(i + 2)] : -1;
-    const c3 = i + 3 < len ? lut[input.charCodeAt(i + 3)] : -1;
-
-    const trip = (c0 << 18) | (c1 << 12) | ((c2 > 0 ? c2 : 0) << 6) | (c3 > 0 ? c3 : 0);
-    out[outIdx++] = (trip >> 16) & 0xff;
-    if (c2 >= 0 && outIdx < out.length) out[outIdx++] = (trip >> 8) & 0xff;
-    if (c3 >= 0 && outIdx < out.length) out[outIdx++] = trip & 0xff;
-  }
-
-  return out;
-}
 
 function decodeField(): Uint8Array {
   if (cachedField !== null) return cachedField;
 
-  const packed = decodeBase64(ENCODED_FIELD_B64);
+  const raw = atob(ENCODED_FIELD_B64);
   const grid = new Uint8Array(FIELD_LENGTH);
   let pos = 0;
   let i = 0;
 
-  while (i < packed.length && pos < FIELD_LENGTH) {
-    const b = packed[i++];
+  while (i < raw.length && pos < FIELD_LENGTH) {
+    const b = raw.charCodeAt(i++);
     if (b >= 128) {
       pos += b - 127;
     } else if (b >= 64) {
       const run = b - 61;
-      const val = packed[i++];
+      const val = raw.charCodeAt(i++);
       const end = Math.min(FIELD_LENGTH, pos + run);
       grid.fill(val, pos, end);
       pos = end;
@@ -226,17 +190,17 @@ export function sampleBadmintonField(u: number, v: number): BadmintonFieldSample
   }
 
   const grid = decodeField();
-  const gx = u * (BADMINTON_FIELD_WIDTH - 1);
-  const gy = v * (BADMINTON_FIELD_HEIGHT - 1);
+  const gx = u * (FIELD_W - 1);
+  const gy = v * (FIELD_H - 1);
   const x0 = Math.floor(gx);
   const y0 = Math.floor(gy);
-  const x1 = x0 + 1 < BADMINTON_FIELD_WIDTH ? x0 + 1 : x0;
-  const y1 = y0 + 1 < BADMINTON_FIELD_HEIGHT ? y0 + 1 : y0;
+  const x1 = x0 + 1 < FIELD_W ? x0 + 1 : x0;
+  const y1 = y0 + 1 < FIELD_H ? y0 + 1 : y0;
   const fx = gx - x0;
   const fy = gy - y0;
 
-  const row0 = y0 * BADMINTON_FIELD_WIDTH;
-  const row1 = y1 * BADMINTON_FIELD_WIDTH;
+  const row0 = y0 * FIELD_W;
+  const row1 = y1 * FIELD_W;
   const c00 = grid[row0 + x0];
   const c10 = grid[row0 + x1];
   const c01 = grid[row1 + x0];
