@@ -317,3 +317,21 @@ canvas.sakuga-back-canvas {
   transition: none !important;
 }
 
+/* == ASCII wake ========================================== */
+.asc {
+  position: relative;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.asc-canvas {
+  display: block;
+  color: var(--ink);
+}
+
+section[data-asc-hover='true'] {
+  cursor: pointer;
+}

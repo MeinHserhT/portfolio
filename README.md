@@ -8,7 +8,7 @@ Bilingual (English / Vietnamese) personal portfolio for **Vo Ngoc Minh**, Techni
 - **Language:** TypeScript 5.9
 - **Styling:** Tailwind CSS v4 with semantic CSS design tokens (`DESIGN.md`)
 - **Typography:** `Bricolage Grotesque` (display) & `Be Vietnam Pro` (body) via `next/font/google`
-- **Interactive Graphics:** Canvas 2D Badminton Jump-Smash ASCII Wake (`components/HeroBadmintonAscii.tsx`, `lib/hero-ascii-wake.ts`, `lib/hero-badminton-field.ts`) and zero-dependency Canvas 2D spring-physics button VFX (`lib/sakuga-vfx.ts`)
+- **Interactive Graphics:** Canvas 2D Badminton Jump-Smash ASCII Wake (`components/ASCIIWake.tsx`, `lib/hero-badminton-field.ts`) and zero-dependency Canvas 2D spring-physics button VFX (`lib/sakuga-vfx.ts`)
 
 ## Getting Started
 

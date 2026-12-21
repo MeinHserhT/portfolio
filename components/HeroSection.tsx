@@ -6,7 +6,7 @@ import { SAKUGA_HERO_SCROLL_DELAY_MS } from '@/lib/sakuga-vfx';
 import { useLanguage } from './LanguageProvider';
 import { SakugaPrimaryAnchor } from './SakugaButton';
 
-const HeroBadmintonAscii = dynamic(() => import('./HeroBadmintonAscii'), {
+const ASCIIWake = dynamic(() => import('./ASCIIWake'), {
   ssr: false,
 });
 
@@ -34,7 +34,7 @@ export default function HeroSection() {
         aria-hidden="true"
         className="pointer-events-none select-none absolute inset-0 -z-10 overflow-hidden"
       >
-        <HeroBadmintonAscii sectionRef={sectionRef} />
+        <ASCIIWake sectionRef={sectionRef} />
       </div>
 
       <div className="max-w-[1160px] mx-auto px-4 sm:px-8 pt-28 sm:pt-36 pb-16 sm:pb-24 lg:pt-36 lg:pb-10 min-h-svh flex flex-col justify-end lg:justify-center">
