@@ -1,4 +1,4 @@
-const DEFAULT_SITE_URL = 'https://portfolio-meinhserhts-projects.vercel.app';
+const DEFAULT_SITE_URL = 'https://meinhserht.vercel.app';
 
 export function resolveSiteUrl(
   env: Record<string, string | undefined> = process.env

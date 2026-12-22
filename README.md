@@ -2,7 +2,7 @@
 
 [English](#english) | [Tiếng Việt](#tiếng-việt)
 
-Live: https://portfolio-meinhserhts-projects.vercel.app
+Live: https://meinhserht.vercel.app
 
 ---
 
