@@ -161,11 +161,11 @@ export const FEATURED_PROJECTS: FeaturedProject[] = [
     period: '2026 · Web Application',
     stack: ['Next.js', 'React', 'JavaScript'],
     summary:
-      'For anyone with 87 open browser tabs who swears they will read them later. TabFlow turns tab chaos into a color-coded Kanban board so you can finally close those tabs without losing your links (or your RAM).',
+      'A Kanban board for tabs you refuse to close, before your laptop fan takes flight.',
     highlights: [
-      'Drag and drop tabs across color-coded columns with mouse, touch, or keyboard, or drop a tab to start a new group',
-      'Auto-groups links from the same site and YouTube channel with thumbnails, video durations, and quick CJK title translation',
-      'Paste a pile of URLs or drop a Chrome bookmarks.html file, undo accidental deletes, and stay local or sync across devices with Firebase',
+      'Drag tabs across color-coded columns with mouse, touch, or keyboard',
+      'Auto-groups links by site and YouTube channel, with durations and CJK title translation',
+      'Bulk-paste URLs or import Chrome bookmarks.html, with undo and optional Firebase sync',
     ],
     liveUrl: 'https://savetab.vercel.app/',
     liveCta: 'Open TabFlow',
@@ -182,11 +182,11 @@ export const FEATURED_PROJECTS: FeaturedProject[] = [
     period: '2026 · Online Board Game',
     stack: ['Next.js', 'React', 'JavaScript'],
     summary:
-      'Play Chinese Chess (Xiangqi) and Mystery Chess (Jieqi) online without flipping a wooden table in public. Queue for ranked Elo games, open a private room for friends, or lose to the 4-level bot in peace.',
+      'Online Xiangqi and Mystery Chess, so you can blunder your chariot without flipping a real table.',
     highlights: [
-      'Classic Xiangqi with real rules (flying-general checks and 3-fold perpetual-check detection so nobody stalls forever) plus Jieqi where 30 face-down pieces flip on their first move',
-      'Ranked Elo matchmaking, 6-character private rooms for friends, free spectator mode for backseat coaching, and 2-player local play with auto-flip',
-      'A 4-level bot from warm-up to humbling, classic opening guides, FEN copy, 4 board styles, and Firebase saves for games you swear you were about to win',
+      'Full Xiangqi rules (flying general, 3-fold perpetual check) plus 30-piece face-down Mystery Chess',
+      'Ranked Elo queue, 6-character friend rooms, spectator mode, and 2-player local play',
+      '4-level bot, opening guides, FEN copy, 4 board styles, and Firebase saves for games you almost won',
     ],
     liveUrl: 'https://cotuongonl.vercel.app/',
     liveCta: 'Play Xiangqi Master',
@@ -483,11 +483,11 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
           period: '2026 · Ứng dụng web',
           stack: ['Next.js', 'React', 'JavaScript'],
           summary:
-            'Dành cho hội mở 87 tab trình duyệt và luôn tự nhủ lát nữa chắc chắn mình sẽ đọc. TabFlow biến đống tab hỗn loạn thành bảng Kanban kéo thả gọn gàng để bạn mạnh dạn tắt bớt tab mà không mất link (và cứu luôn thanh RAM đang kêu cứu).',
+            'Bảng Kanban gom đống tab bạn nhất quyết không tắt, trước khi quạt laptop kịp cất cánh.',
           highlights: [
-            'Kéo thả tab vào từng cột đủ màu bằng chuột, cảm ứng hay bàn phím, hoặc thả ra ngoài để tạo nhóm mới ngay',
-            'Tự gom video YouTube cùng kênh kèm ảnh xem trước, thời lượng và tự dịch nhanh tiêu đề tiếng Trung, Nhật, Hàn',
-            'Dán cả mớ link hoặc thả file bookmarks.html từ Chrome, hoàn tác tức thì nếu xoá nhầm, dùng ngay tại trình duyệt hoặc đồng bộ Firebase',
+            'Kéo thả tab qua các cột màu bằng chuột, cảm ứng hoặc bàn phím',
+            'Tự gom link theo trang web và kênh YouTube, kèm thời lượng và dịch nhanh tiêu đề Trung, Nhật, Hàn',
+            'Dán hàng loạt URL hoặc nhập bookmarks.html từ Chrome, có hoàn tác và đồng bộ Firebase',
           ],
           liveUrl: 'https://savetab.vercel.app/',
           liveCta: 'Mở TabFlow',
@@ -504,11 +504,11 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
           period: '2026 · Cờ trực tuyến',
           stack: ['Next.js', 'React', 'JavaScript'],
           summary:
-            'Chơi Cờ Tướng (Xiangqi) và Cờ Úp (Jieqi) trực tuyến mà không sợ ai lật bàn giữa quán trà đá. Rủ bạn bè vào phòng riêng, leo rank Elo hoặc ngồi thua máy 4 cấp độ trong yên bình.',
+            'Cờ Tướng và Cờ Úp trực tuyến, để lỡ mất con Xe cũng không ai phải lật bàn trà đá.',
           highlights: [
-            'Cờ Ngửa đúng luật chuẩn (bắt lộ mặt tướng và trường chiếu lặp 3 lần để khỏi câu giờ tới sáng) cùng Cờ Úp 30 quân úp ngẫu nhiên đi nước đầu mới lật mặt thật',
-            'Ghép trận xếp hạng Elo, tạo phòng riêng 6 ký tự rủ bạn bè, vào làm khán giả chỉ trỏ miễn phí hoặc đánh 2 người cùng máy có tự xoay bàn',
-            'Đấu với máy 4 cấp độ từ đánh cho vui tới đánh xong muốn tắt máy, có cẩm nang khai cuộc, biên bản chuẩn Việt Nam, 4 mặt bàn cờ và lưu bằng Firebase mấy ván bạn thề là sắp thắng',
+            'Cờ Ngửa đúng luật chuẩn (lộ mặt tướng, trường chiếu 3 lần) và Cờ Úp 30 quân',
+            'Ghép trận xếp hạng Elo, phòng riêng 6 ký tự, chế độ khán giả và đánh 2 người cùng máy',
+            'Máy 4 cấp độ, cẩm nang khai cuộc, biên bản chuẩn Việt Nam, 4 bàn cờ và lưu Firebase mấy ván suýt thắng',
           ],
           liveUrl: 'https://cotuongonl.vercel.app/',
           liveCta: 'Chơi Cờ Tướng',
