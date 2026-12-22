@@ -3,22 +3,25 @@
 import type React from 'react';
 import { useEffect, useRef } from 'react';
 import {
-  BADMINTON_FIELD_ASPECT,
-  sampleBadmintonField,
-} from '@/lib/hero-badminton-field';
+  HERO_FIELDS,
+  HERO_FIELD_ASPECT,
+  pickNextHeroField,
+} from '@/lib/hero-fields';
 
 /* == ASCII wake ===========================================
    Adapted from Bencho's AsciiWake by Lorenzo Cabra
    https://bencho.dev/blocks/ascii-wake (MIT License, https://bencho.dev/licence)
 
-   An upper-body badminton ready-to-strike silhouette drawn in ink dots,
-   the dots varying with directional studio shading like a halftone. The
-   pointer drags a wake through it: right under the hand the
-   characters thicken to their densest and stay that way while
-   the hand rests, and along the path it came from they thin back
-   out, @ to # to + to a dot, as the wake cools. The glyphs lean
-   toward the hand while it is near. Press and a ring goes out
-   from the press.
+   Interactive halftone-to-ASCII silhouette stage cycling through 4
+   characters (badminton default, coding, cycling, coffee) drawn in
+   ink dots that vary with directional studio shading. The pointer
+   drags a wake through it: right under the hand the characters
+   thicken to their densest and stay that way while the hand rests,
+   and along the path it came from they thin back out, @ to # to +
+   to a dot, as the wake cools. The glyphs lean toward the hand while
+   it is near. Press off-character for an expanding ring; click or tap
+   the character to shuffle-bag switch via a Signal Vermilion shockwave
+   morph.
 
    -- A GRID OF NUMBERS, THEN A RAMP -----------------------
    Every cell holds one number. The hand adds to it along the
@@ -66,6 +69,8 @@ const CONTENT_GUTTER = 32;
 const TOP_NAV_HEIGHT = 68;
 const MAX_RINGS = 8;
 const MAX_STAMP_STEPS = 64;
+const MORPH_DURATION = 0.52;
+const TAP_SLOP = 8;
 const TWO_PI = Math.PI * 2;
 const INTERACTIVE_SELECTOR =
   'a, button, [role="button"], input, textarea, select';
@@ -85,6 +90,34 @@ interface RingWave {
   x: number;
   y: number;
   t: number;
+}
+
+interface PoseGrid {
+  mask: Float32Array;
+  lums: Float32Array;
+  accents: Uint8Array;
+}
+
+interface MorphState {
+  originX: number;
+  originY: number;
+  t: number;
+  duration: number;
+  maxR: number;
+  prevR: number;
+  band: number;
+  fromMask: Float32Array;
+  fromLums: Float32Array;
+  fromAccents: Uint8Array;
+  toIdx: number;
+  toGrid: PoseGrid;
+}
+
+interface PressState {
+  pointerId: number;
+  x: number;
+  y: number;
+  onStage: boolean;
 }
 
 /* -- the shape: upper-body badminton ready-to-strike ------
@@ -195,9 +228,9 @@ function computeStageBox(
   const availH = Math.max(0, bottom - top);
   if (availW <= 0 || availH <= 0) return { x: left, y: top, width: 0, height: 0 };
 
-  const fitByHeight = availW / availH > BADMINTON_FIELD_ASPECT;
-  const height = fitByHeight ? availH : availW / BADMINTON_FIELD_ASPECT;
-  const width = fitByHeight ? height * BADMINTON_FIELD_ASPECT : availW;
+  const fitByHeight = availW / availH > HERO_FIELD_ASPECT;
+  const height = fitByHeight ? availH : availW / HERO_FIELD_ASPECT;
+  const width = fitByHeight ? height * HERO_FIELD_ASPECT : availW;
 
   return {
     x: left + (availW - width) * biasX,
@@ -259,10 +292,16 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       /* the wake, one number per cell */
       heat: new Float32Array(0),
       /* how far inside the shape each cell is, 0 outside to 1 */
-      mask: new Float32Array(0),
-      /* normalized studio luminance and shuttlecock accent flag per cell */
-      lums: new Float32Array(0),
-      accents: new Uint8Array(0),
+      mask: new Float32Array(0) as Float32Array,
+      /* normalized studio luminance and accent flag per cell */
+      lums: new Float32Array(0) as Float32Array,
+      accents: new Uint8Array(0) as Uint8Array,
+      /* active character pose, shuffle bag, and lazy per-grid pose cache */
+      activePoseIdx: 0,
+      shuffleBag: [] as number[],
+      poseCache: HERO_FIELDS.map(() => null) as Array<PoseGrid | null>,
+      morph: null as MorphState | null,
+      press: null as PressState | null,
       /* the hand: where it is, where it was last stamped, and how
          present it is (for the lean, which follows it out) */
       hx: -999,
@@ -297,10 +336,63 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       s.crestAccent = dark ? '#FF6E4A' : accent;
     };
 
+    const bindActivePose = (grid: PoseGrid) => {
+      s.mask = grid.mask;
+      s.lums = grid.lums;
+      s.accents = grid.accents;
+    };
+
+    const getPoseGrid = (idx: number): PoseGrid => {
+      const cached = s.poseCache[idx];
+      if (cached) return cached;
+
+      const total = s.cols * s.rows;
+      const mask = new Float32Array(total);
+      const lums = new Float32Array(total);
+      const accents = new Uint8Array(total);
+
+      if (total > 0 && s.stageW > 0 && s.stageH > 0) {
+        const sampleFn = HERO_FIELDS[idx].sample;
+        const invW = 1 / s.stageW;
+        const invH = 1 / s.stageH;
+        for (let j = 0; j < s.rows; j++) {
+          const y = s.oy + (j + 0.5) * s.ch;
+          const v = (y - s.stageY) * invH;
+          const rowShift = (j & 1) * 0.5;
+          for (let i = 0; i < s.cols; i++) {
+            const cx = s.ox + (i + 0.5 + rowShift) * s.cw;
+            const sample = sampleFn((cx - s.stageX) * invW, v);
+            const isAccent = Boolean(sample.isAccent);
+            if (sample.alpha < (isAccent ? ACCENT_ALPHA : ACTIVE_ALPHA)) continue;
+            const k = j * s.cols + i;
+            const lum = clamp(sample.lum, 0, 1);
+            lums[k] = lum;
+            accents[k] = isAccent ? 1 : 0;
+            mask[k] = toneDensity(lum, s.dark, isAccent);
+          }
+        }
+      }
+
+      const grid: PoseGrid = { mask, lums, accents };
+      s.poseCache[idx] = grid;
+      return grid;
+    };
+
     const retone = () => {
-      for (let k = 0; k < s.mask.length; k++) {
-        if (s.mask[k] <= 0) continue;
-        s.mask[k] = toneDensity(s.lums[k], s.dark, s.accents[k] === 1);
+      for (let p = 0; p < s.poseCache.length; p++) {
+        const grid = s.poseCache[p];
+        if (!grid) continue;
+        for (let k = 0; k < grid.mask.length; k++) {
+          if (grid.mask[k] <= 0) continue;
+          grid.mask[k] = toneDensity(grid.lums[k], s.dark, grid.accents[k] === 1);
+        }
+      }
+      if (s.morph) {
+        const { fromMask, fromLums, fromAccents } = s.morph;
+        for (let k = 0; k < fromMask.length; k++) {
+          if (fromMask[k] <= 0) continue;
+          fromMask[k] = toneDensity(fromLums[k], s.dark, fromAccents[k] === 1);
+        }
       }
     };
 
@@ -317,6 +409,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       y <= s.stageY + s.stageH + margin;
 
     const isSettled = () => {
+      if (s.morph !== null) return false;
       for (let k = 0; k < s.heat.length; k++) {
         if (s.heat[k] > 0) return false;
       }
@@ -432,35 +525,19 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
         box.height > s.ch ? Math.max(0, Math.floor(box.height / s.ch)) : 0;
 
       const total = s.cols * s.rows;
+      if (s.morph) {
+        s.activePoseIdx = s.morph.toIdx;
+        s.morph = null;
+      }
+      s.poseCache = HERO_FIELDS.map(() => null);
       s.heat = new Float32Array(total);
-      s.mask = new Float32Array(total);
-      s.lums = new Float32Array(total);
-      s.accents = new Uint8Array(total);
 
       /* the grid centred in the stage, whatever is left over split */
-      const ox = (s.ox = box.x + (box.width - (s.cols + 0.5) * s.cw) / 2);
-      const oy = (s.oy = box.y + (box.height - s.rows * s.ch) / 2);
+      s.ox = box.x + (box.width - (s.cols + 0.5) * s.cw) / 2;
+      s.oy = box.y + (box.height - s.rows * s.ch) / 2;
 
-      if (total > 0 && box.width > 0 && box.height > 0) {
-        const invW = 1 / box.width;
-        const invH = 1 / box.height;
-        for (let j = 0; j < s.rows; j++) {
-          const y = oy + (j + 0.5) * s.ch;
-          const v = (y - box.y) * invH;
-          const rowShift = (j & 1) * 0.5;
-          for (let i = 0; i < s.cols; i++) {
-            const cx = ox + (i + 0.5 + rowShift) * s.cw;
-            const sample = sampleBadmintonField((cx - box.x) * invW, v);
-            const isAccent = Boolean(sample.isAccent);
-            if (sample.alpha < (isAccent ? ACCENT_ALPHA : ACTIVE_ALPHA)) continue;
-            const k = j * s.cols + i;
-            const lum = clamp(sample.lum, 0, 1);
-            s.lums[k] = lum;
-            s.accents[k] = isAccent ? 1 : 0;
-            s.mask[k] = toneDensity(lum, s.dark, isAccent);
-          }
-        }
-      }
+      bindActivePose(getPoseGrid(s.activePoseIdx));
+      canvas.dataset.asciiPose = HERO_FIELDS[s.activePoseIdx].id;
 
       return true;
     };
@@ -475,12 +552,13 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       const r0 = Math.max(0, Math.floor((ly - rad) / s.ch));
       const r1 = Math.min(s.rows - 1, Math.ceil((ly + rad) / s.ch));
       const R2 = rad * rad;
+      const morphToMask = s.morph ? s.morph.toGrid.mask : null;
       for (let j = r0; j <= r1; j++) {
         const dy = (j + 0.5) * s.ch - ly;
         const rowShift = (j & 1) * 0.5;
         for (let i = c0; i <= c1; i++) {
           const k = j * s.cols + i;
-          if (s.mask[k] <= 0) continue;
+          if (s.mask[k] <= 0 && (!morphToMask || morphToMask[k] <= 0)) continue;
           const dx = (i + 0.5 + rowShift) * s.cw - lx;
           const q = (dx * dx + dy * dy) / R2;
           if (q >= 1) continue;
@@ -495,7 +573,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       g.setTransform(s.ratio, 0, 0, s.ratio, 0, 0);
       g.clearRect(0, 0, s.W + 1, s.H + 1);
       /* one ink for everything, the theme's own, with Signal Vermilion
-         reserved for the shuttlecock and expanding press-ring crest */
+         reserved for character accents and expanding ring/morph crests */
       const { ink, accent, crestAccent } = s;
       /* the resting dot: a real circle rather than a full stop, so
          it can be bigger than the face draws one */
@@ -533,6 +611,20 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
         };
       });
 
+      const morph = s.morph;
+      let morphFrontR = 0;
+      let morphBand = 0;
+      let morphInv2Band = 0;
+      let morphInvBandScaled = 0;
+      if (morph) {
+        const mp = clamp(morph.t / morph.duration, 0, 1);
+        const me = 1 - Math.pow(1 - mp, 2.2);
+        morphFrontR = me * morph.maxR;
+        morphBand = morph.band;
+        morphInv2Band = 1 / (2 * morphBand);
+        morphInvBandScaled = 1 / (morphBand * 0.72);
+      }
+
       g.globalAlpha = 1;
       let currentFill = '';
       const setFill = (color: string) => {
@@ -547,16 +639,45 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
         const rowShift = (j & 1) * 0.5;
         for (let i = 0; i < s.cols; i++) {
           const k = j * s.cols + i;
-          const m = s.mask[k];
-          if (m <= 0) continue;
           /* odd rows sit half a cell over: a halftone screen */
           const cx = s.ox + (i + 0.5 + rowShift) * s.cw;
+          let m: number;
+          let isAccent: boolean;
+          let ringH = 0;
+
+          if (morph) {
+            const fm = morph.fromMask[k];
+            const tm = morph.toGrid.mask[k];
+            if (fm <= 0 && tm <= 0) continue;
+            const delta = Math.hypot(cx - morph.originX, y - morph.originY) - morphFrontR;
+            if (delta > morphBand) {
+              m = fm;
+              isAccent = morph.fromAccents[k] === 1;
+            } else if (delta < -morphBand) {
+              m = tm;
+              isAccent = morph.toGrid.accents[k] === 1;
+            } else {
+              const mu = clamp(0.5 - delta * morphInv2Band, 0, 1);
+              m = fm * (1 - mu) + tm * mu;
+              isAccent =
+                mu >= 0.5
+                  ? morph.toGrid.accents[k] === 1
+                  : morph.fromAccents[k] === 1;
+              const dNorm = delta * morphInvBandScaled;
+              ringH += 0.95 * Math.exp(-dNorm * dNorm);
+            }
+            if (m <= 0) continue;
+          } else {
+            m = s.mask[k];
+            if (m <= 0) continue;
+            isAccent = s.accents[k] === 1;
+          }
+
           let h = s.heat[k];
           if (s.near > 0.002 && R2 > 0) {
             const q = ((cx - s.hx) ** 2 + (y - s.hy) ** 2) / R2;
             if (q < 1) h = Math.max(h, 0.95 * s.near * (1 - q) * (1 - q));
           }
-          let ringH = 0;
           for (const r of rings) {
             /* a wide band, so the ring is a soft swell rather than a line */
             const d = (Math.hypot(cx - r.x, y - r.y) - r.R) / ringBand;
@@ -587,7 +708,6 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
               yy += (dy / d) * pullDist;
             }
           }
-          const isAccent = s.accents[k] === 1;
           /* cold, or the lightest step: the dot, smaller toward the
              shape's edge, so the wake fades back into the field
              without a glyph popping in or out */
@@ -615,7 +735,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       }
     };
 
-    /* the loop runs only while the wake is warm or the hand is moving */
+    /* the loop runs only while the wake is warm, morphing, or the hand is moving */
     const run = () => {
       if (disposed || !s.visible || document.hidden || !s.cols || s.raf) return;
       let prev = performance.now();
@@ -635,6 +755,37 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
           s.heat[k] = h < 0.003 ? 0 : h;
           if (s.heat[k] > warm) warm = s.heat[k];
         }
+        /* advance active shockwave morph and inject wake heat along newly swept cells */
+        if (s.morph) {
+          const m = s.morph;
+          m.t += dt;
+          const p = clamp(m.t / m.duration, 0, 1);
+          const e = 1 - Math.pow(1 - p, 2.2);
+          const frontR = e * m.maxR;
+          const prevR = m.prevR;
+          const toMask = m.toGrid.mask;
+          for (let j = 0; j < s.rows; j++) {
+            const y = s.oy + (j + 0.5) * s.ch;
+            const dy = y - m.originY;
+            const rowShift = (j & 1) * 0.5;
+            for (let i = 0; i < s.cols; i++) {
+              const k = j * s.cols + i;
+              if (toMask[k] <= 0) continue;
+              const cx = s.ox + (i + 0.5 + rowShift) * s.cw;
+              const dist = Math.hypot(cx - m.originX, dy);
+              if (dist >= prevR && dist <= frontR && s.heat[k] < 0.72) {
+                s.heat[k] = 0.72;
+                warm = Math.max(warm, 0.72);
+              }
+            }
+          }
+          m.prevR = frontR;
+          if (p >= 1) {
+            s.activePoseIdx = m.toIdx;
+            bindActivePose(m.toGrid);
+            s.morph = null;
+          }
+        }
         /* the rings run outward for RING_S and are gone */
         s.rings = s.rings.filter((r) => (r.t += dt) < RING_S);
         /* the lean follows the hand in and out */
@@ -645,6 +796,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
           s.deal = (s.deal + 1) | 0;
         }
         const still =
+          !s.morph &&
           warm === 0 &&
           !s.rings.length &&
           Math.abs((s.inside ? 1 : 0) - s.near) < 0.004;
@@ -676,6 +828,107 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
         const f = k / n;
         stamp(fromX + (toX - fromX) * f, fromY + (toY - fromY) * f, rad, 0.5);
       }
+    };
+
+    const pushRing = (x: number, y: number) => {
+      if (s.rings.length >= MAX_RINGS) s.rings.shift();
+      s.rings.push({ x, y, t: 0 });
+    };
+
+    const triggerPoseSwitch = (x: number, y: number) => {
+      const { nextIndex, nextBag } = pickNextHeroField(
+        s.activePoseIdx,
+        s.shuffleBag,
+        HERO_FIELDS.length
+      );
+      s.shuffleBag = nextBag;
+      const toGrid = getPoseGrid(nextIndex);
+      canvas.dataset.asciiPose = HERO_FIELDS[nextIndex].id;
+
+      if (s.reducedMotion) {
+        s.activePoseIdx = nextIndex;
+        bindActivePose(toGrid);
+        s.morph = null;
+        pushRing(x, y);
+        paint();
+        run();
+        return;
+      }
+
+      const total = s.cols * s.rows;
+      let fromMask: Float32Array;
+      let fromLums: Float32Array;
+      let fromAccents: Uint8Array;
+
+      if (!s.morph) {
+        fromMask = s.mask.slice();
+        fromLums = s.lums.slice();
+        fromAccents = s.accents.slice();
+      } else {
+        const cur = s.morph;
+        const p = clamp(cur.t / cur.duration, 0, 1);
+        const e = 1 - Math.pow(1 - p, 2.2);
+        const frontR = e * cur.maxR;
+        const band = cur.band;
+        const inv2Band = 1 / (2 * band);
+        fromMask = new Float32Array(total);
+        fromLums = new Float32Array(total);
+        fromAccents = new Uint8Array(total);
+        for (let j = 0; j < s.rows; j++) {
+          const cyY = s.oy + (j + 0.5) * s.ch;
+          const dy = cyY - cur.originY;
+          const rowShift = (j & 1) * 0.5;
+          for (let i = 0; i < s.cols; i++) {
+            const k = j * s.cols + i;
+            const fm = cur.fromMask[k];
+            const tm = cur.toGrid.mask[k];
+            if (fm <= 0 && tm <= 0) continue;
+            const cx = s.ox + (i + 0.5 + rowShift) * s.cw;
+            const delta = Math.hypot(cx - cur.originX, dy) - frontR;
+            if (delta > band) {
+              fromMask[k] = fm;
+              fromLums[k] = cur.fromLums[k];
+              fromAccents[k] = cur.fromAccents[k];
+            } else if (delta < -band) {
+              fromMask[k] = tm;
+              fromLums[k] = cur.toGrid.lums[k];
+              fromAccents[k] = cur.toGrid.accents[k];
+            } else {
+              const mu = clamp(0.5 - delta * inv2Band, 0, 1);
+              fromMask[k] = fm * (1 - mu) + tm * mu;
+              fromLums[k] = mu >= 0.5 ? cur.toGrid.lums[k] : cur.fromLums[k];
+              fromAccents[k] =
+                mu >= 0.5 ? cur.toGrid.accents[k] : cur.fromAccents[k];
+            }
+          }
+        }
+      }
+
+      const maxDist = Math.max(
+        Math.hypot(x - s.stageX, y - s.stageY),
+        Math.hypot(x - (s.stageX + s.stageW), y - s.stageY),
+        Math.hypot(x - s.stageX, y - (s.stageY + s.stageH)),
+        Math.hypot(x - (s.stageX + s.stageW), y - (s.stageY + s.stageH))
+      );
+      const band = s.mobile ? 22 : 32;
+      const maxR = maxDist + band * 2;
+
+      s.morph = {
+        originX: x,
+        originY: y,
+        t: 0,
+        duration: MORPH_DURATION,
+        maxR,
+        prevR: 0,
+        band,
+        fromMask,
+        fromLums,
+        fromAccents,
+        toIdx: nextIndex,
+        toGrid,
+      };
+      pushRing(x, y);
+      run();
     };
 
     const releasePointer = () => {
@@ -733,30 +986,48 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       if (y < TOP_NAV_HEIGHT) return;
 
       const rad = radius();
-      const maxRingR = Math.max(260, Math.hypot(s.stageW, s.stageH) * 0.95);
-      const ringBand = s.mobile ? 18 : 26;
-      let shouldRun = false;
+      const onStage = isNearStage(x, y, rad * 0.4);
+      s.press = { pointerId: e.pointerId, x, y, onStage };
 
-      if (e.pointerType === 'touch' && isNearStage(x, y, rad)) {
+      if (!onStage) {
+        const maxRingR = Math.max(260, Math.hypot(s.stageW, s.stageH) * 0.95);
+        const ringBand = s.mobile ? 18 : 26;
+        if (isNearStage(x, y, maxRingR + ringBand * 2.5)) {
+          pushRing(x, y);
+          run();
+        }
+        return;
+      }
+
+      if (e.pointerType === 'touch') {
         s.hx = x;
         s.hy = y;
         s.lx = x;
         s.ly = y;
         stamp(x, y, rad, 0.5);
-        shouldRun = true;
+        run();
       }
-
-      if (isNearStage(x, y, maxRingR + ringBand * 2.5)) {
-        if (s.rings.length >= MAX_RINGS) s.rings.shift();
-        s.rings.push({ x, y, t: 0 });
-        shouldRun = true;
-      }
-
-      if (shouldRun) run();
     };
 
     const onPointerUp = (e: PointerEvent) => {
       if (e.pointerType === 'touch') releasePointer();
+      const press = s.press;
+      s.press = null;
+      if (!press || press.pointerId !== e.pointerId || !press.onStage) return;
+      if (isInteractiveTarget(e.target)) return;
+
+      const { x, y } = where(e);
+      if (y < TOP_NAV_HEIGHT) return;
+      if (Math.hypot(x - press.x, y - press.y) > TAP_SLOP) return;
+      if (!isNearStage(x, y, radius() * 0.6)) return;
+      if (window.getSelection()?.toString().trim()) return;
+
+      triggerPoseSwitch(x, y);
+    };
+
+    const onPointerCancel = () => {
+      s.press = null;
+      releasePointer();
     };
 
     const onResize = () => {
@@ -838,7 +1109,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
     host.addEventListener('pointerdown', onPointerDown, { passive: true });
     host.addEventListener('pointerup', onPointerUp, { passive: true });
     host.addEventListener('pointerleave', releasePointer, { passive: true });
-    host.addEventListener('pointercancel', releasePointer, { passive: true });
+    host.addEventListener('pointercancel', onPointerCancel, { passive: true });
     window.addEventListener('resize', onResize, { passive: true });
     document.addEventListener('visibilitychange', onVisibilityChange);
     motionQuery.addEventListener('change', onMotionChange);
@@ -863,7 +1134,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       host.removeEventListener('pointerdown', onPointerDown);
       host.removeEventListener('pointerup', onPointerUp);
       host.removeEventListener('pointerleave', releasePointer);
-      host.removeEventListener('pointercancel', releasePointer);
+      host.removeEventListener('pointercancel', onPointerCancel);
       window.removeEventListener('resize', onResize);
       document.removeEventListener('visibilitychange', onVisibilityChange);
       motionQuery.removeEventListener('change', onMotionChange);
