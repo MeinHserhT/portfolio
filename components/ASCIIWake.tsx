@@ -44,8 +44,8 @@ const RAMP_TOP = RAMP.length - 1;
 const MONO = `ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace`;
 
 /* how big a character is, px */
-const DESKTOP_SIZE = 10;
-const MOBILE_SIZE = 6.4;
+const DESKTOP_SIZE = 7.6;
+const MOBILE_SIZE = 5.1;
 /* how wide the wake is, 0..100 */
 const REACH = 60;
 /* seconds for the wake to cool */
@@ -93,19 +93,25 @@ interface RingWave {
    dense one; on light they are dark, so it is printed like a
    halftone -- the lit plane sparse, the shaded side dense, while
    preserving crisp dark ink along the slender racket rim and
-   shaft. The shuttlecock keeps a sculpted accent tone range so
-   the solid cork, collar, and feathered ribs stay crisp. */
+   shaft and keeping the internal string-bed sheen subtle in both
+   themes. The shuttlecock keeps a sculpted accent tone range so
+   the solid cork, collar gap, and fluted feather ribs stay crisp. */
 function toneDensity(lum: number, dark: boolean, isAccent: boolean): number {
   const l = clamp(lum, 0, 1);
   if (isAccent) {
-    const t = l * l;
-    return dark ? 0.06 + 0.94 * t : 0.08 + 0.92 * t;
+    const t = Math.pow(l, 1.25);
+    return dark ? 0.14 + 0.86 * t : 0.18 + 0.82 * t;
   }
-  if (dark) return 0.24 + 0.76 * l;
-  let density = 0.26 + 0.74 * clamp(1.05 - l, 0, 1);
-  if (l >= 0.9) {
-    const rimT = clamp((l - 0.9) / 0.04, 0, 1);
-    density += (0.86 - density) * rimT;
+  if (l <= 0.06) {
+    return dark ? 0.11 : 0.13;
+  }
+  if (dark) {
+    return 0.15 + 0.85 * Math.pow(l, 1.06);
+  }
+  let density = 0.2 + 0.8 * clamp(1.02 - l, 0, 1);
+  if (l >= 0.91) {
+    const rimT = clamp((l - 0.91) / 0.04, 0, 1);
+    density += (0.88 - density) * rimT;
   }
   return density;
 }
@@ -115,7 +121,8 @@ function computeStageBox(
   H: number,
   mobile: boolean,
   headingTop?: number,
-  ctaTop?: number
+  ctaTop?: number,
+  headingRight?: number
 ): StageBox {
   if (W <= 0 || H <= 0) return { x: 0, y: 0, width: 0, height: 0 };
 
@@ -127,15 +134,15 @@ function computeStageBox(
   let biasY: number;
 
   if (mobile) {
-    left = W * 0.06;
-    right = W * 0.94;
-    top = Math.max(80, H * 0.095);
-    bottom = H * 0.4;
+    left = W * 0.05;
+    right = W * 0.95;
+    top = Math.max(72, H * 0.086);
+    bottom = H * 0.43;
     if (headingTop !== undefined && Number.isFinite(headingTop)) {
       const minBottom = Math.min(bottom, top + 64);
-      bottom = Math.min(bottom, Math.max(minBottom, headingTop - 32));
+      bottom = Math.min(bottom, Math.max(minBottom, headingTop - 39));
     }
-    biasX = 0.52;
+    biasX = 0.5;
     biasY = 0.5;
   } else if (W >= DESKTOP_BREAKPOINT) {
     const containerLeft = Math.max(
@@ -147,33 +154,40 @@ function computeStageBox(
       (W + CONTENT_MAX_WIDTH) * 0.5 - CONTENT_GUTTER
     );
     const containerW = Math.max(0, rightEdge - containerLeft);
-    left = Math.max(W * 0.5, containerLeft + containerW * 0.58);
+    left = Math.max(W * 0.48, containerLeft + containerW * 0.54);
+    if (headingRight !== undefined && Number.isFinite(headingRight)) {
+      left = Math.max(left, Math.min(rightEdge - 140, headingRight + 24));
+    }
     right = Math.max(left + 120, rightEdge);
-    top = Math.max(76, H * 0.105);
+    top = Math.max(76, H * 0.095);
     bottom = H * 0.8;
     if (ctaTop !== undefined && Number.isFinite(ctaTop)) {
       const minBottom = Math.min(bottom, top + 180);
       bottom = Math.min(bottom, Math.max(minBottom, ctaTop - 44));
     }
     biasX = 1;
-    biasY = 0.46;
+    biasY = 0.48;
   } else {
-    left = W * 0.46;
+    left = W * 0.44;
     right = W * 0.96;
     top = Math.max(76, H * 0.09);
     bottom = H * 0.76;
     if (
       headingTop !== undefined &&
       Number.isFinite(headingTop) &&
-      headingTop - 32 >= top + 190
+      headingTop - 39 >= top + 190
     ) {
-      left = W * 0.22;
-      bottom = Math.min(H * 0.54, headingTop - 32);
-      biasX = 0.72;
+      left = W * 0.16;
+      right = W * 0.92;
+      bottom = Math.min(H * 0.54, headingTop - 39);
+      biasX = 0.58;
       biasY = 0.5;
     } else {
-      biasX = 0.7;
-      biasY = 0.34;
+      if (headingRight !== undefined && Number.isFinite(headingRight)) {
+        left = Math.max(left, Math.min(right - 140, headingRight + 24));
+      }
+      biasX = 0.8;
+      biasY = 0.36;
     }
   }
 
@@ -240,6 +254,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       oy: 0,
       font: '',
       lastHeadingTop: undefined as number | undefined,
+      lastHeadingRight: undefined as number | undefined,
       lastCtaTop: undefined as number | undefined,
       /* the wake, one number per cell */
       heat: new Float32Array(0),
@@ -311,6 +326,29 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       );
     };
 
+    const measureHeadingRight = (
+      el: HTMLElement,
+      canvasLeft: number
+    ): number | undefined => {
+      let maxRight = 0;
+      if (typeof document.createRange === 'function') {
+        try {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          const rects = range.getClientRects();
+          for (let i = 0; i < rects.length; i++) {
+            const r = rects[i];
+            if (r.width > 0 && r.right > maxRight) maxRight = r.right;
+          }
+        } catch {
+          maxRight = 0;
+        }
+      }
+      if (maxRight <= 0) maxRight = el.getBoundingClientRect().right;
+      const right = maxRight - canvasLeft;
+      return Number.isFinite(right) && right > 0 ? Math.round(right) : undefined;
+    };
+
     /* the grid for a character size, cut to the shape */
     const build = (force = false): boolean => {
       const rect = canvas.getBoundingClientRect();
@@ -322,14 +360,19 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       const mobile = W < MOBILE_BREAKPOINT;
 
       let headingTop: number | undefined;
+      let headingRight: number | undefined;
       let ctaTop: number | undefined;
-      if (W < DESKTOP_BREAKPOINT) {
-        const el = host.querySelector<HTMLElement>('#hero-heading');
-        if (el) {
-          const top = el.getBoundingClientRect().top - rect.top;
+      const headingEl = host.querySelector<HTMLElement>('#hero-heading');
+      if (headingEl) {
+        if (W < DESKTOP_BREAKPOINT) {
+          const top = headingEl.getBoundingClientRect().top - rect.top;
           if (Number.isFinite(top) && top > 0) headingTop = Math.round(top);
         }
-      } else {
+        if (!mobile) {
+          headingRight = measureHeadingRight(headingEl, rect.left);
+        }
+      }
+      if (W >= DESKTOP_BREAKPOINT) {
         const el = host.querySelector<HTMLElement>('a[href="#projects"]');
         if (el) {
           const top = el.getBoundingClientRect().top - rect.top;
@@ -343,6 +386,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
         H === s.H &&
         r === s.ratio &&
         headingTop === s.lastHeadingTop &&
+        headingRight === s.lastHeadingRight &&
         ctaTop === s.lastCtaTop &&
         s.cols > 0
       ) {
@@ -354,6 +398,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       s.ratio = r;
       s.mobile = mobile;
       s.lastHeadingTop = headingTop;
+      s.lastHeadingRight = headingRight;
       s.lastCtaTop = ctaTop;
 
       canvas.width = Math.round(W * r);
@@ -368,7 +413,14 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       s.cw = effSize * 0.62;
       s.font = `500 ${effSize}px ${MONO}`;
 
-      const box = computeStageBox(W, H, mobile, headingTop, ctaTop);
+      const box = computeStageBox(
+        W,
+        H,
+        mobile,
+        headingTop,
+        ctaTop,
+        headingRight
+      );
       s.stageX = box.x;
       s.stageY = box.y;
       s.stageW = box.width;
@@ -449,7 +501,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
          it can be bigger than the face draws one */
       /* a halftone: the dot's AREA follows the density, up to nearly
          touching its neighbours where the shape is fullest */
-      const dot = Math.min(s.cw, s.ch) * 0.44;
+      const dot = Math.min(s.cw, s.ch) * 0.45;
       g.font = s.font;
       g.textAlign = 'center';
       g.textBaseline = 'middle';
@@ -739,11 +791,21 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       attributeFilter: ['class'],
     });
 
+    const headingEl = host.querySelector<HTMLElement>('#hero-heading');
+    let headingObserver: MutationObserver | null = null;
+    if (headingEl && typeof MutationObserver !== 'undefined') {
+      headingObserver = new MutationObserver(onResize);
+      headingObserver.observe(headingEl, {
+        childList: true,
+        characterData: true,
+        subtree: true,
+      });
+    }
+
     let resizeObserver: ResizeObserver | null = null;
     if (typeof ResizeObserver !== 'undefined') {
       resizeObserver = new ResizeObserver(onResize);
       resizeObserver.observe(host);
-      const headingEl = host.querySelector<HTMLElement>('#hero-heading');
       if (headingEl) {
         resizeObserver.observe(headingEl);
         if (headingEl.parentElement && headingEl.parentElement !== host) {
@@ -781,6 +843,12 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
     document.addEventListener('visibilitychange', onVisibilityChange);
     motionQuery.addEventListener('change', onMotionChange);
 
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        if (!disposed) onResize();
+      });
+    }
+
     if (build(true)) paint();
 
     return () => {
@@ -788,6 +856,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       stopLoop();
       delete host.dataset.ascHover;
       themeObserver.disconnect();
+      headingObserver?.disconnect();
       resizeObserver?.disconnect();
       intersectionObserver?.disconnect();
       host.removeEventListener('pointermove', onPointerMove);
