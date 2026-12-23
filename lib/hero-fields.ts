@@ -1,16 +1,25 @@
 import {
   BADMINTON_FIELD_ASPECT,
-  sampleBadmintonField,
+  BADMINTON_FIELD_B64,
 } from './hero-badminton-field';
 import { CODING_FIELD_B64 } from './hero-coding-field';
 import { COFFEE_FIELD_B64 } from './hero-coffee-field';
 import { CYCLING_FIELD_B64 } from './hero-cycling-field';
 import {
   createEncodedFieldSampler,
+  type HeroFieldId,
   type HeroFieldSample,
 } from './hero-field-codec';
 
-export type HeroFieldId = 'badminton' | 'coding' | 'cycling' | 'coffee';
+export type { HeroFieldId };
+export {
+  createPoseGridBuffers,
+  evaluateHeroPoseGrid,
+  invalidateHeroMotionCache,
+  retoneHeroMotionCache,
+  type GridGeometry,
+  type PoseGridBuffers,
+} from './hero-field-motion';
 
 export interface HeroFieldDefinition {
   id: HeroFieldId;
@@ -20,7 +29,7 @@ export interface HeroFieldDefinition {
 export const HERO_FIELD_ASPECT = BADMINTON_FIELD_ASPECT;
 
 export const HERO_FIELDS: readonly HeroFieldDefinition[] = [
-  { id: 'badminton', sample: sampleBadmintonField },
+  { id: 'badminton', sample: createEncodedFieldSampler(BADMINTON_FIELD_B64) },
   { id: 'coding', sample: createEncodedFieldSampler(CODING_FIELD_B64) },
   { id: 'cycling', sample: createEncodedFieldSampler(CYCLING_FIELD_B64) },
   { id: 'coffee', sample: createEncodedFieldSampler(COFFEE_FIELD_B64) },
