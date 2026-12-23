@@ -22,9 +22,10 @@ import {
    Interactive halftone-to-ASCII stage cycling through 4 pure 3D
    studio-lit objects (badminton default, coding, cycling, coffee)
    with continuous editorial living motion drawn in ink dots that
-   vary with directional shading. The rAF clock pauses cleanly
-   off-screen or in hidden tabs and freezes at canonical t = 0 under
-   prefers-reduced-motion. The pointer drags a wake through it:
+   vary with directional shading. The rAF clock pauses cleanly to
+   0% CPU off-screen or in hidden tabs and runs a calm 0.45x living
+   loop under prefers-reduced-motion (pull = 0, instant pose swap).
+   The pointer drags a wake through it:
    right under the hand the characters thicken to their densest and
    stay that way while the hand rests, and along the path it came
    from they thin back out, @ to # to + to a dot, as the wake cools.
@@ -77,6 +78,7 @@ const TOP_NAV_HEIGHT = 68;
 const MAX_RINGS = 8;
 const MAX_STAMP_STEPS = 64;
 const MORPH_DURATION = 0.52;
+const REDUCED_MOTION_TIME_SCALE = 0.45;
 const TAP_SLOP = 8;
 const TWO_PI = Math.PI * 2;
 const INTERACTIVE_SELECTOR =
@@ -335,7 +337,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
 
     const retone = () => {
       retoneHeroMotionCache(s.dark);
-      const t = s.reducedMotion ? 0 : s.animTime;
+      const t = s.animTime;
       evaluateInto(s.activePoseIdx, t, s.activeGrid);
       if (s.morph) {
         evaluateInto(s.morph.toIdx, t, s.morph.toGrid);
@@ -359,17 +361,8 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       y >= s.stageY - margin &&
       y <= s.stageY + s.stageH + margin;
 
-    const isSettled = () => {
-      if (!s.reducedMotion) return false;
-      if (s.morph !== null) return false;
-      for (let k = 0; k < s.heat.length; k++) {
-        if (s.heat[k] > 0) return false;
-      }
-      return (
-        s.rings.length === 0 &&
-        Math.abs((s.inside ? 1 : 0) - s.near) < 0.004
-      );
-    };
+    /* living motion runs while visible and active tab; pauses cleanly off-screen or hidden */
+    const isSettled = () => false;
 
     const measureHeadingRight = (
       el: HTMLElement,
@@ -501,7 +494,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       s.geom.stageW = s.stageW;
       s.geom.stageH = s.stageH;
 
-      evaluateInto(s.activePoseIdx, s.reducedMotion ? 0 : s.animTime, s.activeGrid);
+      evaluateInto(s.activePoseIdx, s.animTime, s.activeGrid);
       bindActivePose(s.activeGrid);
       canvas.dataset.asciiPose = HERO_FIELDS[s.activePoseIdx].id;
 
@@ -701,7 +694,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       }
     };
 
-    /* the loop runs continuously for living motion while visible, or until settled under reduced motion */
+    /* the loop runs continuously for living motion while visible and active tab (0.45x under reduced motion) */
     const run = () => {
       if (disposed || !s.visible || document.hidden || !s.cols || s.raf) return;
       let prev = performance.now();
@@ -713,24 +706,18 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
         const dt = Math.min(0.05, Math.max(0, (t - prev) / 1000));
         prev = t;
         let morphCompleted = false;
-        if (!s.reducedMotion) {
-          s.animTime += dt;
-        }
+        s.animTime += dt * (s.reducedMotion ? REDUCED_MOTION_TIME_SCALE : 1);
         /* the cooling: the same fraction off every cell, so a trail
            of seconds T is down to a twentieth after T */
         const keep = Math.exp((-dt * 3) / TRAIL);
-        let warm = 0;
         for (let k = 0; k < s.heat.length; k++) {
           const h = s.heat[k] * keep;
           s.heat[k] = h < 0.003 ? 0 : h;
-          if (s.heat[k] > warm) warm = s.heat[k];
         }
         /* advance active shockwave morph and inject wake heat along newly swept cells */
         if (s.morph) {
           const m = s.morph;
-          if (!s.reducedMotion) {
-            evaluateInto(m.toIdx, s.animTime, m.toGrid);
-          }
+          evaluateInto(m.toIdx, s.animTime, m.toGrid);
           m.t += dt;
           const p = clamp(m.t / m.duration, 0, 1);
           const e = 1 - Math.pow(1 - p, 2.2);
@@ -748,7 +735,6 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
               const dist = Math.hypot(cx - m.originX, dy);
               if (dist >= prevR && dist <= frontR && s.heat[k] < 0.72) {
                 s.heat[k] = 0.72;
-                warm = Math.max(warm, 0.72);
               }
             }
           }
@@ -762,7 +748,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
             morphCompleted = true;
           }
         }
-        if (!s.reducedMotion && !morphCompleted) {
+        if (!morphCompleted) {
           evaluateInto(s.activePoseIdx, s.animTime, s.activeGrid);
         }
         /* the rings run outward for RING_S and are gone */
@@ -774,13 +760,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
           s.tick = 0;
           s.deal = (s.deal + 1) | 0;
         }
-        const still =
-          s.reducedMotion &&
-          !s.morph &&
-          warm === 0 &&
-          !s.rings.length &&
-          Math.abs((s.inside ? 1 : 0) - s.near) < 0.004;
-        if (still) s.near = s.inside ? 1 : 0;
+        const still = false;
         paint();
         s.raf = still ? 0 : requestAnimationFrame(step);
       };
@@ -826,7 +806,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
 
       if (s.reducedMotion) {
         s.activePoseIdx = nextIndex;
-        evaluateInto(nextIndex, 0, s.activeGrid);
+        evaluateInto(nextIndex, s.animTime, s.activeGrid);
         bindActivePose(s.activeGrid);
         s.morph = null;
         pushRing(x, y);
@@ -1030,14 +1010,8 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
 
     const onMotionChange = (e: MediaQueryListEvent) => {
       s.reducedMotion = e.matches;
-      if (s.reducedMotion) {
-        s.animTime = 0;
-        evaluateInto(s.activePoseIdx, 0, s.activeGrid);
-        if (s.morph) {
-          evaluateInto(s.morph.toIdx, 0, s.morph.toGrid);
-        }
-        paint();
-      } else if (s.visible && !document.hidden) {
+      paint();
+      if (s.visible && !document.hidden) {
         run();
       }
     };
@@ -1113,7 +1087,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
     }
 
     if (build(true)) paint();
-    if (!s.reducedMotion && s.visible && !document.hidden) run();
+    if (s.visible && !document.hidden) run();
 
     return () => {
       disposed = true;
