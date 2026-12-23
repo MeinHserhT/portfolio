@@ -2,26 +2,35 @@
 
 import type React from 'react';
 import { useEffect, useRef } from 'react';
+import { toneDensity } from '@/lib/hero-field-codec';
 import {
   HERO_FIELDS,
   HERO_FIELD_ASPECT,
+  createPoseGridBuffers,
+  evaluateHeroPoseGrid,
+  invalidateHeroMotionCache,
   pickNextHeroField,
+  retoneHeroMotionCache,
+  type GridGeometry,
+  type PoseGridBuffers,
 } from '@/lib/hero-fields';
 
 /* == ASCII wake ===========================================
    Adapted from Bencho's AsciiWake by Lorenzo Cabra
    https://bencho.dev/blocks/ascii-wake (MIT License, https://bencho.dev/licence)
 
-   Interactive halftone-to-ASCII silhouette stage cycling through 4
-   characters (badminton default, coding, cycling, coffee) drawn in
-   ink dots that vary with directional studio shading. The pointer
-   drags a wake through it: right under the hand the characters
-   thicken to their densest and stay that way while the hand rests,
-   and along the path it came from they thin back out, @ to # to +
-   to a dot, as the wake cools. The glyphs lean toward the hand while
-   it is near. Press off-character for an expanding ring; click or tap
-   the character to shuffle-bag switch via a Signal Vermilion shockwave
-   morph.
+   Interactive halftone-to-ASCII stage cycling through 4 pure 3D
+   studio-lit objects (badminton default, coding, cycling, coffee)
+   with continuous editorial living motion drawn in ink dots that
+   vary with directional shading. The rAF clock pauses cleanly
+   off-screen or in hidden tabs and freezes at canonical t = 0 under
+   prefers-reduced-motion. The pointer drags a wake through it:
+   right under the hand the characters thicken to their densest and
+   stay that way while the hand rests, and along the path it came
+   from they thin back out, @ to # to + to a dot, as the wake cools.
+   The glyphs lean toward the hand while it is near. Press off-object
+   for an expanding ring; click or tap the object to shuffle-bag
+   switch via a Signal Vermilion shockwave morph.
 
    -- A GRID OF NUMBERS, THEN A RAMP -----------------------
    Every cell holds one number. The hand adds to it along the
@@ -60,8 +69,6 @@ const COLD = 0.04;
 /* how long a press's ring takes to spread and fade, s */
 const RING_S = 2.2;
 
-const ACTIVE_ALPHA = 0.18;
-const ACCENT_ALPHA = 0.42;
 const MOBILE_BREAKPOINT = 640;
 const DESKTOP_BREAKPOINT = 1024;
 const CONTENT_MAX_WIDTH = 1160;
@@ -92,12 +99,6 @@ interface RingWave {
   t: number;
 }
 
-interface PoseGrid {
-  mask: Float32Array;
-  lums: Float32Array;
-  accents: Uint8Array;
-}
-
 interface MorphState {
   originX: number;
   originY: number;
@@ -110,7 +111,7 @@ interface MorphState {
   fromLums: Float32Array;
   fromAccents: Uint8Array;
   toIdx: number;
-  toGrid: PoseGrid;
+  toGrid: PoseGridBuffers;
 }
 
 interface PressState {
@@ -118,35 +119,6 @@ interface PressState {
   x: number;
   y: number;
   onStage: boolean;
-}
-
-/* -- the shape: upper-body badminton ready-to-strike ------
-   The dots are the ink, so which plane is dense depends on the
-   page: on dark the dots are light and the lit plane is the
-   dense one; on light they are dark, so it is printed like a
-   halftone -- the lit plane sparse, the shaded side dense, while
-   preserving crisp dark ink along the slender racket rim and
-   shaft and keeping the internal string-bed sheen subtle in both
-   themes. The shuttlecock keeps a sculpted accent tone range so
-   the solid cork, collar gap, and fluted feather ribs stay crisp. */
-function toneDensity(lum: number, dark: boolean, isAccent: boolean): number {
-  const l = clamp(lum, 0, 1);
-  if (isAccent) {
-    const t = Math.pow(l, 1.25);
-    return dark ? 0.14 + 0.86 * t : 0.18 + 0.82 * t;
-  }
-  if (l <= 0.06) {
-    return dark ? 0.11 : 0.13;
-  }
-  if (dark) {
-    return 0.15 + 0.85 * Math.pow(l, 1.06);
-  }
-  let density = 0.2 + 0.8 * clamp(1.02 - l, 0, 1);
-  if (l >= 0.91) {
-    const rimT = clamp((l - 0.91) / 0.04, 0, 1);
-    density += (0.88 - density) * rimT;
-  }
-  return density;
 }
 
 function computeStageBox(
@@ -296,10 +268,24 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       /* normalized studio luminance and accent flag per cell */
       lums: new Float32Array(0) as Float32Array,
       accents: new Uint8Array(0) as Uint8Array,
-      /* active character pose, shuffle bag, and lazy per-grid pose cache */
+      /* active object pose, shuffle bag, living motion clock, and reusable buffers */
       activePoseIdx: 0,
       shuffleBag: [] as number[],
-      poseCache: HERO_FIELDS.map(() => null) as Array<PoseGrid | null>,
+      animTime: 0,
+      activeGrid: createPoseGridBuffers(0),
+      morphTargetGrid: createPoseGridBuffers(0),
+      geom: {
+        cols: 0,
+        rows: 0,
+        ox: 0,
+        oy: 0,
+        cw: 0,
+        ch: 0,
+        stageX: 0,
+        stageY: 0,
+        stageW: 0,
+        stageH: 0,
+      } as GridGeometry,
       morph: null as MorphState | null,
       press: null as PressState | null,
       /* the hand: where it is, where it was last stamped, and how
@@ -336,58 +322,23 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       s.crestAccent = dark ? '#FF6E4A' : accent;
     };
 
-    const bindActivePose = (grid: PoseGrid) => {
+    const bindActivePose = (grid: PoseGridBuffers) => {
+      s.activeGrid = grid;
       s.mask = grid.mask;
       s.lums = grid.lums;
       s.accents = grid.accents;
     };
 
-    const getPoseGrid = (idx: number): PoseGrid => {
-      const cached = s.poseCache[idx];
-      if (cached) return cached;
-
-      const total = s.cols * s.rows;
-      const mask = new Float32Array(total);
-      const lums = new Float32Array(total);
-      const accents = new Uint8Array(total);
-
-      if (total > 0 && s.stageW > 0 && s.stageH > 0) {
-        const sampleFn = HERO_FIELDS[idx].sample;
-        const invW = 1 / s.stageW;
-        const invH = 1 / s.stageH;
-        for (let j = 0; j < s.rows; j++) {
-          const y = s.oy + (j + 0.5) * s.ch;
-          const v = (y - s.stageY) * invH;
-          const rowShift = (j & 1) * 0.5;
-          for (let i = 0; i < s.cols; i++) {
-            const cx = s.ox + (i + 0.5 + rowShift) * s.cw;
-            const sample = sampleFn((cx - s.stageX) * invW, v);
-            const isAccent = Boolean(sample.isAccent);
-            if (sample.alpha < (isAccent ? ACCENT_ALPHA : ACTIVE_ALPHA)) continue;
-            const k = j * s.cols + i;
-            const lum = clamp(sample.lum, 0, 1);
-            lums[k] = lum;
-            accents[k] = isAccent ? 1 : 0;
-            mask[k] = toneDensity(lum, s.dark, isAccent);
-          }
-        }
-      }
-
-      const grid: PoseGrid = { mask, lums, accents };
-      s.poseCache[idx] = grid;
-      return grid;
+    const evaluateInto = (idx: number, t: number, target: PoseGridBuffers) => {
+      evaluateHeroPoseGrid(HERO_FIELDS[idx].id, t, s.dark, s.geom, target);
     };
 
     const retone = () => {
-      for (let p = 0; p < s.poseCache.length; p++) {
-        const grid = s.poseCache[p];
-        if (!grid) continue;
-        for (let k = 0; k < grid.mask.length; k++) {
-          if (grid.mask[k] <= 0) continue;
-          grid.mask[k] = toneDensity(grid.lums[k], s.dark, grid.accents[k] === 1);
-        }
-      }
+      retoneHeroMotionCache(s.dark);
+      const t = s.reducedMotion ? 0 : s.animTime;
+      evaluateInto(s.activePoseIdx, t, s.activeGrid);
       if (s.morph) {
+        evaluateInto(s.morph.toIdx, t, s.morph.toGrid);
         const { fromMask, fromLums, fromAccents } = s.morph;
         for (let k = 0; k < fromMask.length; k++) {
           if (fromMask[k] <= 0) continue;
@@ -409,6 +360,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       y <= s.stageY + s.stageH + margin;
 
     const isSettled = () => {
+      if (!s.reducedMotion) return false;
       if (s.morph !== null) return false;
       for (let k = 0; k < s.heat.length; k++) {
         if (s.heat[k] > 0) return false;
@@ -529,14 +481,28 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
         s.activePoseIdx = s.morph.toIdx;
         s.morph = null;
       }
-      s.poseCache = HERO_FIELDS.map(() => null);
+      invalidateHeroMotionCache();
+      s.activeGrid = createPoseGridBuffers(total);
+      s.morphTargetGrid = createPoseGridBuffers(total);
       s.heat = new Float32Array(total);
 
       /* the grid centred in the stage, whatever is left over split */
       s.ox = box.x + (box.width - (s.cols + 0.5) * s.cw) / 2;
       s.oy = box.y + (box.height - s.rows * s.ch) / 2;
 
-      bindActivePose(getPoseGrid(s.activePoseIdx));
+      s.geom.cols = s.cols;
+      s.geom.rows = s.rows;
+      s.geom.ox = s.ox;
+      s.geom.oy = s.oy;
+      s.geom.cw = s.cw;
+      s.geom.ch = s.ch;
+      s.geom.stageX = s.stageX;
+      s.geom.stageY = s.stageY;
+      s.geom.stageW = s.stageW;
+      s.geom.stageH = s.stageH;
+
+      evaluateInto(s.activePoseIdx, s.reducedMotion ? 0 : s.animTime, s.activeGrid);
+      bindActivePose(s.activeGrid);
       canvas.dataset.asciiPose = HERO_FIELDS[s.activePoseIdx].id;
 
       return true;
@@ -735,7 +701,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       }
     };
 
-    /* the loop runs only while the wake is warm, morphing, or the hand is moving */
+    /* the loop runs continuously for living motion while visible, or until settled under reduced motion */
     const run = () => {
       if (disposed || !s.visible || document.hidden || !s.cols || s.raf) return;
       let prev = performance.now();
@@ -746,6 +712,10 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
         }
         const dt = Math.min(0.05, Math.max(0, (t - prev) / 1000));
         prev = t;
+        let morphCompleted = false;
+        if (!s.reducedMotion) {
+          s.animTime += dt;
+        }
         /* the cooling: the same fraction off every cell, so a trail
            of seconds T is down to a twentieth after T */
         const keep = Math.exp((-dt * 3) / TRAIL);
@@ -758,6 +728,9 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
         /* advance active shockwave morph and inject wake heat along newly swept cells */
         if (s.morph) {
           const m = s.morph;
+          if (!s.reducedMotion) {
+            evaluateInto(m.toIdx, s.animTime, m.toGrid);
+          }
           m.t += dt;
           const p = clamp(m.t / m.duration, 0, 1);
           const e = 1 - Math.pow(1 - p, 2.2);
@@ -782,9 +755,15 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
           m.prevR = frontR;
           if (p >= 1) {
             s.activePoseIdx = m.toIdx;
+            const prevActive = s.activeGrid;
+            s.morphTargetGrid = prevActive;
             bindActivePose(m.toGrid);
             s.morph = null;
+            morphCompleted = true;
           }
+        }
+        if (!s.reducedMotion && !morphCompleted) {
+          evaluateInto(s.activePoseIdx, s.animTime, s.activeGrid);
         }
         /* the rings run outward for RING_S and are gone */
         s.rings = s.rings.filter((r) => (r.t += dt) < RING_S);
@@ -796,6 +775,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
           s.deal = (s.deal + 1) | 0;
         }
         const still =
+          s.reducedMotion &&
           !s.morph &&
           warm === 0 &&
           !s.rings.length &&
@@ -842,12 +822,12 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
         HERO_FIELDS.length
       );
       s.shuffleBag = nextBag;
-      const toGrid = getPoseGrid(nextIndex);
       canvas.dataset.asciiPose = HERO_FIELDS[nextIndex].id;
 
       if (s.reducedMotion) {
         s.activePoseIdx = nextIndex;
-        bindActivePose(toGrid);
+        evaluateInto(nextIndex, 0, s.activeGrid);
+        bindActivePose(s.activeGrid);
         s.morph = null;
         pushRing(x, y);
         paint();
@@ -904,6 +884,9 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
         }
       }
 
+      /* Evaluate target after baking from* so an in-flight morph's toGrid is never clobbered early */
+      evaluateInto(nextIndex, s.animTime, s.morphTargetGrid);
+
       const maxDist = Math.max(
         Math.hypot(x - s.stageX, y - s.stageY),
         Math.hypot(x - (s.stageX + s.stageW), y - s.stageY),
@@ -925,7 +908,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
         fromLums,
         fromAccents,
         toIdx: nextIndex,
-        toGrid,
+        toGrid: s.morphTargetGrid,
       };
       pushRing(x, y);
       run();
@@ -1047,7 +1030,16 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
 
     const onMotionChange = (e: MediaQueryListEvent) => {
       s.reducedMotion = e.matches;
-      paint();
+      if (s.reducedMotion) {
+        s.animTime = 0;
+        evaluateInto(s.activePoseIdx, 0, s.activeGrid);
+        if (s.morph) {
+          evaluateInto(s.morph.toIdx, 0, s.morph.toGrid);
+        }
+        paint();
+      } else if (s.visible && !document.hidden) {
+        run();
+      }
     };
 
     /* a theme flip turns the shading round, so the field is re-toned */
@@ -1121,6 +1113,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
     }
 
     if (build(true)) paint();
+    if (!s.reducedMotion && s.visible && !document.hidden) run();
 
     return () => {
       disposed = true;
