@@ -132,6 +132,8 @@ export interface PortfolioContent {
   contactSection: {
     title: string;
     description: string;
+    pauseSceneLabel: string;
+    playSceneLabel: string;
     labels: {
       email: string;
       phone: string;
@@ -422,6 +424,8 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
     contactSection: {
       title: 'Hiring for a web or tracking role? Send a message.',
       description: `Based in ${CONTACT_DETAILS.location}. Email is the quickest way to reach me, or connect on GitHub and LinkedIn.`,
+      pauseSceneLabel: 'Pause scene',
+      playSceneLabel: 'Play scene',
       labels: {
         email: 'Email',
         phone: 'Phone',
@@ -686,6 +690,8 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
     contactSection: {
       title: 'Đang tìm người cho vị trí web hoặc tracking? Gửi tin nhắn cho mình.',
       description: `Mình đang làm việc tại ${CONTACT_DETAILS.location}. Email là cách liên hệ nhanh nhất, hoặc kết nối trực tiếp qua GitHub và LinkedIn.`,
+      pauseSceneLabel: 'Tạm dừng cảnh',
+      playSceneLabel: 'Chạy cảnh',
       labels: {
         email: 'Email',
         phone: 'Điện thoại',
