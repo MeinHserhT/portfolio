@@ -8,12 +8,13 @@ import {
   type FooterSceneMetrics,
 } from '@/lib/footer-pixel-scene';
 
+const REDUCED_MOTION_TIME_SCALE = 0.45;
+
 export interface FooterPixelSceneProps {
   footerRef: React.RefObject<HTMLElement | null>;
   contactGridRef: React.RefObject<HTMLDivElement | null>;
   colophonRef: React.RefObject<HTMLDivElement | null>;
   paused: boolean;
-  respectReducedMotion?: boolean;
 }
 
 export default function FooterPixelScene({
@@ -21,18 +22,15 @@ export default function FooterPixelScene({
   contactGridRef,
   colophonRef,
   paused,
-  respectReducedMotion = true,
 }: FooterPixelSceneProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pausedRef = useRef(paused);
-  const respectReducedMotionRef = useRef(respectReducedMotion);
   const controlsRef = useRef<{ syncPlayback: () => void } | null>(null);
 
   useEffect(() => {
     pausedRef.current = paused;
-    respectReducedMotionRef.current = respectReducedMotion;
     controlsRef.current?.syncPlayback();
-  }, [paused, respectReducedMotion]);
+  }, [paused]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -47,6 +45,7 @@ export default function FooterPixelScene({
     if (!bufferCtx) return;
 
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let reducedMotion = motionQuery.matches;
     let disposed = false;
     let rafId = 0;
     let lastTimestamp = 0;
@@ -59,9 +58,6 @@ export default function FooterPixelScene({
       contactBottom: 0,
       colophonTop: 0,
     };
-
-    const isEffectivelyPaused = () =>
-      pausedRef.current || (respectReducedMotionRef.current && motionQuery.matches);
 
     const measure = (): boolean => {
       const footerRect = footer.getBoundingClientRect();
@@ -124,18 +120,18 @@ export default function FooterPixelScene({
 
     const tick = (now: number) => {
       rafId = 0;
-      if (disposed || isEffectivelyPaused() || !isVisible || document.hidden) return;
+      if (disposed || pausedRef.current || !isVisible || document.hidden) return;
       if (lastTimestamp === 0) lastTimestamp = now;
       const dt = Math.min(0.05, Math.max(0, (now - lastTimestamp) / 1000));
       lastTimestamp = now;
-      elapsed += dt;
+      elapsed += dt * (reducedMotion ? REDUCED_MOTION_TIME_SCALE : 1);
       paint();
       rafId = requestAnimationFrame(tick);
     };
 
     const syncPlayback = () => {
       if (disposed) return;
-      if (isEffectivelyPaused() || !isVisible || document.hidden) {
+      if (pausedRef.current || !isVisible || document.hidden) {
         stopLoop();
         paint();
         return;
@@ -158,7 +154,8 @@ export default function FooterPixelScene({
       syncPlayback();
     };
 
-    const onMotionChange = () => {
+    const onMotionChange = (event: MediaQueryListEvent) => {
+      reducedMotion = event.matches;
       syncPlayback();
     };
 
@@ -185,7 +182,7 @@ export default function FooterPixelScene({
     if (typeof IntersectionObserver !== 'undefined') {
       intersectionObserver = new IntersectionObserver(
         (entries) => {
-          const entry = entries[0];
+          const entry = entries[entries.length - 1];
           if (!entry) return;
           isVisible = entry.isIntersecting;
           syncPlayback();
