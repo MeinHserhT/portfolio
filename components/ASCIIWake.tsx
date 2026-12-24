@@ -14,6 +14,21 @@ import {
   type GridGeometry,
   type PoseGridBuffers,
 } from '@/lib/hero-fields';
+import {
+  WAVE_BAND_DESKTOP,
+  WAVE_BAND_MOBILE,
+  WAVE_CREST_PUSH_DESKTOP,
+  WAVE_CREST_PUSH_MOBILE,
+  WAVE_HEAT_INJECT,
+  WAVE_MORPH_DURATION,
+  WAVE_RING_UNDULATION_RATIO,
+  WAVE_UNDULATION_RATIO,
+  computeWaveFrontRadius,
+  computeWaveMaxRadius,
+  createWaveCellSample,
+  evaluateWaveCell,
+  organicWaveOffset,
+} from '@/lib/hero-wave';
 
 /* == ASCII wake ===========================================
    Adapted from Bencho's AsciiWake by Lorenzo Cabra
@@ -24,14 +39,16 @@ import {
    with continuous editorial living motion drawn in ink dots that
    vary with directional shading. The rAF clock pauses cleanly to
    0% CPU off-screen or in hidden tabs and runs a calm 0.45x living
-   loop under prefers-reduced-motion (pull = 0, instant pose swap).
+   loop under prefers-reduced-motion (pull = 0, push = 0, instant pose swap).
    The pointer drags a wake through it:
    right under the hand the characters thicken to their densest and
    stay that way while the hand rests, and along the path it came
    from they thin back out, @ to # to + to a dot, as the wake cools.
    The glyphs lean toward the hand while it is near. Press off-object
-   for an expanding ring; click or tap the object to shuffle-bag
-   switch via a Signal Vermilion shockwave morph.
+   for an organic expanding ring; click or tap the object to shuffle-bag
+   switch via one unified organic Signal Vermilion wave morph (lib/hero-wave.ts)
+   that reveals the next pose 1:1 with crest glow, radial push, and a cooling
+   ASCII trail.
 
    -- A GRID OF NUMBERS, THEN A RAMP -----------------------
    Every cell holds one number. The hand adds to it along the
@@ -77,7 +94,6 @@ const CONTENT_GUTTER = 32;
 const TOP_NAV_HEIGHT = 68;
 const MAX_RINGS = 8;
 const MAX_STAMP_STEPS = 64;
-const MORPH_DURATION = 0.52;
 const REDUCED_MOTION_TIME_SCALE = 0.45;
 const TAP_SLOP = 8;
 const TWO_PI = Math.PI * 2;
@@ -99,6 +115,7 @@ interface RingWave {
   x: number;
   y: number;
   t: number;
+  phase: number;
 }
 
 interface MorphState {
@@ -109,6 +126,8 @@ interface MorphState {
   maxR: number;
   prevR: number;
   band: number;
+  undulationAmp: number;
+  phase: number;
   fromMask: Float32Array;
   fromLums: Float32Array;
   fromAccents: Uint8Array;
@@ -305,6 +324,8 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       raf: 0,
       ratio: 1,
     };
+
+    const waveCell = createWaveCellSample();
 
     /* which way round the shading reads: is the ink light (a dark page)? */
     const readPalette = () => {
@@ -555,6 +576,8 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       const R2 = rad * rad;
       const maxRingR = Math.max(260, Math.hypot(s.stageW, s.stageH) * 0.95);
       const ringBand = s.mobile ? 18 : 26;
+      const ringUndulationAmp = ringBand * WAVE_RING_UNDULATION_RATIO;
+      const ringDampDist = ringBand * 1.5;
       /* the rings, as a band that passes rather than heat that stays:
          a press leaves nothing behind it, only the wave going out */
       const rings = s.rings.map((r) => {
@@ -567,21 +590,22 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
           y: r.y,
           R: 8 + e * maxRingR,
           amp: 0.85 * (1 - p) * (1 - p) * Math.min(1, p * 10),
+          phase: r.phase,
         };
       });
 
       const morph = s.morph;
+      let morphP = 0;
       let morphFrontR = 0;
-      let morphBand = 0;
-      let morphInv2Band = 0;
-      let morphInvBandScaled = 0;
+      let morphMaxPush = 0;
       if (morph) {
-        const mp = clamp(morph.t / morph.duration, 0, 1);
-        const me = 1 - Math.pow(1 - mp, 2.2);
-        morphFrontR = me * morph.maxR;
-        morphBand = morph.band;
-        morphInv2Band = 1 / (2 * morphBand);
-        morphInvBandScaled = 1 / (morphBand * 0.72);
+        morphP = clamp(morph.t / morph.duration, 0, 1);
+        morphFrontR = computeWaveFrontRadius(morphP, morph.band, morph.maxR);
+        morphMaxPush = s.reducedMotion
+          ? 0
+          : s.mobile
+            ? WAVE_CREST_PUSH_MOBILE
+            : WAVE_CREST_PUSH_DESKTOP;
       }
 
       g.globalAlpha = 1;
@@ -603,29 +627,44 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
           let m: number;
           let isAccent: boolean;
           let ringH = 0;
+          let wavePushX = 0;
+          let wavePushY = 0;
 
           if (morph) {
             const fm = morph.fromMask[k];
             const tm = morph.toGrid.mask[k];
             if (fm <= 0 && tm <= 0) continue;
-            const delta = Math.hypot(cx - morph.originX, y - morph.originY) - morphFrontR;
-            if (delta > morphBand) {
+            evaluateWaveCell(
+              cx - morph.originX,
+              y - morph.originY,
+              morphFrontR,
+              morph.band,
+              morph.undulationAmp,
+              morph.phase,
+              morphMaxPush,
+              morphP,
+              waveCell
+            );
+            const mu = waveCell.mu;
+            if (mu <= 0) {
               m = fm;
               isAccent = morph.fromAccents[k] === 1;
-            } else if (delta < -morphBand) {
+            } else if (mu >= 1) {
               m = tm;
               isAccent = morph.toGrid.accents[k] === 1;
             } else {
-              const mu = clamp(0.5 - delta * morphInv2Band, 0, 1);
               m = fm * (1 - mu) + tm * mu;
               isAccent =
                 mu >= 0.5
                   ? morph.toGrid.accents[k] === 1
                   : morph.fromAccents[k] === 1;
-              const dNorm = delta * morphInvBandScaled;
-              ringH += 0.95 * Math.exp(-dNorm * dNorm);
             }
             if (m <= 0) continue;
+            ringH += waveCell.crest;
+            if (morphMaxPush > 0) {
+              wavePushX = waveCell.pushX;
+              wavePushY = waveCell.pushY;
+            }
           } else {
             m = s.mask[k];
             if (m <= 0) continue;
@@ -637,9 +676,21 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
             const q = ((cx - s.hx) ** 2 + (y - s.hy) ** 2) / R2;
             if (q < 1) h = Math.max(h, 0.95 * s.near * (1 - q) * (1 - q));
           }
-          for (const r of rings) {
+          for (let ri = 0; ri < rings.length; ri++) {
+            const r = rings[ri];
             /* a wide band, so the ring is a soft swell rather than a line */
-            const d = (Math.hypot(cx - r.x, y - r.y) - r.R) / ringBand;
+            const dx = cx - r.x;
+            const dy = y - r.y;
+            const dist = Math.hypot(dx, dy);
+            const ringOffset = organicWaveOffset(
+              dx,
+              dy,
+              dist,
+              r.phase,
+              ringUndulationAmp,
+              ringDampDist
+            );
+            const d = (dist - (r.R + ringOffset)) / ringBand;
             if (d > -2.5 && d < 2.5) ringH += r.amp * Math.exp(-d * d);
           }
           h += ringH;
@@ -667,6 +718,8 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
               yy += (dy / d) * pullDist;
             }
           }
+          x += wavePushX;
+          yy += wavePushY;
           /* cold, or the lightest step: the dot, smaller toward the
              shape's edge, so the wake fades back into the field
              without a glyph popping in or out */
@@ -714,15 +767,15 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
           const h = s.heat[k] * keep;
           s.heat[k] = h < 0.003 ? 0 : h;
         }
-        /* advance active shockwave morph and inject wake heat along newly swept cells */
+        /* advance active organic wave morph and inject wake heat along newly swept cells */
         if (s.morph) {
           const m = s.morph;
           evaluateInto(m.toIdx, s.animTime, m.toGrid);
           m.t += dt;
           const p = clamp(m.t / m.duration, 0, 1);
-          const e = 1 - Math.pow(1 - p, 2.2);
-          const frontR = e * m.maxR;
+          const frontR = computeWaveFrontRadius(p, m.band, m.maxR);
           const prevR = m.prevR;
+          const dampDist = m.band * 1.5;
           const toMask = m.toGrid.mask;
           for (let j = 0; j < s.rows; j++) {
             const y = s.oy + (j + 0.5) * s.ch;
@@ -732,9 +785,24 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
               const k = j * s.cols + i;
               if (toMask[k] <= 0) continue;
               const cx = s.ox + (i + 0.5 + rowShift) * s.cw;
-              const dist = Math.hypot(cx - m.originX, dy);
-              if (dist >= prevR && dist <= frontR && s.heat[k] < 0.72) {
-                s.heat[k] = 0.72;
+              const dx = cx - m.originX;
+              const dist = Math.hypot(dx, dy);
+              const offset = organicWaveOffset(
+                dx,
+                dy,
+                dist,
+                m.phase,
+                m.undulationAmp,
+                dampDist
+              );
+              const effPrev = prevR + offset;
+              const effCurr = frontR + offset;
+              if (
+                dist >= effPrev &&
+                dist <= effCurr &&
+                s.heat[k] < WAVE_HEAT_INJECT
+              ) {
+                s.heat[k] = WAVE_HEAT_INJECT;
               }
             }
           }
@@ -792,12 +860,13 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
 
     const pushRing = (x: number, y: number) => {
       if (s.rings.length >= MAX_RINGS) s.rings.shift();
-      s.rings.push({ x, y, t: 0 });
+      s.rings.push({ x, y, t: 0, phase: Math.random() * TWO_PI });
     };
 
     const triggerPoseSwitch = (x: number, y: number) => {
+      const currentPoseIdx = s.morph ? s.morph.toIdx : s.activePoseIdx;
       const { nextIndex, nextBag } = pickNextHeroField(
-        s.activePoseIdx,
+        currentPoseIdx,
         s.shuffleBag,
         HERO_FIELDS.length
       );
@@ -826,11 +895,8 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
         fromAccents = s.accents.slice();
       } else {
         const cur = s.morph;
-        const p = clamp(cur.t / cur.duration, 0, 1);
-        const e = 1 - Math.pow(1 - p, 2.2);
-        const frontR = e * cur.maxR;
-        const band = cur.band;
-        const inv2Band = 1 / (2 * band);
+        const curP = clamp(cur.t / cur.duration, 0, 1);
+        const curFrontR = computeWaveFrontRadius(curP, cur.band, cur.maxR);
         fromMask = new Float32Array(total);
         fromLums = new Float32Array(total);
         fromAccents = new Uint8Array(total);
@@ -844,17 +910,27 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
             const tm = cur.toGrid.mask[k];
             if (fm <= 0 && tm <= 0) continue;
             const cx = s.ox + (i + 0.5 + rowShift) * s.cw;
-            const delta = Math.hypot(cx - cur.originX, dy) - frontR;
-            if (delta > band) {
+            evaluateWaveCell(
+              cx - cur.originX,
+              dy,
+              curFrontR,
+              cur.band,
+              cur.undulationAmp,
+              cur.phase,
+              0,
+              curP,
+              waveCell
+            );
+            const mu = waveCell.mu;
+            if (mu <= 0) {
               fromMask[k] = fm;
               fromLums[k] = cur.fromLums[k];
               fromAccents[k] = cur.fromAccents[k];
-            } else if (delta < -band) {
+            } else if (mu >= 1) {
               fromMask[k] = tm;
               fromLums[k] = cur.toGrid.lums[k];
               fromAccents[k] = cur.toGrid.accents[k];
             } else {
-              const mu = clamp(0.5 - delta * inv2Band, 0, 1);
               fromMask[k] = fm * (1 - mu) + tm * mu;
               fromLums[k] = mu >= 0.5 ? cur.toGrid.lums[k] : cur.fromLums[k];
               fromAccents[k] =
@@ -867,30 +943,35 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       /* Evaluate target after baking from* so an in-flight morph's toGrid is never clobbered early */
       evaluateInto(nextIndex, s.animTime, s.morphTargetGrid);
 
-      const maxDist = Math.max(
-        Math.hypot(x - s.stageX, y - s.stageY),
-        Math.hypot(x - (s.stageX + s.stageW), y - s.stageY),
-        Math.hypot(x - s.stageX, y - (s.stageY + s.stageH)),
-        Math.hypot(x - (s.stageX + s.stageW), y - (s.stageY + s.stageH))
+      const band = s.mobile ? WAVE_BAND_MOBILE : WAVE_BAND_DESKTOP;
+      const undulationAmp = band * WAVE_UNDULATION_RATIO;
+      const maxR = computeWaveMaxRadius(
+        x,
+        y,
+        s.stageX,
+        s.stageY,
+        s.stageW,
+        s.stageH,
+        band,
+        undulationAmp
       );
-      const band = s.mobile ? 22 : 32;
-      const maxR = maxDist + band * 2;
 
       s.morph = {
         originX: x,
         originY: y,
         t: 0,
-        duration: MORPH_DURATION,
+        duration: WAVE_MORPH_DURATION,
         maxR,
-        prevR: 0,
+        prevR: -band,
         band,
+        undulationAmp,
+        phase: Math.random() * TWO_PI,
         fromMask,
         fromLums,
         fromAccents,
         toIdx: nextIndex,
         toGrid: s.morphTargetGrid,
       };
-      pushRing(x, y);
       run();
     };
 
