@@ -1,26 +1,10 @@
 'use client';
 
-import { useRef, useState, useSyncExternalStore } from 'react';
+import { useRef, useState } from 'react';
 import { CONTACT_DETAILS } from '@/lib/portfolio-data';
 import FooterPixelScene from './FooterPixelScene';
 import { useLanguage } from './LanguageProvider';
 import SectionHeader from './SectionHeader';
-
-const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
-
-function subscribeReducedMotion(onStoreChange: () => void) {
-  const query = window.matchMedia(REDUCED_MOTION_QUERY);
-  query.addEventListener('change', onStoreChange);
-  return () => query.removeEventListener('change', onStoreChange);
-}
-
-function getReducedMotionSnapshot() {
-  return window.matchMedia(REDUCED_MOTION_QUERY).matches;
-}
-
-function getReducedMotionServerSnapshot() {
-  return false;
-}
 
 const linkClass =
   'inline-flex items-center gap-1.5 min-h-[44px] text-[length:var(--text-sm)] text-[var(--ink)] underline decoration-[var(--border-strong)] underline-offset-4 hover:text-[var(--accent-text)] hover:decoration-[var(--accent-text)] active:opacity-80 transition-[color,text-decoration-color,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)]';
@@ -63,15 +47,8 @@ export default function ContactFooter() {
   const footerRef = useRef<HTMLElement | null>(null);
   const contactGridRef = useRef<HTMLDivElement | null>(null);
   const colophonRef = useRef<HTMLDivElement | null>(null);
+  const [isPaused, setIsPaused] = useState(false);
 
-  const prefersReducedMotion = useSyncExternalStore(
-    subscribeReducedMotion,
-    getReducedMotionSnapshot,
-    getReducedMotionServerSnapshot
-  );
-  const [userPaused, setUserPaused] = useState<boolean | null>(null);
-
-  const isPaused = userPaused ?? prefersReducedMotion;
   const toggleSceneLabel = isPaused
     ? contactSection.playSceneLabel
     : contactSection.pauseSceneLabel;
@@ -88,7 +65,6 @@ export default function ContactFooter() {
         contactGridRef={contactGridRef}
         colophonRef={colophonRef}
         paused={isPaused}
-        respectReducedMotion={userPaused === null}
       />
 
       <div className="relative z-10 max-w-[1160px] mx-auto px-4 sm:px-8 pt-16 sm:pt-24 pb-8">
@@ -207,7 +183,7 @@ export default function ContactFooter() {
             <button
               type="button"
               aria-pressed={isPaused}
-              onClick={() => setUserPaused(!isPaused)}
+              onClick={() => setIsPaused((prev) => !prev)}
               className={colophonActionClass}
             >
               {isPaused ? <PlayIcon /> : <PauseIcon />}
