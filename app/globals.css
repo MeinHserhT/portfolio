@@ -258,3 +258,11 @@ canvas.sakuga-back-canvas {
 section[data-asc-hover='true'] {
   cursor: pointer;
 }
+
+/* == Footer pixel skyline ================================ */
+.footer-pixel-canvas {
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
