@@ -1,61 +1,26 @@
-/* == Footer 16-bit Pixel Skyline Engine ===================
-   Procedural offscreen integer-grid Canvas 2D renderer depicting
-   an endless multi-layer parallax cycling journey linking
-   Ho Chi Minh City (Ben Thanh Market, Bitexco, Landmark 81) and
-   Kuala Lumpur (Petronas Twin Towers, KL Tower, Merdeka 118).
+/* == Footer Isometric 2.5D Living Street Engine ===========
+   Hybrid pixel-art background + Canvas 2D living FX renderer depicting
+   an orthographic 2.5D Saigon–KL street corridor in Dark (night) and
+   Light (day) themes.
 
-   Renders onto an integer virtual pixel buffer (3px desktop/tablet,
-   2px mobile) blitted with imageSmoothingEnabled = false, then
-   applies a DOM-measured vertical --bg readability scrim so all
-   foreground contact links and colophon text pass WCAG AA (>= 4.5:1)
-   across Dark and Light studio themes. */
+   Renders crisp nearest-neighbor 640x360 WebP pixel-art backdrops
+   anchored to DOM-measured footer bounds, layered with:
+   1. Breathing pixel-stepped warm streetlamp halos & window pulses (Dark)
+   2. Deterministic drifting fireflies (Dark) / sunlit pixel leaves (Light)
+   3. An integer-grid Signal Vermilion road cyclist riding along ROAD_PATH
+   4. A DOM-measured WCAG AA (>= 4.5:1) vertical readability scrim over
+      the contact ledger and colophon bar. */
 
 export interface FooterPixelPalette {
   isDark: boolean;
   bg: string;
   bgRgb: readonly [number, number, number];
   scrimAlpha: number;
-  skyStops: readonly [string, string, string, string];
-  starDim: string;
-  starBright: string;
-  celestialMain: string;
-  celestialGlow: string;
-  celestialShadow: string;
-  cloudTop: string;
-  cloudMid: string;
-  cloudBottom: string;
-  farRidge: string;
-  farTowerA: string;
-  farTowerB: string;
-  farWindow: string;
-  midTowerDark: string;
-  midTowerBase: string;
-  midTowerLight: string;
-  midTowerEdge: string;
-  midRoofWarm: string;
-  windowWarm: string;
-  windowBright: string;
-  windowCool: string;
-  accent: string;
-  accentBright: string;
-  bridgeDeck: string;
-  bridgePylon: string;
-  bridgeCable: string;
-  palmDark: string;
-  palmLeaf: string;
-  roadTop: string;
-  roadSurface: string;
-  roadTick: string;
-  roadWall: string;
-  railing: string;
-  lampPost: string;
-  lampBulb: string;
-  lampHalo: string;
-  waterBase: string;
-  waterDeep: string;
-  waterRipple: string;
-  waterGlintWarm: string;
-  waterGlintAccent: string;
+  lampGlowRgb: readonly [number, number, number];
+  lampCoreRgb: readonly [number, number, number];
+  windowGlowRgb: readonly [number, number, number];
+  fireflyColors: readonly [string, string, string];
+  leafColors: readonly [string, string, string];
   bikeFrame: string;
   bikeHighlight: string;
   bikeTire: string;
@@ -69,60 +34,26 @@ export interface FooterPixelPalette {
   riderShorts: string;
   riderBackLeg: string;
   riderShoe: string;
-  headlightBeam: string;
-  roadShadow: string;
+  headlightBulb: string;
+  headlightConeRgb: readonly [number, number, number];
+  taillightBright: string;
+  groundShadow: string;
 }
 
 export const DARK_FOOTER_PALETTE: FooterPixelPalette = {
   isDark: true,
   bg: '#0B0E11',
   bgRgb: [11, 14, 17],
-  scrimAlpha: 0.83,
-  skyStops: ['#0B0E11', '#0E141D', '#131C2A', '#192536'],
-  starDim: '#5B6A7A',
-  starBright: '#B8C4D0',
-  celestialMain: '#E6DEC8',
-  celestialGlow: '#243245',
-  celestialShadow: '#0F1620',
-  cloudTop: '#1E2B3D',
-  cloudMid: '#182333',
-  cloudBottom: '#131C29',
-  farRidge: '#131B26',
-  farTowerA: '#172130',
-  farTowerB: '#1D293B',
-  farWindow: '#6E5A38',
-  midTowerDark: '#1C2736',
-  midTowerBase: '#253447',
-  midTowerLight: '#2F4158',
-  midTowerEdge: '#3E536E',
-  midRoofWarm: '#6F3628',
-  windowWarm: '#D9A44E',
-  windowBright: '#F0C674',
-  windowCool: '#6F8BA8',
-  accent: '#E84A27',
-  accentBright: '#FF7A59',
-  bridgeDeck: '#273445',
-  bridgePylon: '#384A61',
-  bridgeCable: '#324359',
-  palmDark: '#16202C',
-  palmLeaf: '#203140',
-  roadTop: '#334254',
-  roadSurface: '#1E2733',
-  roadTick: '#46586D',
-  roadWall: '#151D27',
-  railing: '#3A4B5E',
-  lampPost: '#384759',
-  lampBulb: '#F2CA7A',
-  lampHalo: '#3B3527',
-  waterBase: '#0F1824',
-  waterDeep: '#0B121B',
-  waterRipple: '#1F3044',
-  waterGlintWarm: '#8C6C3A',
-  waterGlintAccent: '#8F3523',
+  scrimAlpha: 0.8,
+  lampGlowRgb: [242, 202, 122],
+  lampCoreRgb: [255, 236, 184],
+  windowGlowRgb: [244, 196, 108],
+  fireflyColors: ['#F2CA7A', '#FFE3A3', '#FF8A65'],
+  leafColors: ['#5F8A47', '#7DA654', '#C9953B'],
   bikeFrame: '#E84A27',
   bikeHighlight: '#FF7A59',
   bikeTire: '#0D1117',
-  bikeRim: '#708296',
+  bikeRim: '#788B9E',
   bikeSpoke: '#4D5E70',
   riderHelmet: '#DCE3EB',
   riderHelmetRim: '#FFFFFF',
@@ -132,59 +63,25 @@ export const DARK_FOOTER_PALETTE: FooterPixelPalette = {
   riderShorts: '#161D26',
   riderBackLeg: '#8A6950',
   riderShoe: '#DCE3EB',
-  headlightBeam: '#D4B77C',
-  roadShadow: '#090D12',
+  headlightBulb: '#FFF4D2',
+  headlightConeRgb: [245, 212, 138],
+  taillightBright: '#FF7A59',
+  groundShadow: 'rgba(7, 10, 14, 0.56)',
 };
 
 export const LIGHT_FOOTER_PALETTE: FooterPixelPalette = {
   isDark: false,
   bg: '#F7F8FA',
   bgRgb: [247, 248, 250],
-  scrimAlpha: 0.88,
-  skyStops: ['#F7F8FA', '#F4EFE8', '#EFE0CD', '#E6CBB0'],
-  starDim: '#F7F8FA',
-  starBright: '#F7F8FA',
-  celestialMain: '#FFF7E8',
-  celestialGlow: '#F2D8B8',
-  celestialShadow: '#EFE0CD',
-  cloudTop: '#FFFFFF',
-  cloudMid: '#EEF0F3',
-  cloudBottom: '#E4D0BA',
-  farRidge: '#CDD5DF',
-  farTowerA: '#BAC5D1',
-  farTowerB: '#A6B3C2',
-  farWindow: '#EDE4D5',
-  midTowerDark: '#69798A',
-  midTowerBase: '#7D8D9E',
-  midTowerLight: '#93A2B2',
-  midTowerEdge: '#DCE2E9',
-  midRoofWarm: '#B3573E',
-  windowWarm: '#F5E4C3',
-  windowBright: '#FFF5E1',
-  windowCool: '#BAC7D4',
-  accent: '#C43414',
-  accentBright: '#DE5435',
-  bridgeDeck: '#6A7887',
-  bridgePylon: '#5A6978',
-  bridgeCable: '#8A98A6',
-  palmDark: '#5F6F7C',
-  palmLeaf: '#738591',
-  roadTop: '#8896A4',
-  roadSurface: '#63717F',
-  roadTick: '#B3BFC9',
-  roadWall: '#4F5D6B',
-  railing: '#52606E',
-  lampPost: '#4A5866',
-  lampBulb: '#FFF2D6',
-  lampHalo: '#EEDCC4',
-  waterBase: '#95A4B3',
-  waterDeep: '#8393A3',
-  waterRipple: '#B9C4CF',
-  waterGlintWarm: '#F5E4CA',
-  waterGlintAccent: '#D17C68',
+  scrimAlpha: 0.89,
+  lampGlowRgb: [242, 202, 122],
+  lampCoreRgb: [255, 242, 214],
+  windowGlowRgb: [245, 228, 195],
+  fireflyColors: ['#F2CA7A', '#FFE3A3', '#FF8A65'],
+  leafColors: ['#4E7A3C', '#749B4E', '#C48B32'],
   bikeFrame: '#C43414',
   bikeHighlight: '#E35736',
-  bikeTire: '#202831',
+  bikeTire: '#1D252E',
   bikeRim: '#B5C0CB',
   bikeSpoke: '#6E7C8B',
   riderHelmet: '#25303B',
@@ -195,8 +92,10 @@ export const LIGHT_FOOTER_PALETTE: FooterPixelPalette = {
   riderShorts: '#1F2832',
   riderBackLeg: '#946B50',
   riderShoe: '#F2F4F7',
-  headlightBeam: '#F7F8FA',
-  roadShadow: '#465360',
+  headlightBulb: '#FFF7E0',
+  headlightConeRgb: [245, 212, 138],
+  taillightBright: '#DE5435',
+  groundShadow: 'rgba(22, 32, 44, 0.28)',
 };
 
 export interface FooterSceneMetrics {
@@ -206,75 +105,198 @@ export interface FooterSceneMetrics {
   colophonTop: number;
 }
 
-export interface FooterSceneLayout {
-  pixelSize: number;
-  gridW: number;
-  gridH: number;
-  colophonY: number;
-  waterTopY: number;
-  roadY: number;
-  cyclistX: number;
+export interface LampAnchor {
+  readonly u: number;
+  readonly v: number;
+  readonly radius: number;
 }
 
-// World loop widths in virtual pixels (repeats seamlessly across any viewport width)
-export const WORLD_LOOP_WIDTH = 420;
-const FAR_LOOP_WIDTH = 300;
-const CLOUD_LOOP_WIDTH = 360;
-const ROAD_LOOP_WIDTH = 64;
+export interface WindowAnchor {
+  readonly u: number;
+  readonly v: number;
+  readonly w: number;
+  readonly h: number;
+  readonly phase: number;
+}
 
-// Calm lo-fi parallax pacing (CSS px/s for foreground deck)
-export const FOREGROUND_SPEED_CSS_PX_PER_SEC = 16;
-const MID_SKYLINE_SPEED_FACTOR = 0.34;
-const FAR_SKYLINE_SPEED_FACTOR = 0.16;
-const CLOUD_SPEED_FACTOR = 0.08;
+export interface RoadPath {
+  readonly startU: number;
+  readonly startV: number;
+  readonly endU: number;
+  readonly endV: number;
+}
+
+export interface FooterImagePlacement {
+  drawX: number;
+  drawY: number;
+  drawW: number;
+  drawH: number;
+  scale: number;
+  imgW: number;
+  imgH: number;
+}
+
+export interface CyclistPose {
+  u: number;
+  v: number;
+  x: number;
+  y: number;
+  progress: number;
+  pathT: number;
+  frameIdx: number;
+  facing: 1 | -1;
+  slope: number;
+}
+
+export const FOOTER_SCENE_ASSETS = {
+  dark: '/assets/pixel-scenes/footer-street-dark.webp',
+  light: '/assets/pixel-scenes/footer-street-light.webp',
+} as const;
+
+export const FOOTER_IMAGE_WIDTH = 640;
+export const FOOTER_IMAGE_HEIGHT = 360;
+
+// Measured normalized artwork anchors matching footer-street-dark.webp & footer-street-light.webp (640x360)
+export const LAMP_ANCHORS: readonly LampAnchor[] = [
+  { u: 0.1492, v: 0.6375, radius: 0.048 },
+  { u: 0.3829, v: 0.6367, radius: 0.048 },
+  { u: 0.6529, v: 0.6367, radius: 0.048 },
+  { u: 0.8805, v: 0.6374, radius: 0.048 },
+];
+
+export const LAMP_POOL_V = 0.787;
+
+export const WINDOW_ANCHORS: readonly WindowAnchor[] = [
+  { u: 0.436, v: 0.676, w: 0.052, h: 0.048, phase: 0.4 },
+  { u: 0.502, v: 0.678, w: 0.05, h: 0.044, phase: 2.1 },
+  { u: 0.746, v: 0.676, w: 0.04, h: 0.046, phase: 3.7 },
+  { u: 0.752, v: 0.556, w: 0.018, h: 0.042, phase: 5.0 },
+  { u: 0.818, v: 0.562, w: 0.04, h: 0.032, phase: 1.3 },
+];
+
+// Horizontal upper asphalt lane center (curb gutter v=0.817, upper lane v=0.862, dashed centerline v=0.901)
+export const ROAD_PATH: RoadPath = {
+  startU: 0,
+  startV: 0.862,
+  endU: 1,
+  endV: 0.862,
+};
+
+// Calm evening ride loop pacing across the full street span
+export const CYCLIST_LOOP_SECONDS = 24;
+const CYCLIST_PATH_OVERSCAN = 0.08;
 const CYCLIST_FPS = 10.5;
 
-// Composed static frame used when prefers-reduced-motion: reduce is active:
-// centers the Saigon (Bitexco, Landmark 81) -> Bridge -> KL (Petronas, KL Tower) transition.
-export const STATIC_SCENE_TIME = 18.4;
+// Composed static frame placing the cyclist cleanly near the center of the street
+// so the bike is framed on both desktop and mobile when paused or reduced-motion.
+export const STATIC_SCENE_TIME = 11.2;
 
-const MOBILE_BREAKPOINT = 640;
-const DESKTOP_BREAKPOINT = 1024;
+// == IMAGE ASSET CACHE ====================================
+type AssetTheme = 'dark' | 'light';
+type AssetStatus = 'idle' | 'loading' | 'loaded' | 'error';
+
+interface CachedSceneAsset {
+  status: AssetStatus;
+  image: HTMLImageElement | null;
+}
+
+const assetCache: Record<AssetTheme, CachedSceneAsset> = {
+  dark: { status: 'idle', image: null },
+  light: { status: 'idle', image: null },
+};
+
+const assetListeners = new Set<() => void>();
+
+function notifyAssetListeners() {
+  for (const listener of assetListeners) {
+    listener();
+  }
+}
+
+function loadThemeAsset(theme: AssetTheme) {
+  if (typeof window === 'undefined' || typeof Image === 'undefined') return;
+  const entry = assetCache[theme];
+  if (entry.status === 'loading' || entry.status === 'loaded') return;
+
+  entry.status = 'loading';
+  const img = new Image();
+  img.decoding = 'async';
+
+  let settled = false;
+  const markLoaded = () => {
+    if (settled) return;
+    settled = true;
+    if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+      entry.image = img;
+      entry.status = 'loaded';
+      notifyAssetListeners();
+    } else {
+      entry.status = 'error';
+    }
+  };
+
+  img.onload = markLoaded;
+
+  img.onerror = () => {
+    if (settled) return;
+    settled = true;
+    entry.image = null;
+    entry.status = 'error';
+  };
+
+  img.src = FOOTER_SCENE_ASSETS[theme];
+
+  if (img.complete && img.naturalWidth > 0 && img.naturalHeight > 0) {
+    markLoaded();
+  }
+}
+
+/**
+ * Lazy-loads and caches both Dark and Light 640x360 WebP backdrops.
+ * Invokes `onLoad` whenever either image finishes loading, and returns an
+ * unsubscribe callback for clean React effect disposal.
+ */
+export function ensureFooterSceneAssets(onLoad?: () => void): () => void {
+  if (onLoad) {
+    assetListeners.add(onLoad);
+  }
+
+  loadThemeAsset('dark');
+  loadThemeAsset('light');
+
+  return () => {
+    if (onLoad) {
+      assetListeners.delete(onLoad);
+    }
+  };
+}
+
+function getLoadedSceneImage(isDark: boolean): HTMLImageElement | null {
+  const entry = assetCache[isDark ? 'dark' : 'light'];
+  if (
+    entry.status === 'loaded' &&
+    entry.image &&
+    entry.image.complete &&
+    entry.image.naturalWidth > 0 &&
+    entry.image.naturalHeight > 0
+  ) {
+    return entry.image;
+  }
+  return null;
+}
+
+// == PURE MATH & GEOMETRY HELPERS =========================
 
 export function getFooterPalette(isDark: boolean): FooterPixelPalette {
   return isDark ? DARK_FOOTER_PALETTE : LIGHT_FOOTER_PALETTE;
 }
 
-export function computeFooterSceneLayout(metrics: FooterSceneMetrics): FooterSceneLayout {
-  const pixelSize = metrics.width < MOBILE_BREAKPOINT ? 2 : 3;
-  const gridW = Math.max(1, Math.ceil(metrics.width / pixelSize));
-  const gridH = Math.max(1, Math.ceil(metrics.height / pixelSize));
-
-  const fallbackColophon = Math.max(metrics.height - 92, metrics.height * 0.78);
-  const rawColophonTop = metrics.colophonTop > 0 ? metrics.colophonTop : fallbackColophon;
-  const colophonY = Math.min(gridH - 6, Math.max(24, Math.round(rawColophonTop / pixelSize)));
-
-  // Visible shimmering river band right above the colophon border
-  const openRiverRows = pixelSize === 2 ? 7 : 9;
-  const waterTopY = Math.max(18, colophonY - openRiverRows);
-  const roadY = Math.max(14, waterTopY - 4);
-
-  const cyclistRatio =
-    metrics.width < MOBILE_BREAKPOINT
-      ? 0.5
-      : metrics.width < DESKTOP_BREAKPOINT
-        ? 0.34
-        : 0.3;
-  const cyclistX = Math.round(gridW * cyclistRatio);
-
-  return {
-    pixelSize,
-    gridW,
-    gridH,
-    colophonY,
-    waterTopY,
-    roadY,
-    cyclistX,
-  };
-}
-
 function posMod(value: number, mod: number): number {
   return ((value % mod) + mod) % mod;
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
 }
 
 function hash2(a: number, b: number): number {
@@ -283,941 +305,426 @@ function hash2(a: number, b: number): number {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
-interface ReflectionSpot {
-  x: number;
-  width: number;
-  color: string;
-  strength: number;
+function resolveSafeCorridor(metrics: FooterSceneMetrics): {
+  safeContactBottom: number;
+  safeColophonTop: number;
+  corridorH: number;
+} {
+  const { height, contactBottom, colophonTop } = metrics;
+  const safeContactBottom = clamp(
+    contactBottom > 0 ? contactBottom : height * 0.58,
+    height * 0.25,
+    height * 0.78
+  );
+  const safeColophonTop = clamp(
+    colophonTop > 0 ? colophonTop : height - 88,
+    Math.min(height - 24, safeContactBottom + 24),
+    Math.max(24, height - 24)
+  );
+  const corridorH = Math.max(24, safeColophonTop - safeContactBottom);
+  return { safeContactBottom, safeColophonTop, corridorH };
 }
 
-// Helper to draw integer-snapped pixels cleanly on the virtual pixel buffer
-function rect(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  color: string
-) {
-  if (w <= 0 || h <= 0) return;
-  ctx.fillStyle = color;
-  ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
-}
+/**
+ * Computes a responsive aspect-ratio-preserving cover/anchor placement for the
+ * 640x360 pixel-art backdrop so the street, shophouses, crosswalk, and cyclist
+ * sit prominently inside the open scenic corridor between `contactBottom` and
+ * `colophonTop` across wide desktop and narrow mobile viewports.
+ */
+export function computeFooterImagePlacement(
+  metrics: FooterSceneMetrics,
+  imgW: number = FOOTER_IMAGE_WIDTH,
+  imgH: number = FOOTER_IMAGE_HEIGHT,
+  roadPath: RoadPath = ROAD_PATH
+): FooterImagePlacement {
+  const safeImgW = imgW > 0 ? imgW : FOOTER_IMAGE_WIDTH;
+  const safeImgH = imgH > 0 ? imgH : FOOTER_IMAGE_HEIGHT;
+  const { width, height } = metrics;
 
-function px(ctx: CanvasRenderingContext2D, x: number, y: number, color: string) {
-  ctx.fillStyle = color;
-  ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
-}
+  if (width <= 0 || height <= 0) {
+    return {
+      drawX: 0,
+      drawY: 0,
+      drawW: 0,
+      drawH: 0,
+      scale: 0,
+      imgW: safeImgW,
+      imgH: safeImgH,
+    };
+  }
 
-// Crisp Bresenham 1px pixel line (used for cable-stayed bridge cables & bike frame tubes)
-function pixelLine(
-  ctx: CanvasRenderingContext2D,
-  x0: number,
-  y0: number,
-  x1: number,
-  y1: number,
-  color: string
-) {
-  let ix0 = Math.round(x0);
-  let iy0 = Math.round(y0);
-  const ix1 = Math.round(x1);
-  const iy1 = Math.round(y1);
-  const dx = Math.abs(ix1 - ix0);
-  const sx = ix0 < ix1 ? 1 : -1;
-  const dy = -Math.abs(iy1 - iy0);
-  const sy = iy0 < iy1 ? 1 : -1;
-  let err = dx + dy;
+  const { safeContactBottom, safeColophonTop, corridorH } = resolveSafeCorridor(metrics);
+  const coverWidthScale = width / safeImgW;
 
-  ctx.fillStyle = color;
-  while (true) {
-    ctx.fillRect(ix0, iy0, 1, 1);
-    if (ix0 === ix1 && iy0 === iy1) break;
-    const e2 = 2 * err;
-    if (e2 >= dy) {
-      err += dy;
-      ix0 += sx;
+  // On narrow/mobile screens, zoom comfortably around the center of the street so
+  // buildings, crosswalk, and cyclist stay vivid rather than shrinking below native scale.
+  let scale = coverWidthScale;
+  if (coverWidthScale < 1.15) {
+    const scenicScale = (height - safeContactBottom) / (safeImgH * 0.56);
+    const mobileZoomScale = clamp(scenicScale, 1.05, 1.35);
+    scale = Math.max(coverWidthScale, mobileZoomScale);
+  }
+
+  const drawW = safeImgW * scale;
+  const drawH = safeImgH * scale;
+  const drawX = (width - drawW) / 2;
+
+  // Anchor the road midpoint cleanly into the lower portion of the open scenic corridor
+  const roadAnchorV = (roadPath.startV + roadPath.endV) * 0.5;
+  const targetRoadY = safeColophonTop - Math.min(22, corridorH * 0.16);
+  let drawY = targetRoadY - roadAnchorV * drawH;
+
+  if (drawH >= height) {
+    const minDrawY = height - drawH;
+    const maxDrawY = 0;
+    if (minDrawY + roadAnchorV * drawH <= safeColophonTop - 10) {
+      drawY = clamp(drawY, minDrawY, maxDrawY);
+    } else {
+      drawY = Math.min(maxDrawY, drawY);
     }
-    if (e2 <= dx) {
-      err += dx;
-      iy0 += sy;
+  } else {
+    const minDrawY = Math.min(0, height - drawH);
+    const maxDrawY = Math.max(minDrawY, height - drawH);
+    drawY = clamp(drawY, minDrawY, maxDrawY);
+  }
+
+  return {
+    drawX,
+    drawY,
+    drawW,
+    drawH,
+    scale,
+    imgW: safeImgW,
+    imgH: safeImgH,
+  };
+}
+
+export function mapSceneUvToScreen(
+  u: number,
+  v: number,
+  placement: FooterImagePlacement
+): { x: number; y: number } {
+  return {
+    x: placement.drawX + u * placement.drawW,
+    y: placement.drawY + v * placement.drawH,
+  };
+}
+
+export function interpolateRoadPath(
+  t: number,
+  path: RoadPath = ROAD_PATH
+): { u: number; v: number } {
+  return {
+    u: path.startU + (path.endU - path.startU) * t,
+    v: path.startV + (path.endV - path.startV) * t,
+  };
+}
+
+export function computeCyclistPose(
+  time: number,
+  placement: FooterImagePlacement,
+  path: RoadPath = ROAD_PATH
+): CyclistPose {
+  const progress = posMod(time / CYCLIST_LOOP_SECONDS, 1);
+  const pathT = -CYCLIST_PATH_OVERSCAN + progress * (1 + CYCLIST_PATH_OVERSCAN * 2);
+  const { u, v } = interpolateRoadPath(pathT, path);
+  const { x, y } = mapSceneUvToScreen(u, v, placement);
+  const frameIdx = posMod(Math.floor(time * CYCLIST_FPS), CYCLIST_POSES.length);
+  const facing: 1 | -1 = path.endU >= path.startU ? 1 : -1;
+
+  const roadDx = (path.endU - path.startU) * placement.drawW;
+  const roadDy = (path.endV - path.startV) * placement.drawH;
+  const rawSlope = Math.abs(roadDx) > 1e-4 ? roadDy / roadDx : 0;
+  const slope = clamp(rawSlope, -0.45, 0.45);
+
+  return {
+    u,
+    v,
+    x,
+    y,
+    progress,
+    pathT,
+    frameIdx,
+    facing,
+    slope,
+  };
+}
+
+// == PIXEL-STEPPED CANVAS FX HELPERS ======================
+
+function drawPixelEllipse(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  step: number,
+  fillStyle: string
+) {
+  if (rx <= 0 || ry <= 0 || step <= 0) return;
+  ctx.fillStyle = fillStyle;
+  const rows = Math.max(1, Math.round(ry / step));
+  for (let row = -rows; row <= rows; row++) {
+    const ny = row / (rows + 0.35);
+    const span = Math.sqrt(Math.max(0, 1 - ny * ny));
+    const halfW = Math.round((rx * span) / step) * step;
+    if (halfW <= 0) continue;
+    const x = Math.round((cx - halfW) / step) * step;
+    const y = Math.round((cy + row * step) / step) * step;
+    ctx.fillRect(x, y, halfW * 2, step);
+  }
+}
+
+// == FX LAYER 1: STREETLAMP GLOW & WINDOW PULSE (DARK) ====
+
+function drawDarkSidewalkAndWindowFx(
+  ctx: CanvasRenderingContext2D,
+  placement: FooterImagePlacement,
+  palette: FooterPixelPalette,
+  time: number
+) {
+  const step = Math.max(2, Math.round(placement.scale * 2));
+  const [lr, lg, lb] = palette.lampGlowRgb;
+  const [cr, cg, cb] = palette.lampCoreRgb;
+
+  // Warm light pools projected onto the sidewalk base + pre-scrim bulb glints
+  for (let i = 0; i < LAMP_ANCHORS.length; i++) {
+    const lamp = LAMP_ANCHORS[i];
+    const { x: cx, y: cy } = mapSceneUvToScreen(lamp.u, lamp.v, placement);
+    const poolY = mapSceneUvToScreen(lamp.u, LAMP_POOL_V, placement).y;
+    const baseR = Math.max(step * 4, lamp.radius * placement.drawW);
+    const breath = 0.85 + 0.15 * Math.sin(time * (1.1 + (i % 3) * 0.24) + i * 1.9);
+
+    drawPixelEllipse(
+      ctx,
+      cx,
+      poolY,
+      baseR * 1.15 * breath,
+      baseR * 0.34 * breath,
+      step,
+      `rgba(${lr}, ${lg}, ${lb}, ${(0.075 * breath).toFixed(3)})`
+    );
+    drawPixelEllipse(
+      ctx,
+      cx,
+      poolY,
+      baseR * 0.62 * breath,
+      baseR * 0.19 * breath,
+      step,
+      `rgba(${cr}, ${cg}, ${cb}, ${(0.085 * breath).toFixed(3)})`
+    );
+
+    // Keep the crisp pixel bulb glint pre-scrim so it naturally yields behind contact ledger text
+    ctx.fillStyle = `rgba(${cr}, ${cg}, ${cb}, ${(0.48 * breath).toFixed(3)})`;
+    const gx = Math.round((cx - step) / step) * step;
+    const gy = Math.round((cy - step * 0.5) / step) * step;
+    ctx.fillRect(gx, gy, step * 2, step);
+  }
+
+  // Gentle warm café & shophouse window breathing pulses
+  if (WINDOW_ANCHORS.length > 0) {
+    const [wr, wg, wb] = palette.windowGlowRgb;
+    for (const win of WINDOW_ANCHORS) {
+      const topLeft = mapSceneUvToScreen(win.u, win.v, placement);
+      const ww = Math.max(step, Math.round(win.w * placement.drawW));
+      const wh = Math.max(step, Math.round(win.h * placement.drawH));
+      const pulse = 0.5 + 0.5 * Math.sin(time * 0.85 + win.phase);
+      const alpha = 0.05 + pulse * 0.12;
+      ctx.fillStyle = `rgba(${wr}, ${wg}, ${wb}, ${alpha.toFixed(3)})`;
+      ctx.fillRect(Math.round(topLeft.x), Math.round(topLeft.y), ww, wh);
     }
   }
 }
 
-// == 1. SKY & CELESTIAL LAYER =============================
-function drawSkyAndCelestials(
+export interface LampHaloAttenuation {
+  intensity: number;
+  radiusScale: number;
+  allowPostScrimGlint: boolean;
+}
+
+/**
+ * Attenuates post-scrim dark streetlamp halos whenever a lamp bulb sits behind
+ * the contact ledger text zone (`cy < safeContactBottom`) so warm glow stays
+ * visible without placing bright cream pixels behind foreground text.
+ */
+export function computeLampHaloAttenuation(
+  cy: number,
+  metrics: FooterSceneMetrics
+): LampHaloAttenuation {
+  const { safeContactBottom } = resolveSafeCorridor(metrics);
+  const openFactor = clamp((cy - (safeContactBottom - 10)) / 24, 0, 1);
+  return {
+    intensity: 0.26 + 0.74 * openFactor,
+    radiusScale: 0.78 + 0.22 * openFactor,
+    allowPostScrimGlint: openFactor > 0.5,
+  };
+}
+
+/**
+ * Draws soft stepped warm amber lantern halos at each of the 4 streetlamp bulbs
+ * after the dark readability scrim, attenuated inside the contact text zone so
+ * all 4 lamps glow softly while preserving >= 4.5:1 WCAG AA text contrast.
+ */
+function drawDarkLampHalos(
   ctx: CanvasRenderingContext2D,
-  layout: FooterSceneLayout,
+  placement: FooterImagePlacement,
+  metrics: FooterSceneMetrics,
   palette: FooterPixelPalette,
   time: number
 ) {
-  const { gridW, waterTopY } = layout;
-  const [s0, s1, s2, s3] = palette.skyStops;
+  const step = Math.max(2, Math.round(placement.scale * 2));
+  const [lr, lg, lb] = palette.lampGlowRgb;
+  const [cr, cg, cb] = palette.lampCoreRgb;
 
-  // Base vertical sky bands with subtle 2px ordered dither seams for authentic 16-bit feel
-  const band1 = Math.round(waterTopY * 0.42);
-  const band2 = Math.round(waterTopY * 0.68);
-  const band3 = Math.round(waterTopY * 0.85);
-
-  rect(ctx, 0, 0, gridW, band1, s0);
-  rect(ctx, 0, band1, gridW, band2 - band1, s1);
-  rect(ctx, 0, band2, gridW, band3 - band2, s2);
-  rect(ctx, 0, band3, gridW, waterTopY - band3 + 1, s3);
-
-  const ditherSeam = (seamY: number, upper: string, lower: string) => {
-    for (let x = 0; x < gridW; x += 2) {
-      px(ctx, x, seamY - 1, lower);
-      px(ctx, x + 1, seamY, upper);
+  for (let i = 0; i < LAMP_ANCHORS.length; i++) {
+    const lamp = LAMP_ANCHORS[i];
+    const { x: cx, y: cy } = mapSceneUvToScreen(lamp.u, lamp.v, placement);
+    if (cx < -96 || cx > metrics.width + 96 || cy < -48 || cy > metrics.height + 48) {
+      continue;
     }
-    for (let x = 1; x < gridW; x += 4) {
-      px(ctx, x, seamY - 2, lower);
-      px(ctx, x + 2, seamY + 1, upper);
+
+    const { intensity, radiusScale, allowPostScrimGlint } = computeLampHaloAttenuation(cy, metrics);
+    const baseR = Math.max(step * 4, lamp.radius * placement.drawW) * radiusScale;
+    const breath = 0.86 + 0.14 * Math.sin(time * (1.1 + (i % 3) * 0.24) + i * 1.9);
+
+    drawPixelEllipse(
+      ctx,
+      cx,
+      cy,
+      baseR * 1.18 * breath,
+      baseR * 1.1 * breath,
+      step,
+      `rgba(${lr}, ${lg}, ${lb}, ${(0.065 * intensity * breath).toFixed(3)})`
+    );
+    drawPixelEllipse(
+      ctx,
+      cx,
+      cy,
+      baseR * 0.7 * breath,
+      baseR * 0.66 * breath,
+      step,
+      `rgba(${lr}, ${lg}, ${lb}, ${(0.12 * intensity * breath).toFixed(3)})`
+    );
+    drawPixelEllipse(
+      ctx,
+      cx,
+      cy,
+      baseR * 0.34 * breath,
+      baseR * 0.32 * breath,
+      step,
+      `rgba(${cr}, ${cg}, ${cb}, ${(0.22 * intensity * breath).toFixed(3)})`
+    );
+
+    if (allowPostScrimGlint) {
+      ctx.fillStyle = `rgba(${cr}, ${cg}, ${cb}, ${(0.36 * intensity * breath).toFixed(3)})`;
+      const gx = Math.round((cx - step) / step) * step;
+      const gy = Math.round((cy - step * 0.5) / step) * step;
+      ctx.fillRect(gx, gy, step * 2, step);
     }
-  };
-  ditherSeam(band1, s0, s1);
-  ditherSeam(band2, s1, s2);
-  ditherSeam(band3, s2, s3);
+  }
+}
+
+// == FX LAYER 2: DETERMINISTIC ATMOSPHERIC PARTICLES ======
+
+const DARK_PARTICLE_COUNT = 22;
+const LIGHT_PARTICLE_COUNT = 16;
+
+function drawAtmosphericParticles(
+  ctx: CanvasRenderingContext2D,
+  placement: FooterImagePlacement,
+  metrics: FooterSceneMetrics,
+  palette: FooterPixelPalette,
+  time: number
+) {
+  const pxUnit = Math.max(2, Math.round(placement.scale * 1.5));
 
   if (palette.isDark) {
-    // Sparse gently twinkling 1px stars across the middle-to-upper sky
-    const starMinY = Math.max(6, Math.round(waterTopY * 0.16));
-    const starMaxY = Math.max(starMinY + 8, Math.round(waterTopY * 0.72));
-    const starCols = Math.max(18, Math.floor(gridW / 10));
-    for (let i = 0; i < starCols; i++) {
-      const sx = Math.floor(hash2(i, 11) * gridW);
-      const sy = starMinY + Math.floor(hash2(i, 23) * (starMaxY - starMinY));
-      const phase = hash2(i, 37) * Math.PI * 2;
-      const pulse = Math.sin(time * (0.65 + hash2(i, 51) * 0.6) + phase);
-      if (pulse > -0.35) {
-        px(ctx, sx, sy, pulse > 0.45 ? palette.starBright : palette.starDim);
+    // Warm glowing dust motes / evening fireflies drifting lazily around trees & lamps
+    for (let i = 0; i < DARK_PARTICLE_COUNT; i++) {
+      const seedU = hash2(i, 13);
+      const seedV = 0.36 + hash2(i, 29) * 0.5;
+      const phase = hash2(i, 47) * Math.PI * 2;
+      const driftU = (hash2(i, 61) - 0.5) * 0.008;
+      const riseSpeed = 0.004 + hash2(i, 73) * 0.005;
+      const freqX = 0.45 + hash2(i, 89) * 0.55;
+      const freqY = 0.55 + hash2(i, 101) * 0.5;
+      const blinkFreq = 0.9 + hash2(i, 113) * 1.3;
+
+      const u = posMod(seedU + time * driftU + Math.sin(time * freqX + phase) * 0.014, 1);
+      const riseOffset = posMod(time * riseSpeed + hash2(i, 127), 0.14);
+      const v = clamp(seedV - riseOffset + Math.cos(time * freqY + phase) * 0.01, 0.3, 0.92);
+
+      const { x, y } = mapSceneUvToScreen(u, v, placement);
+      if (x < -pxUnit * 2 || x > metrics.width + pxUnit * 2 || y < 0 || y > metrics.height) {
+        continue;
       }
-    }
 
-    // Quiet pixel crescent moon tucked cleanly in the upper-center night sky
-    const moonX = Math.round(gridW * 0.44);
-    const moonY = Math.max(10, Math.min(waterTopY - 24, layout.roadY - 76));
-    if (moonY + 9 < waterTopY) {
-      // Soft glow ring
-      rect(ctx, moonX + 1, moonY - 1, 6, 10, palette.celestialGlow);
-      rect(ctx, moonX - 1, moonY + 1, 10, 6, palette.celestialGlow);
-      // Full moon disk
-      rect(ctx, moonX + 2, moonY, 4, 8, palette.celestialMain);
-      rect(ctx, moonX + 1, moonY + 1, 6, 6, palette.celestialMain);
-      rect(ctx, moonX, moonY + 2, 8, 4, palette.celestialMain);
-      // Crescent cutout
-      rect(ctx, moonX + 3, moonY + 1, 5, 5, palette.celestialShadow);
-      rect(ctx, moonX + 4, moonY, 4, 6, palette.celestialShadow);
-    }
-  } else {
-    // Soft warm dawn sun resting near the horizon on the right-center sky
-    const sunX = Math.round(gridW * 0.78);
-    const sunY = Math.max(12, waterTopY - 34);
-    // Warm diffused halo
-    rect(ctx, sunX - 3, sunY - 1, 15, 11, palette.celestialGlow);
-    rect(ctx, sunX - 1, sunY - 3, 11, 15, palette.celestialGlow);
-    // Crisp morning sun disc
-    rect(ctx, sunX + 1, sunY - 1, 7, 11, palette.celestialMain);
-    rect(ctx, sunX - 1, sunY + 1, 11, 7, palette.celestialMain);
-    rect(ctx, sunX, sunY, 9, 9, palette.celestialMain);
-  }
-}
+      const cycleFade = Math.min(1, riseOffset / 0.025, (0.14 - riseOffset) / 0.025);
+      const glow = 0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(time * blinkFreq + phase), 2);
+      const alpha = glow * cycleFade;
+      if (alpha < 0.08) continue;
 
-// == 2. LAYERED PIXEL CLOUDS ==============================
-const CLOUD_SPRITES: readonly { x: number; yOffset: number; w: number; h: number }[] = [
-  { x: 18, yOffset: 54, w: 34, h: 7 },
-  { x: 96, yOffset: 42, w: 26, h: 6 },
-  { x: 174, yOffset: 62, w: 40, h: 8 },
-  { x: 256, yOffset: 46, w: 28, h: 6 },
-  { x: 312, yOffset: 58, w: 32, h: 7 },
-];
+      const sx = Math.round(x / pxUnit) * pxUnit;
+      const sy = Math.round(y / pxUnit) * pxUnit;
+      const color = palette.fireflyColors[i % palette.fireflyColors.length];
 
-function drawClouds(
-  ctx: CanvasRenderingContext2D,
-  layout: FooterSceneLayout,
-  palette: FooterPixelPalette,
-  scrollPx: number
-) {
-  const { gridW, roadY } = layout;
-  const offset = posMod(scrollPx * CLOUD_SPEED_FACTOR, CLOUD_LOOP_WIDTH);
-  const startTile = -Math.ceil(offset / CLOUD_LOOP_WIDTH) - 1;
-  const endTile = Math.ceil((gridW + offset) / CLOUD_LOOP_WIDTH) + 1;
-
-  for (let tile = startTile; tile <= endTile; tile++) {
-    const baseX = tile * CLOUD_LOOP_WIDTH - offset;
-    for (const c of CLOUD_SPRITES) {
-      const cx = Math.round(baseX + c.x);
-      if (cx + c.w < -4 || cx > gridW + 4) continue;
-      const cy = roadY - c.yOffset;
-      if (cy + c.h < 0) continue;
-
-      // Sculpted 3-tone 16-bit cumulus silhouette
-      rect(ctx, cx + 4, cy, c.w - 10, 2, palette.cloudTop);
-      rect(ctx, cx + Math.floor(c.w * 0.25), cy - 2, Math.floor(c.w * 0.4), 2, palette.cloudTop);
-      rect(ctx, cx + 2, cy + 2, c.w - 4, c.h - 4, palette.cloudMid);
-      rect(ctx, cx, cy + c.h - 3, c.w, 2, palette.cloudMid);
-      rect(ctx, cx + 1, cy + c.h - 1, c.w - 2, 1, palette.cloudBottom);
-    }
-  }
-}
-
-// == 3. FAR HORIZON & DISTANT TOWERS ======================
-const FAR_TOWERS: readonly { x: number; w: number; h: number; shade: 0 | 1; spire?: number }[] = [
-  { x: 4, w: 12, h: 24, shade: 0 },
-  { x: 19, w: 9, h: 31, shade: 1 },
-  { x: 31, w: 14, h: 19, shade: 0 },
-  { x: 52, w: 10, h: 36, shade: 1, spire: 4 },
-  { x: 66, w: 15, h: 22, shade: 0 },
-  { x: 88, w: 11, h: 29, shade: 0 },
-  { x: 104, w: 13, h: 38, shade: 1 },
-  { x: 124, w: 9, h: 21, shade: 0 },
-  { x: 146, w: 14, h: 26, shade: 1 },
-  { x: 168, w: 11, h: 18, shade: 0 },
-  { x: 186, w: 12, h: 33, shade: 1, spire: 5 },
-  { x: 204, w: 16, h: 25, shade: 0 },
-  { x: 226, w: 10, h: 40, shade: 1 },
-  { x: 242, w: 13, h: 28, shade: 0 },
-  { x: 262, w: 12, h: 34, shade: 1 },
-  { x: 279, w: 14, h: 20, shade: 0 },
-];
-
-function drawFarSkyline(
-  ctx: CanvasRenderingContext2D,
-  layout: FooterSceneLayout,
-  palette: FooterPixelPalette,
-  scrollPx: number
-) {
-  const { gridW, roadY } = layout;
-  const offset = posMod(scrollPx * FAR_SKYLINE_SPEED_FACTOR, FAR_LOOP_WIDTH);
-  const baseY = roadY - 1;
-  const startTile = -1;
-  const endTile = Math.ceil((gridW + offset) / FAR_LOOP_WIDTH) + 1;
-
-  // Low rolling atmospheric haze / mountain contour
-  for (let x = 0; x < gridW; x += 2) {
-    const worldX = x + offset * 0.6;
-    const hill =
-      6 +
-      Math.round(
-        Math.sin(worldX * 0.025) * 4 + Math.sin(worldX * 0.06 + 1.4) * 2
-      );
-    rect(ctx, x, baseY - hill, 2, hill + 1, palette.farRidge);
-  }
-
-  for (let tile = startTile; tile <= endTile; tile++) {
-    const baseX = Math.round(tile * FAR_LOOP_WIDTH - offset);
-    for (const b of FAR_TOWERS) {
-      const bx = baseX + b.x;
-      if (bx + b.w < -2 || bx > gridW + 2) continue;
-      const fill = b.shade === 0 ? palette.farTowerA : palette.farTowerB;
-      rect(ctx, bx, baseY - b.h, b.w, b.h, fill);
-      if (b.spire) {
-        rect(ctx, bx + Math.floor(b.w / 2), baseY - b.h - b.spire, 1, b.spire, fill);
+      ctx.save();
+      if (alpha > 0.55) {
+        ctx.globalAlpha = alpha * 0.24;
+        ctx.fillStyle = color;
+        ctx.fillRect(sx - pxUnit, sy, pxUnit * 3, pxUnit);
+        ctx.fillRect(sx, sy - pxUnit, pxUnit, pxUnit * 3);
       }
-      // Sparse quiet distant windows
-      for (let wy = baseY - b.h + 4; wy < baseY - 5; wy += 4) {
-        for (let wx = bx + 2; wx < bx + b.w - 2; wx += 3) {
-          if (hash2(wx * 7 + b.x, wy * 13) > 0.72) {
-            px(ctx, wx, wy, palette.farWindow);
-          }
-        }
-      }
+      ctx.globalAlpha = Math.min(0.9, alpha * 0.85);
+      ctx.fillStyle = color;
+      ctx.fillRect(sx, sy, pxUnit, pxUnit);
+      ctx.restore();
     }
-  }
-}
-
-// == 4. MIDGROUND SAIGON <-> KUALA LUMPUR LANDMARKS =======
-
-function windowColorForCell(
-  palette: FooterPixelPalette,
-  seedX: number,
-  seedY: number,
-  time: number,
-  density = 0.56
-): string | null {
-  // Each window toggles softly on a slow 7..13s independent cycle
-  const base = hash2(seedX, seedY);
-  if (base > density) return null;
-  const period = 7 + hash2(seedX + 31, seedY + 17) * 6;
-  const bucket = Math.floor(time / period + hash2(seedX + 7, seedY + 53) * 10);
-  const toggle = hash2(seedX + bucket * 19, seedY + bucket * 11);
-  if (toggle > 0.84) return null;
-  if (base < density * 0.25) return palette.windowBright;
-  if (base > density * 0.82) return palette.windowCool;
-  return palette.windowWarm;
-}
-
-function drawFillerBuilding(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  baseY: number,
-  w: number,
-  h: number,
-  seed: number,
-  palette: FooterPixelPalette,
-  time: number,
-  reflections: ReflectionSpot[]
-) {
-  const topY = baseY - h;
-  rect(ctx, x, topY, w, h, palette.midTowerBase);
-  rect(ctx, x, topY, 2, h, palette.midTowerDark);
-  rect(ctx, x + w - 1, topY, 1, h, palette.midTowerEdge);
-  rect(ctx, x, topY, w, 1, palette.midTowerLight);
-
-  // Rooftop accent
-  if (seed % 2 === 0) {
-    rect(ctx, x + 2, topY - 2, Math.max(3, w - 5), 2, palette.midTowerDark);
-  } else {
-    rect(ctx, x + Math.floor(w / 2), topY - 3, 1, 3, palette.midTowerEdge);
+    return;
   }
 
-  let litCount = 0;
-  for (let wy = topY + 3; wy < baseY - 3; wy += 3) {
-    for (let wx = x + 2; wx < x + w - 2; wx += 3) {
-      const col = windowColorForCell(palette, seed * 37 + wx - x, wy, time, 0.58);
-      if (col) {
-        rect(ctx, wx, wy, 2, 1, col);
-        litCount++;
-      }
-    }
-  }
-  if (litCount > 2) {
-    reflections.push({
-      x: x + 2,
-      width: Math.max(2, w - 4),
-      color: palette.waterGlintWarm,
-      strength: 0.45,
-    });
-  }
-}
+  // Light mode: sunlit tropical pixel leaves drifting diagonally on a warm breeze
+  for (let i = 0; i < LIGHT_PARTICLE_COUNT; i++) {
+    const startU = hash2(i, 19);
+    const startV = 0.26 + hash2(i, 37) * 0.24;
+    const speed = 0.036 + hash2(i, 53) * 0.024;
+    const seedPhase = hash2(i, 71);
+    const cycle = posMod(time * speed + seedPhase, 1);
 
-function drawPalmTree(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  baseY: number,
-  height: number,
-  lean: -1 | 1,
-  palette: FooterPixelPalette
-) {
-  // Slender gently curved trunk
-  for (let i = 0; i < height; i++) {
-    const curve = i > height * 0.5 ? lean : 0;
-    px(ctx, x + curve, baseY - 1 - i, palette.palmDark);
-  }
-  const topX = x + lean;
-  const topY = baseY - height;
-  // Tropical fronds fanning outward
-  pixelLine(ctx, topX, topY, topX - 4, topY + 2, palette.palmLeaf);
-  pixelLine(ctx, topX, topY, topX + 4, topY + 2, palette.palmLeaf);
-  pixelLine(ctx, topX, topY, topX - 3, topY - 2, palette.palmLeaf);
-  pixelLine(ctx, topX, topY, topX + 3, topY - 2, palette.palmLeaf);
-  px(ctx, topX, topY - 1, palette.palmLeaf);
-}
+    const flutterX = Math.sin(time * (2.1 + hash2(i, 83)) + seedPhase * 12) * 0.013;
+    const flutterY = Math.cos(time * (2.7 + hash2(i, 97)) + seedPhase * 9) * 0.005;
+    const u = posMod(startU + cycle * 0.22 + flutterX, 1);
+    const v = startV + cycle * 0.44 + flutterY;
 
-// Landmark 1 (Saigon): Chợ Bến Thành (South Gate + Clock Tower)
-function drawBenThanhMarket(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  baseY: number,
-  palette: FooterPixelPalette,
-  reflections: ReflectionSpot[]
-) {
-  const w = 30;
-  // Main market hall body
-  rect(ctx, x, baseY - 11, w, 11, palette.midTowerBase);
-  rect(ctx, x, baseY - 11, 2, 11, palette.midTowerDark);
-  rect(ctx, x + w - 1, baseY - 11, 1, 11, palette.midTowerEdge);
-
-  // Sloped terracotta-tinted wing roofs
-  rect(ctx, x - 1, baseY - 13, w + 2, 2, palette.midRoofWarm);
-  rect(ctx, x + 2, baseY - 15, w - 4, 2, palette.midRoofWarm);
-  rect(ctx, x + 5, baseY - 16, w - 10, 1, palette.midTowerEdge);
-
-  // Arched side colonnade bays
-  for (const ax of [x + 3, x + 7, x + 21, x + 25]) {
-    rect(ctx, ax, baseY - 7, 2, 7, palette.midTowerDark);
-    px(ctx, ax, baseY - 6, palette.windowWarm);
-  }
-
-  // Central iconic South Gate Clock Tower (x+11 .. x+19)
-  const tx = x + 11;
-  rect(ctx, tx, baseY - 23, 8, 23, palette.midTowerLight);
-  rect(ctx, tx, baseY - 23, 1, 23, palette.midTowerDark);
-  rect(ctx, tx + 7, baseY - 23, 1, 23, palette.midTowerEdge);
-
-  // Pitched tower roof
-  rect(ctx, tx - 1, baseY - 24, 10, 1, palette.midRoofWarm);
-  rect(ctx, tx + 1, baseY - 26, 6, 2, palette.midRoofWarm);
-  rect(ctx, tx + 2, baseY - 27, 4, 1, palette.accent);
-  rect(ctx, tx + 3, baseY - 29, 2, 2, palette.midTowerEdge);
-
-  // Illuminated 4x4 clock face
-  rect(ctx, tx + 2, baseY - 21, 4, 4, palette.midTowerDark);
-  rect(ctx, tx + 2, baseY - 20, 4, 2, palette.windowBright);
-  rect(ctx, tx + 3, baseY - 21, 2, 4, palette.windowBright);
-  px(ctx, tx + 3, baseY - 19, palette.midTowerDark);
-
-  // Warm illuminated south entrance arch
-  rect(ctx, tx + 2, baseY - 9, 4, 9, palette.midTowerDark);
-  rect(ctx, tx + 3, baseY - 8, 2, 7, palette.windowWarm);
-
-  reflections.push({
-    x: tx + 1,
-    width: 6,
-    color: palette.waterGlintWarm,
-    strength: 0.7,
-  });
-}
-
-// Landmark 2 (Saigon): Bitexco Financial Tower + Cantilevered Helipad
-function drawBitexcoTower(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  baseY: number,
-  palette: FooterPixelPalette,
-  time: number,
-  reflections: ReflectionSpot[]
-) {
-  const height = 68;
-  // Tapered curved lotus-petal skyscraper body
-  for (let row = 0; row < height; row++) {
-    const t = row / height;
-    // Slight inward lotus curve, steeper left, gently curving right
-    const leftOffset = Math.round(Math.pow(t, 1.4) * 5.2);
-    const rightOffset = Math.round(16 - Math.pow(t, 1.15) * 6.8);
-    // Angled slanted rooftop cut on the top 6 rows
-    const slash = row > height - 7 ? Math.floor((row - (height - 7)) * 0.75) : 0;
-    const lx = x + leftOffset + slash;
-    const rx = x + Math.max(leftOffset + slash + 2, rightOffset);
-    const y = baseY - 1 - row;
-    const span = rx - lx;
-
-    rect(ctx, lx, y, span, 1, palette.midTowerBase);
-    px(ctx, lx, y, palette.midTowerDark);
-    if (span > 3) px(ctx, lx + 1, y, palette.midTowerDark);
-    px(ctx, rx - 1, y, palette.midTowerEdge);
-
-    // Horizontal structural glass floor bands & lit offices
-    if (row % 5 === 0 && row > 4 && row < height - 5) {
-      rect(ctx, lx + 1, y, Math.max(1, span - 2), 1, palette.midTowerLight);
-    } else if (row % 2 === 1 && row > 4 && row < height - 6) {
-      for (let wx = lx + 2; wx < rx - 2; wx += 2) {
-        const wc = windowColorForCell(palette, 200 + wx - x, row, time, 0.62);
-        if (wc) px(ctx, wx, y, wc);
-      }
-    }
-  }
-
-  // Iconic cantilevered 52nd-floor Helipad protruding on the upper right!
-  const heliY = baseY - 49;
-  const heliStartX = x + 12;
-  rect(ctx, heliStartX, heliY, 11, 2, palette.midTowerLight);
-  rect(ctx, heliStartX + 1, heliY, 9, 1, palette.midTowerEdge);
-  // Angled under-deck steel struts
-  pixelLine(ctx, heliStartX - 1, heliY + 4, heliStartX + 7, heliY + 2, palette.midTowerEdge);
-  pixelLine(ctx, heliStartX, heliY + 2, heliStartX + 4, heliY + 2, palette.midTowerDark);
-  // Warm perimeter helipad lights + vermilion edge beacon
-  px(ctx, heliStartX + 9, heliY, palette.windowBright);
-  px(ctx, heliStartX + 10, heliY, palette.accentBright);
-
-  // Top spire mast + slow aviation beacon
-  const tipX = x + 10;
-  const tipY = baseY - height - 4;
-  rect(ctx, tipX, tipY, 1, 5, palette.midTowerEdge);
-  const blink = Math.sin(time * 2.1) > 0.1;
-  px(ctx, tipX, tipY, blink ? palette.accentBright : palette.accent);
-
-  reflections.push({
-    x: x + 4,
-    width: 10,
-    color: palette.waterGlintWarm,
-    strength: 0.8,
-  });
-  reflections.push({
-    x: heliStartX + 7,
-    width: 3,
-    color: palette.waterGlintAccent,
-    strength: 0.6,
-  });
-}
-
-// Landmark 3 (Saigon): Landmark 81 (Clustered Bundled-Tube Spire)
-function drawLandmark81(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  baseY: number,
-  palette: FooterPixelPalette,
-  time: number,
-  reflections: ReflectionSpot[]
-) {
-  // 7 bundled vertical tubes stepping asymmetrically to the peak
-  const tubes: readonly { dx: number; w: number; h: number; tone: 'dark' | 'base' | 'light' }[] = [
-    { dx: 0, w: 3, h: 34, tone: 'dark' },
-    { dx: 3, w: 3, h: 49, tone: 'base' },
-    { dx: 6, w: 3, h: 64, tone: 'light' },
-    { dx: 9, w: 4, h: 82, tone: 'base' },
-    { dx: 13, w: 3, h: 72, tone: 'light' },
-    { dx: 16, w: 3, h: 56, tone: 'base' },
-    { dx: 19, w: 3, h: 39, tone: 'dark' },
-  ];
-
-  for (let i = 0; i < tubes.length; i++) {
-    const t = tubes[i];
-    const tx = x + t.dx;
-    const ty = baseY - t.h;
-    const fill =
-      t.tone === 'dark'
-        ? palette.midTowerDark
-        : t.tone === 'light'
-          ? palette.midTowerLight
-          : palette.midTowerBase;
-    rect(ctx, tx, ty, t.w, t.h, fill);
-    // Crisp stepped crown highlight on every tube terrace
-    rect(ctx, tx, ty, t.w, 1, palette.midTowerEdge);
-    px(ctx, tx + t.w - 1, ty + 1, palette.midTowerEdge);
-
-    // Illuminated window lines along each tube
-    for (let row = 4; row < t.h - 3; row += 3) {
-      const wc = windowColorForCell(palette, 310 + i * 13, row, time, 0.58);
-      if (wc) {
-        px(ctx, tx + 1, baseY - row, wc);
-      }
-    }
-  }
-
-  // Crown accent light band + soaring spire
-  const spireX = x + 10;
-  rect(ctx, spireX, baseY - 88, 2, 6, palette.midTowerLight);
-  rect(ctx, spireX, baseY - 94, 1, 6, palette.midTowerEdge);
-  const pulse = Math.sin(time * 1.8 + 1.2) > 0;
-  px(ctx, spireX, baseY - 94, pulse ? palette.accentBright : palette.accent);
-  px(ctx, spireX + 1, baseY - 82, palette.windowBright);
-
-  reflections.push({
-    x: x + 6,
-    width: 10,
-    color: palette.waterGlintWarm,
-    strength: 0.85,
-  });
-}
-
-// Transition (Saigon <-> KL): Cable-Stayed Bridge (Ba Son / Saloma vibe)
-function drawCableBridge(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  baseY: number,
-  palette: FooterPixelPalette,
-  reflections: ReflectionSpot[]
-) {
-  const spanW = 54;
-  const deckY = baseY - 6;
-
-  // Elevated bridge deck truss
-  rect(ctx, x, deckY, spanW, 2, palette.bridgeDeck);
-  rect(ctx, x, deckY - 1, spanW, 1, palette.midTowerEdge);
-
-  // Support piers dipping to the riverfront
-  rect(ctx, x + 6, deckY + 2, 2, 4, palette.bridgePylon);
-  rect(ctx, x + 26, deckY + 2, 3, 4, palette.bridgePylon);
-  rect(ctx, x + 46, deckY + 2, 2, 4, palette.bridgePylon);
-
-  // Graceful forward-leaning pylon tower
-  const pylonBaseX = x + 27;
-  const pylonTopX = x + 31;
-  const pylonTopY = baseY - 46;
-  pixelLine(ctx, pylonBaseX, baseY - 1, pylonTopX, pylonTopY, palette.bridgePylon);
-  pixelLine(ctx, pylonBaseX + 1, baseY - 1, pylonTopX + 1, pylonTopY, palette.midTowerEdge);
-  px(ctx, pylonTopX + 1, pylonTopY - 1, palette.accentBright);
-
-  // Fanning diagonal stay cables left & right
-  const leftAnchors = [x + 4, x + 10, x + 16, x + 21];
-  leftAnchors.forEach((ax, idx) => {
-    const cy = pylonTopY + 3 + idx * 5;
-    const cx = Math.round(pylonTopX - idx * 0.4);
-    pixelLine(ctx, cx, cy, ax, deckY - 1, palette.bridgeCable);
-  });
-
-  const rightAnchors = [x + 35, x + 41, x + 47, x + 52];
-  rightAnchors.forEach((ax, idx) => {
-    const cy = pylonTopY + 3 + idx * 5;
-    const cx = Math.round(pylonTopX + 1 - idx * 0.4);
-    pixelLine(ctx, cx, cy, ax, deckY - 1, palette.bridgeCable);
-  });
-
-  // Warm bridge deck lights
-  for (let lx = x + 5; lx < x + spanW - 2; lx += 8) {
-    px(ctx, lx, deckY - 2, palette.windowBright);
-  }
-
-  reflections.push({
-    x: x + 10,
-    width: 34,
-    color: palette.waterGlintWarm,
-    strength: 0.55,
-  });
-}
-
-// Landmark 4 (Kuala Lumpur): Petronas Twin Towers + Skybridge
-function drawPetronasTwinTowers(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  baseY: number,
-  palette: FooterPixelPalette,
-  time: number,
-  reflections: ReflectionSpot[]
-) {
-  const drawSingleTower = (cx: number, seedOffset: number) => {
-    const tiers: readonly { h0: number; h1: number; w: number }[] = [
-      { h0: 0, h1: 38, w: 12 },
-      { h0: 38, h1: 52, w: 10 },
-      { h0: 52, h1: 64, w: 8 },
-      { h0: 64, h1: 72, w: 6 },
-      { h0: 72, h1: 78, w: 4 },
-      { h0: 78, h1: 83, w: 2 },
-    ];
-
-    for (const tier of tiers) {
-      const tx = cx - Math.floor(tier.w / 2);
-      const ty = baseY - tier.h1;
-      const th = tier.h1 - tier.h0;
-      rect(ctx, tx, ty, tier.w, th, palette.midTowerBase);
-      rect(ctx, tx, ty, 1, th, palette.midTowerDark);
-      rect(ctx, tx + tier.w - 1, ty, 1, th, palette.midTowerEdge);
-      // Iconic horizontal stainless-steel setback ledge
-      rect(ctx, tx, ty, tier.w, 1, palette.midTowerEdge);
-
-      // Horizontal ribbed Islamic-modernist facade & lit floor strips
-      for (let row = tier.h0 + 2; row < tier.h1 - 1; row += 3) {
-        const y = baseY - row;
-        if (tier.w >= 6) {
-          rect(ctx, tx + 1, y, tier.w - 2, 1, palette.midTowerLight);
-        }
-        for (let wx = tx + 1; wx < tx + tier.w - 1; wx += 2) {
-          const wc = windowColorForCell(palette, seedOffset + wx - tx, row, time, 0.65);
-          if (wc) px(ctx, wx, y, wc);
-        }
-      }
+    const { x, y } = mapSceneUvToScreen(u, v, placement);
+    if (x < -pxUnit * 3 || x > metrics.width + pxUnit * 3 || y < 0 || y > metrics.height) {
+      continue;
     }
 
-    // Pinnacle spire + crown light
-    rect(ctx, cx, baseY - 91, 1, 8, palette.midTowerEdge);
-    const beaconOn = Math.sin(time * 2.0 + seedOffset) > -0.15;
-    px(ctx, cx, baseY - 91, beaconOn ? palette.accentBright : palette.windowBright);
-  };
+    const fadeIn = Math.min(1, cycle / 0.12);
+    const fadeOut = Math.min(1, (1 - cycle) / 0.16);
+    const alpha = 0.78 * fadeIn * fadeOut;
+    if (alpha < 0.08) continue;
 
-  const leftCx = x + 8;
-  const rightCx = x + 30;
-  drawSingleTower(leftCx, 410);
-  drawSingleTower(rightCx, 470);
+    const sx = Math.round(x / pxUnit) * pxUnit;
+    const sy = Math.round(y / pxUnit) * pxUnit;
+    const horizontal = Math.sin(time * 3.8 + i * 1.7) >= 0;
+    const color = palette.leafColors[i % palette.leafColors.length];
 
-  // Iconic double-deck Skybridge connecting Towers 1 & 2 at h = 39..42
-  const bridgeX = leftCx + 6;
-  const bridgeW = rightCx - 6 - bridgeX;
-  const bridgeY = baseY - 41;
-  rect(ctx, bridgeX, bridgeY, bridgeW, 3, palette.midTowerLight);
-  rect(ctx, bridgeX, bridgeY, bridgeW, 1, palette.midTowerEdge);
-  // Warm glowing Skybridge windows
-  for (let bx = bridgeX + 1; bx < bridgeX + bridgeW - 1; bx += 2) {
-    px(ctx, bx, bridgeY + 1, palette.windowBright);
-  }
-  // Signature V-shaped diagonal hinged legs beneath the Skybridge
-  const midBridgeX = bridgeX + Math.floor(bridgeW / 2);
-  pixelLine(ctx, midBridgeX - 1, bridgeY + 3, leftCx + 5, bridgeY + 10, palette.midTowerEdge);
-  pixelLine(ctx, midBridgeX, bridgeY + 3, rightCx - 5, bridgeY + 10, palette.midTowerEdge);
-
-  reflections.push({
-    x: leftCx - 4,
-    width: 8,
-    color: palette.waterGlintWarm,
-    strength: 0.9,
-  });
-  reflections.push({
-    x: rightCx - 4,
-    width: 8,
-    color: palette.waterGlintWarm,
-    strength: 0.9,
-  });
-  reflections.push({
-    x: bridgeX + 1,
-    width: Math.max(2, bridgeW - 2),
-    color: palette.waterGlintWarm,
-    strength: 0.55,
-  });
-}
-
-// Landmark 5 (Kuala Lumpur): KL Tower (Menara KL)
-function drawKLTower(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  baseY: number,
-  palette: FooterPixelPalette,
-  time: number,
-  reflections: ReflectionSpot[]
-) {
-  const cx = x + 8;
-  // Base podium & Bukit Nanas hill terrace
-  rect(ctx, cx - 6, baseY - 7, 12, 7, palette.midTowerDark);
-  rect(ctx, cx - 4, baseY - 10, 8, 3, palette.midTowerBase);
-
-  // Slender fluted concrete shaft
-  rect(ctx, cx - 2, baseY - 50, 4, 40, palette.midTowerBase);
-  rect(ctx, cx - 2, baseY - 50, 1, 40, palette.midTowerDark);
-  rect(ctx, cx + 1, baseY - 50, 1, 40, palette.midTowerEdge);
-
-  // Iconic multi-tier bulbous Observation Pod (h = 50..62)
-  const podSlices: readonly { dy: number; w: number; lit?: boolean }[] = [
-    { dy: 50, w: 6 },
-    { dy: 51, w: 8 },
-    { dy: 52, w: 10 },
-    { dy: 53, w: 12 },
-    { dy: 54, w: 14, lit: true },
-    { dy: 55, w: 14, lit: true },
-    { dy: 56, w: 12 },
-    { dy: 57, w: 10, lit: true },
-    { dy: 58, w: 8 },
-    { dy: 59, w: 6 },
-    { dy: 60, w: 4 },
-  ];
-  for (const s of podSlices) {
-    const px0 = cx - Math.floor(s.w / 2);
-    const py = baseY - s.dy;
-    rect(ctx, px0, py, s.w, 1, palette.midTowerLight);
-    px(ctx, px0, py, palette.midTowerDark);
-    px(ctx, px0 + s.w - 1, py, palette.midTowerEdge);
-    if (s.lit) {
-      for (let wx = px0 + 1; wx < px0 + s.w - 1; wx += 2) {
-        px(ctx, wx, py, palette.windowBright);
-      }
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = color;
+    if (horizontal) {
+      ctx.fillRect(sx, sy, pxUnit * 2, pxUnit);
+    } else {
+      ctx.fillRect(sx, sy, pxUnit, pxUnit * 2);
     }
-  }
-
-  // Tall broadcasting antenna spire + upper ring + Signal Vermilion beacon
-  rect(ctx, cx, baseY - 83, 1, 23, palette.midTowerEdge);
-  rect(ctx, cx - 1, baseY - 69, 3, 1, palette.midTowerLight);
-  rect(ctx, cx - 1, baseY - 76, 3, 1, palette.midTowerLight);
-  const pulse = Math.sin(time * 2.4 + 0.5) > 0;
-  px(ctx, cx, baseY - 83, pulse ? palette.accentBright : palette.accent);
-
-  reflections.push({
-    x: cx - 3,
-    width: 6,
-    color: palette.waterGlintWarm,
-    strength: 0.75,
-  });
-}
-
-// Landmark 6 (Kuala Lumpur): Merdeka 118 (Faceted Crystal Spire)
-function drawMerdeka118(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  baseY: number,
-  palette: FooterPixelPalette,
-  time: number,
-  reflections: ReflectionSpot[]
-) {
-  const bodyH = 70;
-  for (let row = 0; row < bodyH; row++) {
-    const t = row / bodyH;
-    // Asymmetric sharp faceted crystal profile
-    const leftEdge = Math.round(t * 6.5);
-    const rightEdge = Math.round(18 - Math.pow(t, 0.9) * 8.5);
-    const lx = x + leftEdge;
-    const rx = x + Math.max(leftEdge + 3, rightEdge);
-    const y = baseY - 1 - row;
-    const span = rx - lx;
-
-    rect(ctx, lx, y, span, 1, palette.midTowerBase);
-    // Crisp diagonal crystal facet split catching light on the right plane
-    const facetX = lx + Math.floor(span * 0.52);
-    rect(ctx, lx, y, Math.max(1, facetX - lx), 1, palette.midTowerDark);
-    rect(ctx, facetX, y, Math.max(1, rx - facetX), 1, palette.midTowerLight);
-    px(ctx, facetX, y, palette.midTowerEdge);
-    px(ctx, rx - 1, y, palette.midTowerEdge);
-
-    if (row % 3 === 1 && row > 4 && row < bodyH - 4) {
-      for (let wx = lx + 2; wx < rx - 2; wx += 3) {
-        const wc = windowColorForCell(palette, 610 + wx - x, row, time, 0.55);
-        if (wc) px(ctx, wx, y, wc);
-      }
-    }
-  }
-
-  // Signature soaring off-center needle spire reaching h = 95
-  const spireX = x + 9;
-  rect(ctx, spireX, baseY - 76, 2, 6, palette.midTowerLight);
-  rect(ctx, spireX, baseY - 95, 1, 19, palette.midTowerEdge);
-  const beacon = Math.sin(time * 1.9 + 2.1) > 0;
-  px(ctx, spireX, baseY - 95, beacon ? palette.accentBright : palette.accent);
-
-  reflections.push({
-    x: x + 5,
-    width: 8,
-    color: palette.waterGlintWarm,
-    strength: 0.7,
-  });
-}
-
-function drawMidgroundWorld(
-  ctx: CanvasRenderingContext2D,
-  layout: FooterSceneLayout,
-  palette: FooterPixelPalette,
-  scrollPx: number,
-  time: number
-): ReflectionSpot[] {
-  const { gridW, roadY } = layout;
-  const baseY = roadY - 1;
-  const offset = posMod(scrollPx * MID_SKYLINE_SPEED_FACTOR, WORLD_LOOP_WIDTH);
-  const startTile = -1;
-  const endTile = Math.ceil((gridW + offset) / WORLD_LOOP_WIDTH) + 1;
-  const reflections: ReflectionSpot[] = [];
-
-  for (let tile = startTile; tile <= endTile; tile++) {
-    const ox = Math.round(tile * WORLD_LOOP_WIDTH - offset);
-    if (ox + WORLD_LOOP_WIDTH < -40 || ox > gridW + 40) continue;
-
-    // --- Segment A: Ho Chi Minh City (x = 0..158) ---
-    drawFillerBuilding(ctx, ox + 4, baseY, 14, 24, 1, palette, time, reflections);
-    drawBenThanhMarket(ctx, ox + 21, baseY, palette, reflections);
-    drawFillerBuilding(ctx, ox + 53, baseY, 11, 32, 2, palette, time, reflections);
-    drawBitexcoTower(ctx, ox + 66, baseY, palette, time, reflections);
-    drawFillerBuilding(ctx, ox + 93, baseY, 12, 27, 3, palette, time, reflections);
-    drawLandmark81(ctx, ox + 108, baseY, palette, time, reflections);
-    drawFillerBuilding(ctx, ox + 134, baseY, 14, 30, 4, palette, time, reflections);
-    drawPalmTree(ctx, ox + 152, baseY, 11, -1, palette);
-
-    // --- Segment B: Saigon <-> KL Cable-Stayed Bridge (x = 158..216) ---
-    drawCableBridge(ctx, ox + 159, baseY, palette, reflections);
-    drawPalmTree(ctx, ox + 215, baseY, 12, 1, palette);
-
-    // --- Segment C: Kuala Lumpur (x = 218..368) ---
-    drawFillerBuilding(ctx, ox + 220, baseY, 12, 34, 5, palette, time, reflections);
-    drawPetronasTwinTowers(ctx, ox + 234, baseY, palette, time, reflections);
-    drawFillerBuilding(ctx, ox + 276, baseY, 14, 28, 6, palette, time, reflections);
-    drawKLTower(ctx, ox + 294, baseY, palette, time, reflections);
-    drawFillerBuilding(ctx, ox + 314, baseY, 11, 36, 7, palette, time, reflections);
-    drawMerdeka118(ctx, ox + 328, baseY, palette, time, reflections);
-    drawFillerBuilding(ctx, ox + 351, baseY, 14, 25, 8, palette, time, reflections);
-
-    // --- Segment D: Riverside Harbor Return (x = 368..420) ---
-    drawPalmTree(ctx, ox + 372, baseY, 11, -1, palette);
-    // Low riverside waterfront walkway & warm harbor lamp posts
-    rect(ctx, ox + 378, baseY - 5, 30, 5, palette.midTowerDark);
-    rect(ctx, ox + 378, baseY - 5, 30, 1, palette.midTowerEdge);
-    for (const hx of [383, 392, 401]) {
-      rect(ctx, ox + hx, baseY - 9, 1, 4, palette.lampPost);
-      px(ctx, ox + hx, baseY - 10, palette.windowBright);
-    }
-    reflections.push({
-      x: ox + 382,
-      width: 22,
-      color: palette.waterGlintWarm,
-      strength: 0.4,
-    });
-    drawPalmTree(ctx, ox + 412, baseY, 10, 1, palette);
-  }
-
-  return reflections;
-}
-
-// == 5. SHIMMERING RIVER WATER & REFLECTIONS ==============
-function drawRiverWater(
-  ctx: CanvasRenderingContext2D,
-  layout: FooterSceneLayout,
-  palette: FooterPixelPalette,
-  reflections: readonly ReflectionSpot[],
-  time: number
-) {
-  const { gridW, gridH, waterTopY } = layout;
-  const waterH = gridH - waterTopY;
-  if (waterH <= 0) return;
-
-  // Two-tone calm water gradient
-  const split = Math.min(waterH, 10);
-  rect(ctx, 0, waterTopY, gridW, split, palette.waterBase);
-  if (waterH > split) {
-    rect(ctx, 0, waterTopY + split, gridW, waterH - split, palette.waterDeep);
-  }
-
-  // Gentle horizontal pixel wave ripples across the water surface
-  for (let row = 0; row < waterH; row += 2) {
-    const wy = waterTopY + row;
-    const shift = Math.round(Math.sin(time * 1.4 + row * 0.7) * 3);
-    for (let x = posMod(shift, 14); x < gridW; x += 14) {
-      const len = 3 + ((x + row) % 4);
-      rect(ctx, x, wy, len, 1, palette.waterRipple);
-    }
-  }
-
-  // Skyline light reflections rippling vertically below each lit landmark
-  for (const spot of reflections) {
-    if (spot.x + spot.width < 0 || spot.x > gridW) continue;
-    const maxDepth = Math.min(waterH, Math.round(7 + spot.strength * 14));
-    for (let dy = 1; dy < maxDepth; dy += 2) {
-      const taper = 1 - dy / (maxDepth + 4);
-      const segW = Math.max(1, Math.round(spot.width * taper));
-      const waveOffset = Math.round(
-        Math.sin(time * 2.3 + dy * 0.85 + spot.x * 0.09) * 1.5
-      );
-      const rx = Math.round(spot.x + (spot.width - segW) * 0.5 + waveOffset);
-      rect(ctx, rx, waterTopY + dy, segW, 1, spot.color);
-    }
+    ctx.restore();
   }
 }
 
-// == 6. FOREGROUND PROMENADE DECK & STREETLAMPS ===========
-function drawPromenadeDeck(
-  ctx: CanvasRenderingContext2D,
-  layout: FooterSceneLayout,
-  palette: FooterPixelPalette,
-  scrollPx: number,
-  reflections: ReflectionSpot[]
-) {
-  const { gridW, roadY, waterTopY } = layout;
-  const offset = posMod(scrollPx, ROAD_LOOP_WIDTH);
+// == FX LAYER 3: ISOMETRIC 6-FRAME PIXEL-ART CYCLIST ======
 
-  // Far waterside safety railing behind the cyclist
-  rect(ctx, 0, roadY - 3, gridW, 1, palette.railing);
-  for (let x = -Math.round(offset % 8); x < gridW; x += 8) {
-    rect(ctx, x, roadY - 2, 1, 2, palette.railing);
-  }
-
-  // Streetlamps spaced calmly along the promenade
-  for (let x = -Math.round(offset); x < gridW + ROAD_LOOP_WIDTH; x += ROAD_LOOP_WIDTH) {
-    const lx = x + 18;
-    if (lx < -8 || lx > gridW + 8) continue;
-    const postTop = roadY - 16;
-    rect(ctx, lx, postTop, 1, 16, palette.lampPost);
-    rect(ctx, lx, postTop, 3, 1, palette.lampPost);
-    // Warm glowing lamp fixture
-    rect(ctx, lx + 2, postTop + 1, 2, 1, palette.lampBulb);
-    if (palette.isDark) {
-      // Subtle pixel lantern halo (no neon smear)
-      px(ctx, lx + 1, postTop + 1, palette.lampHalo);
-      px(ctx, lx + 4, postTop + 1, palette.lampHalo);
-      px(ctx, lx + 2, postTop + 2, palette.lampHalo);
-      px(ctx, lx + 3, postTop + 2, palette.lampHalo);
-    }
-    reflections.push({
-      x: lx + 1,
-      width: 3,
-      color: palette.waterGlintWarm,
-      strength: 0.5,
-    });
-  }
-
-  // Main asphalt promenade deck & embankment wall meeting the water
-  rect(ctx, 0, roadY, gridW, 1, palette.roadTop);
-  rect(ctx, 0, roadY + 1, gridW, 2, palette.roadSurface);
-  rect(ctx, 0, roadY + 3, gridW, Math.max(1, waterTopY - (roadY + 3)), palette.roadWall);
-
-  // Subtle scrolling pavement dashes giving crisp speed reference
-  const dashStep = 16;
-  const dashOffset = Math.round(posMod(scrollPx, dashStep));
-  for (let x = -dashOffset; x < gridW; x += dashStep) {
-    rect(ctx, x, roadY + 1, 4, 1, palette.roadTick);
-  }
-}
-
-// == 7. 6-FRAME 16-BIT ROAD CYCLIST SPRITE ================
 interface LegPose {
   frontKnee: readonly [number, number];
   frontFoot: readonly [number, number];
@@ -1226,7 +733,6 @@ interface LegPose {
   bodyBob: number;
 }
 
-// 6 crank angles around bottom bracket (11, 14) with radius ~2.4px
 const CYCLIST_POSES: readonly LegPose[] = [
   { frontKnee: [11, 11], frontFoot: [13, 14], backKnee: [9, 12], backFoot: [9, 14], bodyBob: 0 },
   { frontKnee: [12, 12], frontFoot: [12, 16], backKnee: [10, 10], backFoot: [10, 12], bodyBob: 1 },
@@ -1236,14 +742,87 @@ const CYCLIST_POSES: readonly LegPose[] = [
   { frontKnee: [11, 10], frontFoot: [12, 12], backKnee: [11, 13], backFoot: [10, 16], bodyBob: 0 },
 ];
 
-function drawPixelWheel(
+const SPRITE_W = 28;
+const SPRITE_H = 26;
+const SPRITE_ORIGIN_X = 2;
+const SPRITE_ORIGIN_Y = 3;
+const SPRITE_ANCHOR_X = 13; // Midpoint between rear wheel (+5) and front wheel (+18) -> 2 + 11.5
+const SPRITE_ANCHOR_Y = 20; // Tire contact line -> SPRITE_ORIGIN_Y + 17
+
+interface SpritePlotter {
+  px: (x: number, y: number, color: string) => void;
+  rect: (x: number, y: number, w: number, h: number, color: string) => void;
+  line: (x0: number, y0: number, x1: number, y1: number, color: string) => void;
+}
+
+/**
+ * Creates a crisp integer pixel plotter that optionally flips horizontally for
+ * right-to-left lanes and applies orthographic 2.5D vertical shear along `slope`
+ * so vertical elements stay upright while both tires lock onto angled lanes.
+ */
+function createIsometricSpritePlotter(
   ctx: CanvasRenderingContext2D,
+  facing: 1 | -1,
+  slope: number
+): SpritePlotter {
+  const plotPixel = (lx: number, ly: number, color: string) => {
+    const rawX = SPRITE_ORIGIN_X + Math.round(lx);
+    const rawY = SPRITE_ORIGIN_Y + Math.round(ly);
+    const fx = facing === 1 ? rawX : Math.round(2 * SPRITE_ANCHOR_X - rawX);
+    const shearY = Math.round((fx - SPRITE_ANCHOR_X) * slope);
+    const fy = rawY + shearY;
+    if (fx < 0 || fx >= SPRITE_W || fy < 0 || fy >= SPRITE_H) return;
+    ctx.fillStyle = color;
+    ctx.fillRect(fx, fy, 1, 1);
+  };
+
+  const plotRect = (lx: number, ly: number, w: number, h: number, color: string) => {
+    const rw = Math.round(w);
+    const rh = Math.round(h);
+    if (rw <= 0 || rh <= 0) return;
+    for (let dy = 0; dy < rh; dy++) {
+      for (let dx = 0; dx < rw; dx++) {
+        plotPixel(lx + dx, ly + dy, color);
+      }
+    }
+  };
+
+  const plotLine = (x0: number, y0: number, x1: number, y1: number, color: string) => {
+    let ix0 = Math.round(x0);
+    let iy0 = Math.round(y0);
+    const ix1 = Math.round(x1);
+    const iy1 = Math.round(y1);
+    const dx = Math.abs(ix1 - ix0);
+    const sx = ix0 < ix1 ? 1 : -1;
+    const dy = -Math.abs(iy1 - iy0);
+    const sy = iy0 < iy1 ? 1 : -1;
+    let err = dx + dy;
+
+    while (true) {
+      plotPixel(ix0, iy0, color);
+      if (ix0 === ix1 && iy0 === iy1) break;
+      const e2 = 2 * err;
+      if (e2 >= dy) {
+        err += dy;
+        ix0 += sx;
+      }
+      if (e2 <= dx) {
+        err += dx;
+        iy0 += sy;
+      }
+    }
+  };
+
+  return { px: plotPixel, rect: plotRect, line: plotLine };
+}
+
+function drawSpriteWheel(
+  plot: SpritePlotter,
   cx: number,
   cy: number,
   spokePhase: number,
   palette: FooterPixelPalette
 ) {
-  // 7x7 crisp pixel road tire ring (radius 3)
   const ring: readonly (readonly [number, number])[] = [
     [-1, -3], [0, -3], [1, -3],
     [-2, -2], [2, -2],
@@ -1254,184 +833,317 @@ function drawPixelWheel(
     [-1, 3], [0, 3], [1, 3],
   ];
   for (const [dx, dy] of ring) {
-    px(ctx, cx + dx, cy + dy, palette.bikeTire);
+    plot.px(cx + dx, cy + dy, palette.bikeTire);
   }
 
-  // Inner metallic rim highlight pixels
-  px(ctx, cx, cy - 2, palette.bikeRim);
-  px(ctx, cx, cy + 2, palette.bikeRim);
-  px(ctx, cx - 2, cy, palette.bikeRim);
-  px(ctx, cx + 2, cy, palette.bikeRim);
+  plot.px(cx, cy - 2, palette.bikeRim);
+  plot.px(cx, cy + 2, palette.bikeRim);
+  plot.px(cx - 2, cy, palette.bikeRim);
+  plot.px(cx + 2, cy, palette.bikeRim);
 
-  // Rotating cross/diagonal spokes (alternates smoothly with crank phase)
   if (spokePhase % 2 === 0) {
-    px(ctx, cx, cy - 1, palette.bikeSpoke);
-    px(ctx, cx, cy + 1, palette.bikeSpoke);
-    px(ctx, cx - 1, cy, palette.bikeSpoke);
-    px(ctx, cx + 1, cy, palette.bikeSpoke);
+    plot.px(cx, cy - 1, palette.bikeSpoke);
+    plot.px(cx, cy + 1, palette.bikeSpoke);
+    plot.px(cx - 1, cy, palette.bikeSpoke);
+    plot.px(cx + 1, cy, palette.bikeSpoke);
   } else {
-    px(ctx, cx - 1, cy - 1, palette.bikeSpoke);
-    px(ctx, cx + 1, cy - 1, palette.bikeSpoke);
-    px(ctx, cx - 1, cy + 1, palette.bikeSpoke);
-    px(ctx, cx + 1, cy + 1, palette.bikeSpoke);
+    plot.px(cx - 1, cy - 1, palette.bikeSpoke);
+    plot.px(cx + 1, cy - 1, palette.bikeSpoke);
+    plot.px(cx - 1, cy + 1, palette.bikeSpoke);
+    plot.px(cx + 1, cy + 1, palette.bikeSpoke);
   }
-  px(ctx, cx, cy, palette.bikeRim);
+  plot.px(cx, cy, palette.bikeRim);
 }
 
-function drawRoadCyclist(
+function renderCyclistSpriteToBuffer(
+  bufferCanvas: HTMLCanvasElement,
+  bufferCtx: CanvasRenderingContext2D,
+  palette: FooterPixelPalette,
+  pose: CyclistPose,
+  time: number
+) {
+  if (bufferCanvas.width !== SPRITE_W || bufferCanvas.height !== SPRITE_H) {
+    bufferCanvas.width = SPRITE_W;
+    bufferCanvas.height = SPRITE_H;
+  }
+  bufferCtx.clearRect(0, 0, SPRITE_W, SPRITE_H);
+
+  const leg = CYCLIST_POSES[pose.frameIdx];
+  const bob = leg.bodyBob;
+  const plot = createIsometricSpritePlotter(bufferCtx, pose.facing, pose.slope);
+
+  // Wheels (rear at +5,+14; front at +18,+14 -> bottom edge at y = 17)
+  drawSpriteWheel(plot, 5, 14, pose.frameIdx, palette);
+  drawSpriteWheel(plot, 18, 14, pose.frameIdx + 1, palette);
+
+  // Back leg (behind the Signal Vermilion frame)
+  const hipX = 9;
+  const hipY = 8 + bob;
+  plot.line(hipX, hipY, leg.backKnee[0], leg.backKnee[1], palette.riderShorts);
+  plot.line(leg.backKnee[0], leg.backKnee[1], leg.backFoot[0], leg.backFoot[1], palette.riderBackLeg);
+
+  // Signal Vermilion road bike diamond frame
+  plot.line(5, 14, 11, 14, palette.bikeFrame); // chainstay
+  plot.line(5, 14, 9, 9, palette.bikeFrame); // seatstay
+  plot.line(11, 14, 9, 9, palette.bikeFrame); // seat tube
+  plot.line(11, 14, 16, 9, palette.bikeFrame); // down tube
+  plot.line(9, 9, 16, 9, palette.bikeHighlight); // top tube highlight
+  plot.line(16, 9, 18, 14, palette.bikeFrame); // front fork
+
+  // Saddle, stem, and drop handlebars
+  plot.rect(7, 8, 3, 1, palette.bikeTire);
+  plot.px(16, 8, palette.bikeRim);
+  plot.rect(16, 8, 3, 1, palette.bikeTire);
+  plot.px(18, 9, palette.bikeTire);
+  plot.px(17, 10, palette.bikeTire);
+
+  // Dark-mode blinking rear taillight + warm front headlight emitter
+  if (palette.isDark) {
+    if (Math.sin(time * 4.5) > -0.2) {
+      plot.px(7, 9, palette.taillightBright);
+    }
+    plot.px(18, 9, palette.headlightBulb);
+  }
+
+  // Aerodynamic rider torso & arms
+  plot.rect(8, 7 + bob, 4, 2, palette.riderShorts);
+  plot.line(9, 6 + bob, 14, 4 + bob, palette.riderJersey);
+  plot.line(9, 7 + bob, 14, 5 + bob, palette.riderJersey);
+  plot.line(10, 5 + bob, 14, 3 + bob, palette.riderJerseyRim);
+  plot.line(13, 5 + bob, 16, 8, palette.riderJersey);
+  plot.px(16, 8, palette.riderSkin);
+
+  // Head & helmet
+  plot.px(15, 4 + bob, palette.riderSkin);
+  plot.px(16, 4 + bob, palette.riderSkin);
+  plot.rect(14, 2 + bob, 4, 2, palette.riderHelmet);
+  plot.rect(15, 1 + bob, 3, 1, palette.riderHelmetRim);
+
+  // Front leg & cycling shoe (in front of frame)
+  plot.line(hipX, hipY, leg.frontKnee[0], leg.frontKnee[1], palette.riderShorts);
+  plot.line(
+    leg.frontKnee[0],
+    leg.frontKnee[1],
+    leg.frontFoot[0],
+    leg.frontFoot[1],
+    palette.riderSkin
+  );
+  plot.rect(leg.frontFoot[0], leg.frontFoot[1], 2, 1, palette.riderShoe);
+}
+
+function drawCyclistGroundShadow(
   ctx: CanvasRenderingContext2D,
-  layout: FooterSceneLayout,
+  pose: CyclistPose,
+  pxSize: number,
+  palette: FooterPixelPalette
+) {
+  ctx.fillStyle = palette.groundShadow;
+  const span = 10;
+  // Soft isometric pixel-stepped ground contact shadow following the asphalt lane slope
+  for (let col = -span; col <= span; col++) {
+    const sx = Math.round(pose.x + col * pxSize);
+    const sy = Math.round(pose.y + col * pose.slope * pxSize);
+    const thickness = Math.abs(col) < span - 2 ? pxSize * 2 : pxSize;
+    ctx.fillRect(sx, sy - Math.round(pxSize * 0.5), pxSize, thickness);
+  }
+
+  // Light mode adds a crisp directional cast shadow trailing slightly behind/below the tires
+  if (!palette.isDark) {
+    ctx.fillStyle = 'rgba(22, 32, 44, 0.14)';
+    for (let col = -span + 1; col <= span - 1; col++) {
+      const sx = Math.round(pose.x + (col - pose.facing * 1.5) * pxSize);
+      const sy = Math.round(pose.y + col * pose.slope * pxSize + pxSize * 1.5);
+      ctx.fillRect(sx, sy, pxSize, pxSize);
+    }
+  }
+}
+
+function drawCyclistHeadlightCone(
+  ctx: CanvasRenderingContext2D,
+  pose: CyclistPose,
+  pxSize: number,
+  palette: FooterPixelPalette
+) {
+  const [hr, hg, hb] = palette.headlightConeRgb;
+  // Emitter aligns with front handlebar lamp (+7 horizontal, -8 vertical from sprite anchor)
+  const originX = pose.x + pose.facing * 7 * pxSize;
+  const originY = pose.y + (pose.facing * 7 * pose.slope - 8) * pxSize;
+  const steps = 14;
+  const sliceW = Math.ceil(1.6 * pxSize);
+
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    const dx = pose.facing * i * 1.5 * pxSize;
+    const centerY = originY + dx * pose.slope + t * 7.2 * pxSize;
+    const halfSpread = Math.max(pxSize, Math.round((0.6 + t * 3.8) * pxSize));
+    const rectX =
+      pose.facing === 1 ? Math.round(originX + dx) : Math.round(originX + dx - sliceW);
+    const rectY = Math.round(centerY - halfSpread * 0.55);
+    const alpha = (1 - t * 0.85) * 0.22;
+
+    ctx.fillStyle = `rgba(${hr}, ${hg}, ${hb}, ${alpha.toFixed(3)})`;
+    ctx.fillRect(rectX, rectY, sliceW, halfSpread);
+  }
+}
+
+function drawIsometricCyclist(
+  displayCtx: CanvasRenderingContext2D,
+  bufferCanvas: HTMLCanvasElement,
+  bufferCtx: CanvasRenderingContext2D,
+  placement: FooterImagePlacement,
+  metrics: FooterSceneMetrics,
   palette: FooterPixelPalette,
   time: number
 ) {
-  // Sprite anchor: origin (ox, oy) places bottom of tires flush on roadY
-  const frameIdx = Math.floor(time * CYCLIST_FPS) % CYCLIST_POSES.length;
-  const pose = CYCLIST_POSES[frameIdx];
-  const ox = layout.cyclistX - 11;
-  const oy = layout.roadY - 17;
-  const bob = pose.bodyBob;
+  const pose = computeCyclistPose(time, placement, ROAD_PATH);
+  const pxSize = Math.max(2, Math.round(placement.scale * 1.45));
+  const destW = SPRITE_W * pxSize;
+  const destH = SPRITE_H * pxSize;
+  const destX = Math.round(pose.x - SPRITE_ANCHOR_X * pxSize);
+  const destY = Math.round(pose.y - SPRITE_ANCHOR_Y * pxSize);
 
-  // Ground contact shadow on the road deck
-  rect(ctx, ox + 2, layout.roadY, 19, 1, palette.roadShadow);
-
-  // Dark-mode compact dithered front headlight beam ahead of the handlebars
-  if (palette.isDark) {
-    px(ctx, ox + 19, oy + 9, palette.headlightBeam);
-    px(ctx, ox + 20, oy + 10, palette.headlightBeam);
-    px(ctx, ox + 21, oy + 10, palette.lampHalo);
-    px(ctx, ox + 22, oy + 11, palette.headlightBeam);
-    px(ctx, ox + 23, oy + 11, palette.lampHalo);
-    px(ctx, ox + 24, oy + 12, palette.lampHalo);
+  // Skip drawing if completely off-screen horizontally
+  if (destX + destW + pxSize * 24 < 0 || destX - pxSize * 24 > metrics.width) {
+    return;
   }
 
-  // Wheels (rear centered at +5, +14; front centered at +18, +14)
-  drawPixelWheel(ctx, ox + 5, oy + 14, frameIdx, palette);
-  drawPixelWheel(ctx, ox + 18, oy + 14, frameIdx + 1, palette);
-
-  // Back leg (drawn behind the Signal Vermilion frame)
-  const hipX = ox + 9;
-  const hipY = oy + 8 + bob;
-  pixelLine(
-    ctx,
-    hipX,
-    hipY,
-    ox + pose.backKnee[0],
-    oy + pose.backKnee[1],
-    palette.riderShorts
-  );
-  pixelLine(
-    ctx,
-    ox + pose.backKnee[0],
-    oy + pose.backKnee[1],
-    ox + pose.backFoot[0],
-    oy + pose.backFoot[1],
-    palette.riderBackLeg
-  );
-
-  // Signal Vermilion road bike diamond frame
-  pixelLine(ctx, ox + 5, oy + 14, ox + 11, oy + 14, palette.bikeFrame); // chainstay
-  pixelLine(ctx, ox + 5, oy + 14, ox + 9, oy + 9, palette.bikeFrame); // seatstay
-  pixelLine(ctx, ox + 11, oy + 14, ox + 9, oy + 9, palette.bikeFrame); // seat tube
-  pixelLine(ctx, ox + 11, oy + 14, ox + 16, oy + 9, palette.bikeFrame); // down tube
-  pixelLine(ctx, ox + 9, oy + 9, ox + 16, oy + 9, palette.bikeHighlight); // top tube highlight
-  pixelLine(ctx, ox + 16, oy + 9, ox + 18, oy + 14, palette.bikeFrame); // front fork
-
-  // Saddle, stem, and curved drop handlebars
-  rect(ctx, ox + 7, oy + 8, 3, 1, palette.bikeTire);
-  px(ctx, ox + 16, oy + 8, palette.bikeRim);
-  rect(ctx, ox + 16, oy + 8, 3, 1, palette.bikeTire);
-  px(ctx, ox + 18, oy + 9, palette.bikeTire);
-  px(ctx, ox + 17, oy + 10, palette.bikeTire);
-
-  // Night blinking red rear taillight & warm front light
+  drawCyclistGroundShadow(displayCtx, pose, pxSize, palette);
   if (palette.isDark) {
-    if (Math.sin(time * 4.5) > -0.2) {
-      px(ctx, ox + 7, oy + 9, palette.accentBright);
-    }
-    px(ctx, ox + 18, oy + 9, palette.windowBright);
+    drawCyclistHeadlightCone(displayCtx, pose, pxSize, palette);
   }
 
-  // Rider torso (aerodynamic forward lean)
-  rect(ctx, ox + 8, oy + 7 + bob, 4, 2, palette.riderShorts);
-  pixelLine(ctx, ox + 9, oy + 6 + bob, ox + 14, oy + 4 + bob, palette.riderJersey);
-  pixelLine(ctx, ox + 9, oy + 7 + bob, ox + 14, oy + 5 + bob, palette.riderJersey);
-  pixelLine(ctx, ox + 10, oy + 5 + bob, ox + 14, oy + 3 + bob, palette.riderJerseyRim);
+  renderCyclistSpriteToBuffer(bufferCanvas, bufferCtx, palette, pose, time);
 
-  // Arms reaching forward to drop hoods
-  pixelLine(ctx, ox + 13, oy + 5 + bob, ox + 16, oy + 8, palette.riderJersey);
-  px(ctx, ox + 16, oy + 8, palette.riderSkin);
-
-  // Head & aero helmet
-  px(ctx, ox + 15, oy + 4 + bob, palette.riderSkin);
-  px(ctx, ox + 16, oy + 4 + bob, palette.riderSkin);
-  rect(ctx, ox + 14, oy + 2 + bob, 4, 2, palette.riderHelmet);
-  rect(ctx, ox + 15, oy + 1 + bob, 3, 1, palette.riderHelmetRim);
-
-  // Front leg + cycling shoe (drawn in front of frame)
-  pixelLine(
-    ctx,
-    hipX,
-    hipY,
-    ox + pose.frontKnee[0],
-    oy + pose.frontKnee[1],
-    palette.riderShorts
-  );
-  pixelLine(
-    ctx,
-    ox + pose.frontKnee[0],
-    oy + pose.frontKnee[1],
-    ox + pose.frontFoot[0],
-    oy + pose.frontFoot[1],
-    palette.riderSkin
-  );
-  rect(ctx, ox + pose.frontFoot[0], oy + pose.frontFoot[1], 2, 1, palette.riderShoe);
+  displayCtx.imageSmoothingEnabled = false;
+  displayCtx.drawImage(bufferCanvas, 0, 0, SPRITE_W, SPRITE_H, destX, destY, destW, destH);
 }
 
-// == 8. DYNAMIC DOM-MEASURED WCAG AA SCRIM ================
-function paintReadabilityScrim(
+// == EDGE FEATHERING & WCAG AA READABILITY SCRIM ==========
+
+function paintImageEdgeFeathers(
+  ctx: CanvasRenderingContext2D,
+  placement: FooterImagePlacement,
+  metrics: FooterSceneMetrics,
+  palette: FooterPixelPalette
+) {
+  const [r, g, b] = palette.bgRgb;
+  const rgba = (a: number) => `rgba(${r}, ${g}, ${b}, ${a})`;
+
+  // Smoothly melt top edge into --bg if the image starts below y = 0 (mobile/tablet)
+  if (placement.drawY > 0) {
+    const featherH = Math.min(28, placement.drawH * 0.14);
+    const y0 = Math.floor(placement.drawY);
+    const grad = ctx.createLinearGradient(0, y0, 0, y0 + featherH);
+    grad.addColorStop(0, rgba(1));
+    grad.addColorStop(1, rgba(0));
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, y0, metrics.width, Math.ceil(featherH));
+  }
+
+  // Smoothly melt bottom edge into --bg if the image ends above metrics.height (under colophon)
+  const imageBottom = placement.drawY + placement.drawH;
+  if (imageBottom < metrics.height) {
+    const featherH = Math.min(32, placement.drawH * 0.14);
+    const y1 = Math.ceil(imageBottom);
+    const y0 = Math.max(0, y1 - featherH);
+    const grad = ctx.createLinearGradient(0, y0, 0, y1);
+    grad.addColorStop(0, rgba(0));
+    grad.addColorStop(1, rgba(1));
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, Math.floor(y0), metrics.width, Math.ceil(y1 - y0));
+  }
+}
+
+export interface ReadabilityScrimBands {
+  topFadeStart: number;
+  topFadeEnd: number;
+  colophonFadeStart: number;
+  colophonFadeEnd: number;
+}
+
+export function computeReadabilityScrimBands(metrics: FooterSceneMetrics): ReadabilityScrimBands {
+  const { height } = metrics;
+  const { safeContactBottom, safeColophonTop, corridorH } = resolveSafeCorridor(metrics);
+
+  // Start softening right below the lowest contact row glyphs (above bottom divider),
+  // easing smoothly across ~55-72px so no harsh horizontal fog stripe cuts through trees/awnings.
+  const topFadeStart = Math.max(0, safeContactBottom - 8);
+  const topFadeSpan = Math.min(64, Math.max(24, corridorH * 0.42));
+  const topFadeEnd = Math.max(
+    topFadeStart + 16,
+    Math.min(safeColophonTop - 36, safeContactBottom + topFadeSpan)
+  );
+
+  // Start colophon fade just below the cyclist lane and reach full textVeil at colophonTop + 22
+  // (where pt-6 top padding ends and colophon text begins), avoiding any hard line across the road.
+  const colophonFadeStart = Math.max(topFadeEnd + 12, safeColophonTop - 10);
+  const colophonFadeEnd = Math.min(
+    height,
+    Math.max(colophonFadeStart + 18, safeColophonTop + 22)
+  );
+
+  return {
+    topFadeStart,
+    topFadeEnd,
+    colophonFadeStart,
+    colophonFadeEnd,
+  };
+}
+
+export function paintReadabilityScrim(
   ctx: CanvasRenderingContext2D,
   metrics: FooterSceneMetrics,
   palette: FooterPixelPalette
 ) {
-  const { width, height, contactBottom, colophonTop } = metrics;
+  const { width, height } = metrics;
   if (width <= 0 || height <= 0) return;
 
   const [r, g, b] = palette.bgRgb;
-  const rgba = (a: number) => `rgba(${r}, ${g}, ${b}, ${a})`;
+  const rgba = (a: number) => `rgba(${r}, ${g}, ${b}, ${a.toFixed(3)})`;
   const textVeil = palette.scrimAlpha;
+  const { topFadeStart, topFadeEnd, colophonFadeStart, colophonFadeEnd } =
+    computeReadabilityScrimBands(metrics);
 
-  // Clamp measured stops safely inside [0, 1]
-  const safeContactBottom = Math.min(
-    height * 0.78,
-    Math.max(height * 0.25, contactBottom > 0 ? contactBottom : height * 0.58)
-  );
-  const safeColophonTop = Math.min(
-    height - 24,
-    Math.max(safeContactBottom + 24, colophonTop > 0 ? colophonTop : height - 88)
-  );
-
-  // 1) Top & Contact Ledger veil: 100% --bg at top -> textVeil behind lower ledger -> 0% open corridor
-  const featherBottom = Math.min(safeColophonTop - 8, safeContactBottom + 22);
-  const topGrad = ctx.createLinearGradient(0, 0, 0, featherBottom);
+  // 1) Top & Contact Ledger veil: smooth C1 cosine-eased transition into open scenic corridor
+  const topGrad = ctx.createLinearGradient(0, 0, 0, topFadeEnd);
   topGrad.addColorStop(0, rgba(1));
-  topGrad.addColorStop(Math.min(0.45, (safeContactBottom * 0.45) / featherBottom), rgba(0.95));
-  topGrad.addColorStop(Math.min(0.92, safeContactBottom / featherBottom), rgba(textVeil));
-  topGrad.addColorStop(1, rgba(0));
+  const ledgerMidY = Math.min(topFadeStart * 0.45, topFadeEnd * 0.42);
+  if (ledgerMidY > 1 && ledgerMidY < topFadeStart - 1) {
+    topGrad.addColorStop(clamp(ledgerMidY / topFadeEnd, 0, 1), rgba(0.96));
+  }
+  topGrad.addColorStop(clamp(topFadeStart / topFadeEnd, 0, 1), rgba(textVeil));
+
+  const topFeatherSteps = 5;
+  for (let k = 1; k <= topFeatherSteps; k++) {
+    const t = k / topFeatherSteps;
+    const ease = 0.5 * (1 + Math.cos(Math.PI * t));
+    const y = topFadeStart + (topFadeEnd - topFadeStart) * t;
+    topGrad.addColorStop(clamp(y / topFadeEnd, 0, 1), rgba(textVeil * ease));
+  }
 
   ctx.fillStyle = topGrad;
-  ctx.fillRect(0, 0, width, Math.ceil(featherBottom));
+  ctx.fillRect(0, 0, width, Math.ceil(topFadeEnd));
 
-  // 2) Colophon bar veil: guarantees >= 4.5:1 contrast for copyright + Pause/Play + Back-to-top
-  const colophonGrad = ctx.createLinearGradient(0, safeColophonTop - 4, 0, height);
-  colophonGrad.addColorStop(0, rgba(0));
-  colophonGrad.addColorStop(Math.min(0.14, 6 / Math.max(12, height - safeColophonTop + 4)), rgba(textVeil));
-  colophonGrad.addColorStop(1, rgba(Math.min(0.94, textVeil + 0.08)));
+  // 2) Colophon bar veil: smooth cosine ease over ~32px reaching WCAG AA veil where text begins
+  const colophonSpan = Math.max(1, height - colophonFadeStart);
+  const colophonGrad = ctx.createLinearGradient(0, colophonFadeStart, 0, height);
+  const colophonSteps = 5;
+  for (let k = 0; k <= colophonSteps; k++) {
+    const t = k / colophonSteps;
+    const ease = 0.5 * (1 - Math.cos(Math.PI * t));
+    const y = colophonFadeStart + (colophonFadeEnd - colophonFadeStart) * t;
+    colophonGrad.addColorStop(clamp((y - colophonFadeStart) / colophonSpan, 0, 1), rgba(textVeil * ease));
+  }
+  if (colophonFadeEnd < height - 1) {
+    colophonGrad.addColorStop(1, rgba(Math.min(0.97, textVeil + 0.08)));
+  }
 
   ctx.fillStyle = colophonGrad;
-  ctx.fillRect(0, Math.floor(safeColophonTop - 4), width, Math.ceil(height - safeColophonTop + 4));
+  ctx.fillRect(0, Math.floor(colophonFadeStart), width, Math.ceil(height - colophonFadeStart));
 }
 
 // == PUBLIC RENDER ENTRYPOINT =============================
+
 export function renderFooterPixelScene(
   displayCtx: CanvasRenderingContext2D,
   bufferCanvas: HTMLCanvasElement,
@@ -1443,41 +1155,45 @@ export function renderFooterPixelScene(
   const { width, height } = metrics;
   if (width <= 0 || height <= 0) return;
 
-  const layout = computeFooterSceneLayout(metrics);
   const palette = getFooterPalette(isDark);
 
-  if (bufferCanvas.width !== layout.gridW || bufferCanvas.height !== layout.gridH) {
-    bufferCanvas.width = layout.gridW;
-    bufferCanvas.height = layout.gridH;
+  // Graceful --bg base fill (prevents broken frames while WebP loads or if load fails)
+  displayCtx.fillStyle = palette.bg;
+  displayCtx.fillRect(0, 0, width, height);
+
+  const sceneImage = getLoadedSceneImage(isDark);
+  let placement: FooterImagePlacement | null = null;
+  if (sceneImage) {
+    placement = computeFooterImagePlacement(
+      metrics,
+      sceneImage.naturalWidth,
+      sceneImage.naturalHeight
+    );
+
+    displayCtx.imageSmoothingEnabled = false;
+    displayCtx.drawImage(
+      sceneImage,
+      Math.round(placement.drawX),
+      Math.round(placement.drawY),
+      Math.round(placement.drawW),
+      Math.round(placement.drawH)
+    );
+
+    paintImageEdgeFeathers(displayCtx, placement, metrics, palette);
+
+    if (palette.isDark) {
+      drawDarkSidewalkAndWindowFx(displayCtx, placement, palette, time);
+    }
+
+    drawAtmosphericParticles(displayCtx, placement, metrics, palette, time);
+    drawIsometricCyclist(displayCtx, bufferCanvas, bufferCtx, placement, metrics, palette, time);
   }
 
-  // Virtual-pixel scroll distance driven by calm foreground CSS speed
-  const scrollPx = (time * FOREGROUND_SPEED_CSS_PX_PER_SEC) / layout.pixelSize;
-
-  // Draw layered 16-bit scene onto integer virtual pixel canvas
-  drawSkyAndCelestials(bufferCtx, layout, palette, time);
-  drawClouds(bufferCtx, layout, palette, scrollPx);
-  drawFarSkyline(bufferCtx, layout, palette, scrollPx);
-  const reflections = drawMidgroundWorld(bufferCtx, layout, palette, scrollPx, time);
-  drawPromenadeDeck(bufferCtx, layout, palette, scrollPx, reflections);
-  drawRiverWater(bufferCtx, layout, palette, reflections, time);
-  drawRoadCyclist(bufferCtx, layout, palette, time);
-
-  // Blit crisp nearest-neighbor pixel art onto full-resolution display canvas
-  displayCtx.clearRect(0, 0, width, height);
-  displayCtx.imageSmoothingEnabled = false;
-  displayCtx.drawImage(
-    bufferCanvas,
-    0,
-    0,
-    layout.gridW,
-    layout.gridH,
-    0,
-    0,
-    layout.gridW * layout.pixelSize,
-    layout.gridH * layout.pixelSize
-  );
-
-  // Composite smooth DOM-aligned readability veil over text zones only
+  // Composite DOM-aligned readability scrim over contact ledger and colophon only
   paintReadabilityScrim(displayCtx, metrics, palette);
+
+  // Composite warm lantern bulb halos after the dark veil so all 4 streetlamps visibly glow
+  if (sceneImage && placement && palette.isDark) {
+    drawDarkLampHalos(displayCtx, placement, metrics, palette, time);
+  }
 }

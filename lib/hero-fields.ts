@@ -1,39 +1,15 @@
 import {
-  BADMINTON_FIELD_ASPECT,
-  BADMINTON_FIELD_B64,
-} from './hero-badminton-field';
-import { CODING_FIELD_B64 } from './hero-coding-field';
-import { COFFEE_FIELD_B64 } from './hero-coffee-field';
-import { CYCLING_FIELD_B64 } from './hero-cycling-field';
-import {
-  createEncodedFieldSampler,
+  HERO_DIORAMAS,
+  HERO_DIORAMA_ASPECT,
+  type HeroDioramaDefinition,
   type HeroFieldId,
-  type HeroFieldSample,
-} from './hero-field-codec';
+} from './hero-diorama-assets.ts';
 
-export type { HeroFieldId };
-export {
-  createPoseGridBuffers,
-  evaluateHeroPoseGrid,
-  invalidateHeroMotionCache,
-  retoneHeroMotionCache,
-  type GridGeometry,
-  type PoseGridBuffers,
-} from './hero-field-motion';
+export type { HeroFieldId, HeroDioramaDefinition as HeroFieldDefinition };
 
-export interface HeroFieldDefinition {
-  id: HeroFieldId;
-  sample: (u: number, v: number) => HeroFieldSample;
-}
+export const HERO_FIELD_ASPECT = HERO_DIORAMA_ASPECT;
 
-export const HERO_FIELD_ASPECT = BADMINTON_FIELD_ASPECT;
-
-export const HERO_FIELDS: readonly HeroFieldDefinition[] = [
-  { id: 'badminton', sample: createEncodedFieldSampler(BADMINTON_FIELD_B64) },
-  { id: 'coding', sample: createEncodedFieldSampler(CODING_FIELD_B64) },
-  { id: 'cycling', sample: createEncodedFieldSampler(CYCLING_FIELD_B64) },
-  { id: 'coffee', sample: createEncodedFieldSampler(COFFEE_FIELD_B64) },
-] as const;
+export const HERO_FIELDS: readonly HeroDioramaDefinition[] = HERO_DIORAMAS;
 
 function shuffleInPlace(arr: number[], rng: () => number): void {
   for (let i = arr.length - 1; i > 0; i--) {
