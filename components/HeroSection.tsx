@@ -3,6 +3,7 @@
 import { useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { SAKUGA_HERO_SCROLL_DELAY_MS } from '@/lib/sakuga-vfx';
+import CanvasErrorBoundary from './CanvasErrorBoundary';
 import { useLanguage } from './LanguageProvider';
 import { SakugaPrimaryAnchor } from './SakugaButton';
 
@@ -28,16 +29,18 @@ export default function HeroSection() {
     <section
       ref={sectionRef}
       aria-labelledby="hero-heading"
-      className="relative isolate w-full overflow-x-clip bg-[var(--bg)] border-b border-[var(--border)]"
+      className="hero-section relative isolate w-full overflow-x-clip bg-[var(--bg)] border-b border-[var(--border)]"
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none select-none absolute inset-0 -z-10 overflow-hidden"
+        className="print:hidden pointer-events-none select-none absolute inset-0 -z-10 overflow-hidden"
       >
-        <ASCIIWake sectionRef={sectionRef} />
+        <CanvasErrorBoundary>
+          <ASCIIWake sectionRef={sectionRef} />
+        </CanvasErrorBoundary>
       </div>
 
-      <div className="max-w-[1160px] mx-auto px-4 sm:px-8 pt-28 sm:pt-36 pb-16 sm:pb-24 lg:pt-36 lg:pb-10 min-h-svh flex flex-col justify-end lg:justify-center">
+      <div className="hero-inner max-w-[1160px] mx-auto px-4 sm:px-8 pt-28 sm:pt-36 pb-16 sm:pb-24 lg:pt-36 lg:pb-10 min-h-svh flex flex-col justify-end lg:justify-center">
         <div className="w-full">
           <h1
             id="hero-heading"
@@ -68,7 +71,7 @@ export default function HeroSection() {
               </p>
             </div>
 
-            <div className="shrink-0">
+            <div className="print:hidden shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
               <SakugaPrimaryAnchor
                 href="#projects"
                 scrollDelayMs={SAKUGA_HERO_SCROLL_DELAY_MS}
@@ -77,6 +80,13 @@ export default function HeroSection() {
               >
                 {hero.primaryCta}
               </SakugaPrimaryAnchor>
+
+              <a
+                href="#contact"
+                className="inline-flex items-center justify-center min-h-12 px-6 rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--bg)]/85 text-[var(--ink)] font-medium text-[length:var(--text-body)] whitespace-nowrap hover:bg-[var(--surface-hover)] hover:border-[var(--ink)] transition-[background-color,border-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)] w-full sm:w-auto"
+              >
+                {hero.secondaryCta}
+              </a>
             </div>
           </div>
         </div>
