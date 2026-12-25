@@ -26,7 +26,6 @@ export interface ProjectCaseStudy {
   repoCta?: string;
   imagePath?: string;
   imageAlt?: string;
-  linkToTrackingLab?: boolean;
   metaDescription: string;
   problem: string[];
   architecture: ArchitectureLayer[];
@@ -193,7 +192,6 @@ export const CASE_STUDIES: Record<Locale, Record<ProjectSlug, ProjectCaseStudy>>
       role: 'Author & Technical Solution Specialist',
       period: '2024 to Present',
       stack: ['JavaScript', 'Bookmarklets', 'DOM & dataLayer APIs', 'GTM / GA4 / Google Ads'],
-      linkToTrackingLab: true,
       metaDescription:
         'Engineering case study for Omnitool: privacy-first browser scripts and bookmarklets that scan GTM/GA4/Google Ads tags, schedule business-day follow-ups, and automate QA workflows.',
       problem: [
@@ -249,7 +247,6 @@ export const CASE_STUDIES: Record<Locale, Record<ProjectSlug, ProjectCaseStudy>>
         'Instant discovery of GTM, GA4, and Google Ads conversion IDs on live client pages',
         'Structured case notes with automatic business-day follow-up calculation and QA autofill',
         'Zero external data transmission—safe for enterprise Google Ads client sessions',
-        'Directly inspired the interactive Tracking & dataLayer Audit Lab featured on this portfolio',
       ],
     },
   },
@@ -411,7 +408,6 @@ export const CASE_STUDIES: Record<Locale, Record<ProjectSlug, ProjectCaseStudy>>
       role: 'Tác giả & Chuyên viên Giải pháp Kỹ thuật',
       period: '2024 đến nay',
       stack: ['JavaScript', 'Bookmarklets', 'DOM & dataLayer APIs', 'GTM / GA4 / Google Ads'],
-      linkToTrackingLab: true,
       metaDescription:
         'Phân tích kỹ thuật Omnitool: bộ script trình duyệt ưu tiên quyền riêng tư giúp quét thẻ GTM/GA4/Google Ads, tính lịch hẹn ngày làm việc và điền nhanh biểu mẫu QA.',
       problem: [
@@ -467,7 +463,6 @@ export const CASE_STUDIES: Record<Locale, Record<ProjectSlug, ProjectCaseStudy>>
         'Phát hiện tức thì mã thẻ GTM, GA4 và Google Ads Conversion trên website thật của khách hàng',
         'Tạo ghi chú case chuẩn, tự tính lịch hẹn theo ngày làm việc và điền nhanh QA',
         'Không truyền dữ liệu ra ngoài — an toàn cho phiên hỗ trợ khách hàng doanh nghiệp',
-        'Là nguồn cảm hứng trực tiếp cho Phòng kiểm toán Tracking & dataLayer tương tác trên trang này',
       ],
     },
   },

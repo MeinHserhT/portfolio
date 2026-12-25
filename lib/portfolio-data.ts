@@ -68,7 +68,6 @@ export interface PortfolioContent {
     skipToContent: string;
     links: {
       projects: string;
-      trackingLab: string;
       capabilities: string;
       experience: string;
       contact: string;
@@ -100,10 +99,6 @@ export interface PortfolioContent {
     readCaseStudy: string;
     openCaseStudyAriaPrefix: string;
     items: FeaturedProject[];
-  };
-  trackingLabSection: {
-    title: string;
-    description: string;
   };
   capabilitiesSection: {
     title: string;
@@ -152,7 +147,6 @@ export interface PortfolioContent {
     decisionsHeading: string;
     highlightsHeading: string;
     nextCaseStudyLabel: string;
-    tryTrackingLabLabel: string;
   };
   backToTopLabel: string;
 }
@@ -348,7 +342,7 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
     meta: {
       title: 'Vo Ngoc Minh - Technical Consultant & Web Developer',
       description:
-        'Portfolio of Vo Ngoc Minh, Technical Consultant and Web Developer in Kuala Lumpur, featuring Next.js applications, an interactive Google Ads/GA4 tracking audit lab, and engineering case studies.',
+        'Portfolio of Vo Ngoc Minh, Technical Consultant and Web Developer in Kuala Lumpur, featuring Next.js applications, Google Ads and GA4 tracking architecture work, and engineering case studies.',
     },
     nav: {
       primaryLabel: 'Primary navigation',
@@ -356,7 +350,6 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
       skipToContent: 'Skip to main content',
       links: {
         projects: 'Projects',
-        trackingLab: 'Tracking Lab',
         capabilities: 'Capabilities',
         experience: 'Experience',
         contact: 'Contact',
@@ -381,11 +374,6 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
       readCaseStudy: 'Read Case Study',
       openCaseStudyAriaPrefix: 'Read architecture case study for',
       items: FEATURED_PROJECTS,
-    },
-    trackingLabSection: {
-      title: 'Interactive Tracking & dataLayer Audit Lab',
-      description:
-        'Trigger a sample checkout funnel, inspect live window.dataLayer payloads, and toggle fixes for the exact Google Ads and GA4 issues I debug every day.',
     },
     capabilitiesSection: {
       title: 'Front-end builds, conversion tracking, and browser automation',
@@ -438,7 +426,6 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
       decisionsHeading: 'Key Engineering Decisions & Trade-offs',
       highlightsHeading: 'Shipped Capabilities',
       nextCaseStudyLabel: 'Next case study',
-      tryTrackingLabLabel: 'Try the Interactive Tracking Lab',
     },
     backToTopLabel: 'Back to top',
   },
@@ -446,7 +433,7 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
     meta: {
       title: 'Võ Ngọc Minh - Tư vấn Kỹ thuật & Lập trình Web',
       description:
-        'Hồ sơ công việc của Võ Ngọc Minh, Chuyên viên Tư vấn Kỹ thuật và Lập trình Web tại Kuala Lumpur: ứng dụng Next.js TypeScript, phòng kiểm toán tracking Google Ads/GA4 tương tác và phân tích kiến trúc dự án.',
+        'Hồ sơ công việc của Võ Ngọc Minh, Chuyên viên Tư vấn Kỹ thuật và Lập trình Web tại Kuala Lumpur: ứng dụng Next.js TypeScript, kiến trúc tracking Google Ads/GA4 và phân tích kiến trúc dự án.',
     },
     nav: {
       primaryLabel: 'Điều hướng chính',
@@ -454,7 +441,6 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
       skipToContent: 'Chuyển tới nội dung chính',
       links: {
         projects: 'Dự án',
-        trackingLab: 'Tracking Lab',
         capabilities: 'Chuyên môn',
         experience: 'Kinh nghiệm',
         contact: 'Liên hệ',
@@ -533,11 +519,6 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
             'Bàn cờ Xiangqi Master ở đầu ván đấu với máy cấp độ trung bình, bên phải là bảng Elo và chọn chế độ chơi',
         },
       ],
-    },
-    trackingLabSection: {
-      title: 'Phòng kiểm toán Tracking & dataLayer tương tác',
-      description:
-        'Bấm thử luồng mua hàng mẫu, soi trực tiếp payload window.dataLayer và bật bản vá cho đúng những lỗi Google Ads, GA4 mình xử lý mỗi ngày.',
     },
     capabilitiesSection: {
       title: 'Lập trình web, đo lường chuyển đổi và tự động hóa trình duyệt',
@@ -696,7 +677,6 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
       decisionsHeading: 'Quyết định kỹ thuật & Đánh đổi',
       highlightsHeading: 'Tính năng & Kết quả triển khai',
       nextCaseStudyLabel: 'Bài phân tích tiếp theo',
-      tryTrackingLabLabel: 'Mở phòng Tracking Audit Lab tương tác',
     },
     backToTopLabel: 'Lên đầu trang',
   },
