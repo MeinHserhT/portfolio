@@ -3,9 +3,15 @@ import test from 'node:test';
 import {
   HERO_DIORAMAS,
   HERO_DIORAMA_ASPECT,
+  WAKE_DISSOLVE_MAX_ALPHA,
+  WAKE_DISSOLVE_THRESHOLD,
   adaptAsciiColor,
+  computeWakeDissolveAlpha,
   createDioramaGridBuffers,
+  getDioramaImage,
+  isDioramaLoaded,
   isEmissiveColor,
+  loadDioramaAsset,
   pickAsciiGlyphIndex,
   sampleDioramaGrid,
   sampleRgbaIntoDioramaGrid,
@@ -223,3 +229,60 @@ test('sampleRgbaIntoDioramaGrid preserves un-haloed edge RGB and flags emissive 
   assert.equal(out.alpha[0], 0);
   assert.equal(out.alpha[1], 0);
 });
+
+test('getDioramaImage is safe in Node/SSR and returns null before browser load', () => {
+  for (const diorama of HERO_DIORAMAS) {
+    assert.equal(isDioramaLoaded(diorama.id), false);
+    assert.equal(getDioramaImage(diorama.id), null);
+    // Calling loadDioramaAsset in Node/SSR must be a safe no-op
+    assert.doesNotThrow(() => loadDioramaAsset(diorama.id));
+    assert.equal(getDioramaImage(diorama.id), null);
+  }
+});
+
+test('computeWakeDissolveAlpha stays 0 at rest and ramps smoothly with wake heat and wave crest', () => {
+  // Strictly 0 at or below the cold threshold so resting pixel art stays 100% crisp
+  assert.equal(computeWakeDissolveAlpha(0), 0);
+  assert.equal(computeWakeDissolveAlpha(0, 0), 0);
+  assert.equal(computeWakeDissolveAlpha(WAKE_DISSOLVE_THRESHOLD, 0), 0);
+  assert.equal(
+    computeWakeDissolveAlpha(WAKE_DISSOLVE_THRESHOLD, WAKE_DISSOLVE_THRESHOLD),
+    0
+  );
+
+  // Invalid / out-of-range inputs clamp cleanly into [0, WAKE_DISSOLVE_MAX_ALPHA]
+  assert.equal(computeWakeDissolveAlpha(-0.5, -1), 0);
+  assert.equal(computeWakeDissolveAlpha(Number.NaN, Number.NaN), 0);
+  assert.equal(computeWakeDissolveAlpha(2.5, 0), WAKE_DISSOLVE_MAX_ALPHA);
+  assert.equal(computeWakeDissolveAlpha(0, 2.5), WAKE_DISSOLVE_MAX_ALPHA);
+
+  // Strictly monotonic ramp as hover heat increases from threshold to peak core
+  const heatSamples = [0.04, 0.08, 0.2, 0.4, 0.6, 0.85, 1.0];
+  let prev = -1;
+  for (const h of heatSamples) {
+    const a = computeWakeDissolveAlpha(h, 0);
+    assert.ok(a >= 0 && a <= WAKE_DISSOLVE_MAX_ALPHA);
+    assert.ok(a >= prev, `Expected monotonic heat dissolve at h=${h}: ${a} < ${prev}`);
+    prev = a;
+  }
+  assert.ok(
+    computeWakeDissolveAlpha(0.06, 0) > 0 &&
+      computeWakeDissolveAlpha(0.06, 0) < 0.1,
+    'Dissolve should emerge smoothly just above threshold with no abrupt pop'
+  );
+  assert.equal(computeWakeDissolveAlpha(0.95, 0), WAKE_DISSOLVE_MAX_ALPHA);
+
+  // Passing morph / off-diorama ring crest dissolves pixels even when heat === 0
+  const crestMid = computeWakeDissolveAlpha(0, 0.45);
+  const crestPeak = computeWakeDissolveAlpha(0, 0.95);
+  assert.ok(crestMid > 0.4 && crestMid < WAKE_DISSOLVE_MAX_ALPHA);
+  assert.equal(crestPeak, WAKE_DISSOLVE_MAX_ALPHA);
+
+  // Combined heat + crest exceeds either individual contribution until capped
+  const heatOnly = computeWakeDissolveAlpha(0.3, 0);
+  const crestOnly = computeWakeDissolveAlpha(0, 0.3);
+  const both = computeWakeDissolveAlpha(0.3, 0.3);
+  assert.ok(both > heatOnly && both > crestOnly);
+  assert.ok(both <= WAKE_DISSOLVE_MAX_ALPHA);
+});
+

@@ -3,9 +3,13 @@
 import type React from 'react';
 import { useEffect, useRef } from 'react';
 import {
+  WAKE_DISSOLVE_MAX_ALPHA,
+  WAKE_DISSOLVE_THRESHOLD,
   adaptAsciiColor,
+  computeWakeDissolveAlpha,
   copyDioramaGridBuffers,
   createDioramaGridBuffers,
+  getDioramaImage,
   isDioramaLoaded,
   loadDioramaAsset,
   pickAsciiGlyphIndex,
@@ -37,27 +41,30 @@ import {
   organicWaveOffset,
 } from '@/lib/hero-wave';
 
-/* == Hybrid Pixel-Backed Colored ASCII Wake ================================
-   Adapted from Bencho's AsciiWake by Lorenzo Cabra
+/* == Crisp Pixel-Art Diorama + Interactive Colored ASCII Wake ==============
+   Wake interaction adapted from Bencho's AsciiWake by Lorenzo Cabra
    https://bencho.dev/blocks/ascii-wake (MIT License, https://bencho.dev/licence)
 
-   Interactive Colored ASCII stage cycling through 4 floating isometric 2.5D
-   Saigon mini-dioramas (badminton default, coding, cycling, coffee) sampled
-   from 320x320 RGBA WebP pixel-art assets.
-   - Rest state renders a Hybrid Pixel-Backed Colored ASCII surface: a subtle
-     seamless pixel-art backing tile under crisp theme-adapted colored ASCII
-     glyphs, gentle emissive shimmer on lamps/monitors/glints, and a calm
-     breathing vertical float.
-   - Pointer hover/touch drags a cooling ASCII wake (TRAIL = 1.2s) that leans
-     glyphs toward the hand, scrambles characters deterministically, brightens
-     cells, and tints hottest wake cores toward Signal Vermilion.
+   Interactive Hero stage cycling through 4 floating isometric 2.5D Saigon
+   mini-dioramas (badminton default, coding, cycling, coffee) rendered from
+   crisp 320x320 RGBA lossless WebP pixel-art assets.
+   - Rest state renders 100% razor-sharp nearest-neighbor pixel art floating
+     with a gentle vertical breath and subtle sparse emissive glints on lamps
+     and monitors (zero blur, zero obscuring glyphs at rest).
+   - Pointer hover/touch drags a cooling Colored ASCII wake (TRAIL = 1.2s):
+     heated cells dissolve via cell-sized --bg patches into vivid theme-adapted
+     Colored ASCII glyphs that lean toward the hand, shimmer deterministically,
+     tint hottest cores toward Signal Vermilion, and cool back (@ -> # -> + -> :)
+     to reveal 100% crisp pixel art underneath.
    - Clicking or tapping the diorama switches scenes via a shuffle-bag and an
-     organic Signal Vermilion wave morph (lib/hero-wave.ts) blending alpha,
-     RGB, luminance, and emissive state 1:1 with crest glow and radial push.
-   - Clicking outside the diorama emits an organic expanding ring wave.
+     organic Signal Vermilion ASCII wave morph (lib/hero-wave.ts) using an
+     offscreen Path2D-clipped stage canvas so both outgoing and incoming pixel
+     art remain razor-sharp on either side of the glowing ASCII shockwave.
+   - Clicking outside the diorama emits an expanding organic ring wave that
+     briefly converts touched diorama cells into shimmering Colored ASCII.
    - Pauses cleanly to 0% CPU whenever off-screen or in a hidden tab; honors
-     prefers-reduced-motion with calmer float, pull = 0, push = 0, and
-     instant scene swaps. */
+     prefers-reduced-motion with calm float, pull = 0, push = 0, and instant
+     clean diorama swaps. */
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
@@ -68,9 +75,9 @@ const RAMP_TOP = RAMP.length - 1;
 /* system monospace -- zero font downloads */
 const MONO = `ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace`;
 
-/* character sizing tuned for crisp architectural fidelity & readable glyphs */
-const DESKTOP_SIZE = 7.2;
-const MOBILE_SIZE = 5.0;
+/* character sizing tuned for crisp, legible Colored ASCII wake & crest glyphs */
+const DESKTOP_SIZE = 8.2;
+const MOBILE_SIZE = 5.8;
 /* transparent edge threshold for diorama cells */
 const ALPHA_CUTOFF = 0.12;
 /* how wide the wake is, 0..100 */
@@ -79,10 +86,12 @@ const REACH = 60;
 const TRAIL = 1.2;
 /* how far glyphs lean toward the hand, 0..100 */
 const PULL = 40;
-/* below this much heat a cell stays in its resting state */
-const COLD = 0.04;
+/* below this much heat/crest a cell stays 100% crisp pixel art */
+const COLD = WAKE_DISSOLVE_THRESHOLD;
 /* how long an off-object ring wave takes to spread and fade, s */
 const RING_S = 2.2;
+/* angular samples for the organic Path2D morph wavefront contour */
+const WAVE_CONTOUR_SAMPLES = 72;
 
 const MOBILE_BREAKPOINT = 640;
 const DESKTOP_BREAKPOINT = 1024;
@@ -115,6 +124,8 @@ interface RingWave {
   phase: number;
 }
 
+type MorphImageSource = HTMLImageElement | HTMLCanvasElement;
+
 interface MorphState {
   originX: number;
   originY: number;
@@ -125,6 +136,7 @@ interface MorphState {
   band: number;
   undulationAmp: number;
   phase: number;
+  fromSource: MorphImageSource | null;
   fromGrid: DioramaGridBuffers;
   toIdx: number;
   toGrid: DioramaGridBuffers;
@@ -171,6 +183,44 @@ function parseCssColorToRgb(
   return [fallback[0], fallback[1], fallback[2]];
 }
 
+function buildWaveClipPath(
+  originX: number,
+  originY: number,
+  frontR: number,
+  phase: number,
+  undulationAmp: number,
+  dampDist: number
+): Path2D | null {
+  if (frontR <= 0 || typeof Path2D === 'undefined') return null;
+  const path = new Path2D();
+  for (let i = 0; i < WAVE_CONTOUR_SAMPLES; i++) {
+    const theta = (i / WAVE_CONTOUR_SAMPLES) * TWO_PI;
+    const ux = Math.cos(theta);
+    const uy = Math.sin(theta);
+    const r = Math.max(
+      0,
+      frontR +
+        organicWaveOffset(
+          ux * frontR,
+          uy * frontR,
+          frontR,
+          phase,
+          undulationAmp,
+          dampDist
+        )
+    );
+    const px = originX + ux * r;
+    const py = originY + uy * r;
+    if (i === 0) {
+      path.moveTo(px, py);
+    } else {
+      path.lineTo(px, py);
+    }
+  }
+  path.closePath();
+  return path;
+}
+
 function computeStageBox(
   W: number,
   H: number,
@@ -189,13 +239,12 @@ function computeStageBox(
   let biasY: number;
 
   if (mobile) {
-    left = W * 0.05;
-    right = W * 0.95;
-    top = Math.max(72, H * 0.086);
-    bottom = H * 0.43;
+    left = W * 0.04;
+    right = W * 0.96;
+    top = Math.max(70, H * 0.08);
+    bottom = H * 0.49;
     if (headingTop !== undefined && Number.isFinite(headingTop)) {
-      const minBottom = Math.min(bottom, top + 64);
-      bottom = Math.min(bottom, Math.max(minBottom, headingTop - 39));
+      bottom = Math.min(bottom, Math.max(top, headingTop - 24));
     }
     biasX = 0.5;
     biasY = 0.5;
@@ -209,37 +258,36 @@ function computeStageBox(
       (W + CONTENT_MAX_WIDTH) * 0.5 - CONTENT_GUTTER
     );
     const containerW = Math.max(0, rightEdge - containerLeft);
-    left = Math.max(W * 0.48, containerLeft + containerW * 0.54);
+    left = Math.max(W * 0.45, containerLeft + containerW * 0.49);
     if (headingRight !== undefined && Number.isFinite(headingRight)) {
-      left = Math.max(left, Math.min(rightEdge - 140, headingRight + 24));
+      left = Math.max(left, headingRight + 24);
     }
-    right = Math.max(left + 120, rightEdge);
-    top = Math.max(76, H * 0.095);
-    bottom = H * 0.8;
+    right = rightEdge;
+    top = Math.max(72, H * 0.08);
+    bottom = H * 0.82;
     if (ctaTop !== undefined && Number.isFinite(ctaTop)) {
-      const minBottom = Math.min(bottom, top + 180);
-      bottom = Math.min(bottom, Math.max(minBottom, ctaTop - 44));
+      bottom = Math.min(bottom, Math.max(top, ctaTop - 32));
     }
     biasX = 1;
     biasY = 0.48;
   } else {
-    left = W * 0.44;
+    left = W * 0.42;
     right = W * 0.96;
-    top = Math.max(76, H * 0.09);
-    bottom = H * 0.76;
+    top = Math.max(72, H * 0.085);
+    bottom = H * 0.78;
     if (
       headingTop !== undefined &&
       Number.isFinite(headingTop) &&
-      headingTop - 39 >= top + 190
+      headingTop - 28 >= top + 190
     ) {
-      left = W * 0.16;
+      left = W * 0.14;
       right = W * 0.92;
-      bottom = Math.min(H * 0.54, headingTop - 39);
-      biasX = 0.58;
+      bottom = Math.min(H * 0.56, headingTop - 28);
+      biasX = 0.56;
       biasY = 0.5;
     } else {
       if (headingRight !== undefined && Number.isFinite(headingRight)) {
-        left = Math.max(left, Math.min(right - 140, headingRight + 24));
+        left = Math.max(left, headingRight + 24);
       }
       biasX = 0.8;
       biasY = 0.36;
@@ -251,12 +299,15 @@ function computeStageBox(
   if (availW <= 0 || availH <= 0) return { x: left, y: top, width: 0, height: 0 };
 
   const fitByHeight = availW / availH > HERO_FIELD_ASPECT;
-  const height = fitByHeight ? availH : availW / HERO_FIELD_ASPECT;
-  const width = fitByHeight ? height * HERO_FIELD_ASPECT : availW;
+  const height = Math.floor(fitByHeight ? availH : availW / HERO_FIELD_ASPECT);
+  const width = Math.floor(fitByHeight ? height * HERO_FIELD_ASPECT : availW);
+  if (width <= 0 || height <= 0) {
+    return { x: Math.round(left), y: Math.round(top), width: 0, height: 0 };
+  }
 
   return {
-    x: left + (availW - width) * biasX,
-    y: top + (availH - height) * biasY,
+    x: Math.round(left + (availW - width) * biasX),
+    y: Math.floor(top + (availH - height) * biasY),
     width,
     height,
   };
@@ -287,6 +338,11 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     let disposed = false;
 
+    const stageCanvas = document.createElement('canvas');
+    const stageCtx = stageCanvas.getContext('2d');
+    const snapshotCanvas = document.createElement('canvas');
+    const snapshotCtx = snapshotCanvas.getContext('2d');
+
     const s = {
       W: 0,
       H: 0,
@@ -295,6 +351,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       reducedMotion: motionQuery.matches,
       visible: true,
       loadSettled: false,
+      bgRgb: [11, 14, 17] as [number, number, number],
       accentRgb: [232, 74, 39] as [number, number, number],
       crestAccentRgb: [255, 110, 74] as [number, number, number],
       stageX: 0,
@@ -367,11 +424,18 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
         rgb && rgb.length >= 3
           ? rgb[0] * 0.299 + rgb[1] * 0.587 + rgb[2] * 0.114 > 128
           : document.documentElement.classList.contains('dark');
+      const rootStyle = getComputedStyle(document.documentElement);
+      const bgStr =
+        rootStyle.getPropertyValue('--bg').trim() ||
+        (dark ? '#0B0E11' : '#F7F8FA');
       const accentStr =
-        getComputedStyle(document.documentElement)
-          .getPropertyValue('--accent')
-          .trim() || (dark ? '#E84A27' : '#C43414');
+        rootStyle.getPropertyValue('--accent').trim() ||
+        (dark ? '#E84A27' : '#C43414');
       s.dark = dark;
+      s.bgRgb = parseCssColorToRgb(
+        bgStr,
+        dark ? [11, 14, 17] : [247, 248, 250]
+      );
       s.accentRgb = parseCssColorToRgb(
         accentStr,
         dark ? [232, 74, 39] : [196, 52, 20]
@@ -382,9 +446,19 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
     const sampleInto = (idx: number, target: DioramaGridBuffers): boolean =>
       sampleDioramaGrid(HERO_FIELDS[idx].id, s.geom, target);
 
+    /* smooth vertical breathing float (+/-2.5px desktop, scaled 0.45x under reduced motion) */
+    const currentFloatY = () => {
+      const baseAmp = s.mobile ? 1.8 : 2.5;
+      const amp = s.reducedMotion ? baseAmp * REDUCED_MOTION_TIME_SCALE : baseAmp;
+      return Math.sin(s.animTime * 1.45) * amp;
+    };
+
     /* the wake's width: one cell's worth at 0, a broad swathe at 100 */
     const radius = () =>
       (12 + (REACH / 100) * 58) * clamp(s.stageW / 320, 0.85, 1.55);
+
+    const maxRingRadius = () =>
+      Math.max(320, Math.hypot(s.stageW, s.stageH) * 1.1);
 
     const isNearStage = (x: number, y: number, margin: number) =>
       s.stageW > 0 &&
@@ -396,6 +470,51 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
 
     /* living motion runs while visible and active tab; pauses cleanly off-screen or hidden */
     const isSettled = () => false;
+
+    /* composites outgoing and incoming crisp pixel-art dioramas across the organic Path2D wavefront */
+    const renderMorphStageCanvas = (
+      morph: MorphState,
+      frontR: number
+    ): boolean => {
+      if (!stageCtx || s.stageW <= 0 || s.stageH <= 0) return false;
+      const toImg = getDioramaImage(HERO_FIELDS[morph.toIdx].id);
+      const fromSource = morph.fromSource;
+      if (!fromSource && !toImg) return false;
+
+      stageCtx.setTransform(1, 0, 0, 1, 0, 0);
+      stageCtx.imageSmoothingEnabled = false;
+      stageCtx.clearRect(0, 0, stageCanvas.width, stageCanvas.height);
+
+      if (fromSource === snapshotCanvas) {
+        stageCtx.drawImage(snapshotCanvas, 0, 0);
+        stageCtx.setTransform(s.ratio, 0, 0, s.ratio, 0, 0);
+      } else {
+        stageCtx.setTransform(s.ratio, 0, 0, s.ratio, 0, 0);
+        if (fromSource) {
+          stageCtx.drawImage(fromSource, 0, 0, s.stageW, s.stageH);
+        }
+      }
+
+      const clipPath = buildWaveClipPath(
+        morph.originX - s.stageX,
+        morph.originY - s.stageY,
+        frontR,
+        morph.phase,
+        morph.undulationAmp,
+        morph.band * 1.5
+      );
+      if (clipPath) {
+        stageCtx.save();
+        stageCtx.clip(clipPath);
+        stageCtx.clearRect(0, 0, s.stageW + 1, s.stageH + 1);
+        stageCtx.imageSmoothingEnabled = false;
+        if (toImg) {
+          stageCtx.drawImage(toImg, 0, 0, s.stageW, s.stageH);
+        }
+        stageCtx.restore();
+      }
+      return true;
+    };
 
     const measureHeadingRight = (
       el: HTMLElement,
@@ -495,6 +614,20 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       s.stageW = box.width;
       s.stageH = box.height;
 
+      const stagePxW = Math.max(1, Math.round(s.stageW * r));
+      const stagePxH = Math.max(1, Math.round(s.stageH * r));
+      if (stageCanvas.width !== stagePxW || stageCanvas.height !== stagePxH) {
+        stageCanvas.width = stagePxW;
+        stageCanvas.height = stagePxH;
+      }
+      if (
+        snapshotCanvas.width !== stagePxW ||
+        snapshotCanvas.height !== stagePxH
+      ) {
+        snapshotCanvas.width = stagePxW;
+        snapshotCanvas.height = stagePxH;
+      }
+
       s.cols =
         box.width > s.cw ? Math.max(0, Math.floor(box.width / s.cw)) : 0;
       s.rows =
@@ -544,7 +677,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
     const stamp = (x: number, y: number, rad: number, amt: number) => {
       if (!s.cols || !s.rows || rad <= 0) return;
       const lx = x - s.ox;
-      const ly = y - s.oy;
+      const ly = y - s.oy - currentFloatY();
       const c0 = Math.max(0, Math.floor((lx - rad) / s.cw));
       const c1 = Math.min(s.cols - 1, Math.ceil((lx + rad) / s.cw));
       const r0 = Math.max(0, Math.floor((ly - rad) / s.ch));
@@ -573,17 +706,26 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
     };
 
     const paint = () => {
-      if (!s.cols || !s.rows || s.W <= 0 || s.H <= 0) return;
+      if (
+        !s.cols ||
+        !s.rows ||
+        s.W <= 0 ||
+        s.H <= 0 ||
+        s.stageW <= 0 ||
+        s.stageH <= 0
+      ) {
+        return;
+      }
       g.setTransform(s.ratio, 0, 0, s.ratio, 0, 0);
       g.clearRect(0, 0, s.W + 1, s.H + 1);
 
       const dark = s.dark;
+      const [bgr, bgg, bgb] = s.bgRgb;
       const [ar, ag, ab] = s.accentRgb;
       const [cr, cg, cb] = s.crestAccentRgb;
 
-      /* subtle vertical breathing float (calmer under prefers-reduced-motion) */
-      const floatAmp = s.reducedMotion ? 0.8 : s.mobile ? 1.5 : 2.1;
-      const floatY = Math.sin(s.animTime * 1.45) * floatAmp;
+      /* smooth vertical breathing float */
+      const floatY = currentFloatY();
 
       const maxPull = s.reducedMotion ? 0 : s.mobile ? 9 : 14;
       const lean = (PULL / 100) * s.near;
@@ -592,7 +734,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       const far2 = far * far;
       const R2 = rad * rad;
 
-      const maxRingR = Math.max(260, Math.hypot(s.stageW, s.stageH) * 0.95);
+      const maxRingR = maxRingRadius();
       const ringBand = s.mobile ? 18 : 26;
       const ringUndulationAmp = ringBand * WAVE_RING_UNDULATION_RATIO;
       const ringDampDist = ringBand * 1.5;
@@ -613,6 +755,12 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       let morphP = 0;
       let morphFrontR = 0;
       let morphMaxPush = 0;
+      let hasArtwork = false;
+
+      /* Base layer: 100% crisp nearest-neighbor pixel art (single image at rest,
+         or Path2D-clipped outgoing/incoming composite on offscreen stageCanvas during morph). */
+      g.globalAlpha = 1;
+      g.imageSmoothingEnabled = false;
       if (morph) {
         morphP = clamp(morph.t / morph.duration, 0, 1);
         morphFrontR = computeWaveFrontRadius(morphP, morph.band, morph.maxR);
@@ -621,16 +769,40 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
           : s.mobile
             ? WAVE_CREST_PUSH_MOBILE
             : WAVE_CREST_PUSH_DESKTOP;
+
+        if (renderMorphStageCanvas(morph, morphFrontR)) {
+          g.drawImage(
+            stageCanvas,
+            s.stageX,
+            s.stageY + floatY,
+            s.stageW,
+            s.stageH
+          );
+          hasArtwork = true;
+        }
+      } else {
+        const activeImg = getDioramaImage(HERO_FIELDS[s.activePoseIdx].id);
+        if (activeImg) {
+          g.drawImage(
+            activeImg,
+            s.stageX,
+            s.stageY + floatY,
+            s.stageW,
+            s.stageH
+          );
+          hasArtwork = true;
+        }
       }
 
       const active = s.activeGrid;
-      const baseBackOpacity = dark ? 0.28 : 0.34;
-      const hotBackBoost = dark ? 0.22 : 0.16;
-      /* slight 0.5px overlap eliminates subpixel seams between adjacent backing tiles */
-      const rectW = s.cw + 0.5;
-      const rectH = s.ch + 0.5;
-      const halfRectW = rectW * 0.5;
-      const halfRectH = rectH * 0.5;
+      /* cell-sized --bg dissolve patch with slight overlap prevents subpixel seams */
+      const patchW = s.cw + 0.6;
+      const patchH = s.ch + 0.6;
+      const halfPatchW = patchW * 0.5;
+      const halfPatchH = patchH * 0.5;
+      const gleamSize = Math.max(1.5, Math.min(2.4, s.cw * 0.42));
+      const gleamHalf = gleamSize * 0.5;
+      const restGleamCap = s.reducedMotion ? 0.12 : dark ? 0.22 : 0.14;
 
       let lastR = -1;
       let lastG = -1;
@@ -653,8 +825,9 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
 
       let visCount = 0;
 
-      /* Pass 1: Evaluate visible cells, draw pixel-art color backing tiles,
-         and queue colored ASCII glyph state into scratch typed arrays. */
+      /* Pass 1: Cold cells stay 100% crisp pixel art (with subtle sparse emissive
+         gleam at rest); only warmed or wave-touched cells paint a --bg dissolve
+         patch and queue a Colored ASCII glyph for Pass 2. */
       for (let j = 0; j < s.rows; j++) {
         const y0 = s.oy + (j + 0.5) * s.ch;
         const cy = y0 + floatY;
@@ -735,12 +908,16 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
             em = active.emissive[k];
           }
 
-          /* wake heat from cooling trail + live hand proximity + expanding rings */
-          let h = s.heat[k];
+          /* wake heat from cooling trail + live hand proximity */
+          let rawHeat = s.heat[k];
           if (s.near > 0.002 && R2 > 0) {
             const q = ((cx - s.hx) ** 2 + (cy - s.hy) ** 2) / R2;
-            if (q < 1) h = Math.max(h, 0.95 * s.near * (1 - q) * (1 - q));
+            if (q < 1) {
+              rawHeat = Math.max(rawHeat, 0.95 * s.near * (1 - q) * (1 - q));
+            }
           }
+
+          /* expanding organic ring waves from off-diorama clicks */
           for (let ri = 0; ri < rings.length; ri++) {
             const r = rings[ri];
             const dx = cx - r.x;
@@ -757,9 +934,49 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
             const d = (dist - (r.R + ringOffset)) / ringBand;
             if (d > -2.5 && d < 2.5) ringH += r.amp * Math.exp(-d * d);
           }
-          h += ringH;
-          h *= 0.65 + 0.35 * alpha;
-          const hClamped = h > 1 ? 1 : h < 0 ? 0 : h;
+
+          const edgeWeight = 0.65 + 0.35 * alpha;
+          const effHeat = clamp(rawHeat * edgeWeight, 0, 1);
+          const effCrest = clamp(ringH * edgeWeight, 0, 1);
+          const dissolve = computeWakeDissolveAlpha(effHeat, effCrest);
+
+          if (dissolve <= 0) {
+            /* Rest state: keep 100% crisp pixel art untouched; add only a tiny,
+               sparse breathing pixel glint on bright lamp/monitor highlights. */
+            if (
+              !morph &&
+              em === 1 &&
+              alpha >= 0.55 &&
+              (lum >= 0.68 || (pb >= 185 && pg >= 155)) &&
+              hash(k, 17) < 0.24
+            ) {
+              const pulse = 0.5 + 0.5 * Math.sin(s.animTime * 2.0 + k * 1.137);
+              const gleam = pulse * pulse * pulse;
+              if (gleam > 0.38) {
+                const gleamAlpha =
+                  ((gleam - 0.38) / 0.62) * restGleamCap * alpha;
+                setAlpha(gleamAlpha);
+                setRgbFill(
+                  Math.min(255, Math.round(pr + 68)),
+                  Math.min(255, Math.round(pg + 58)),
+                  Math.min(255, Math.round(pb + 48))
+                );
+                g.fillRect(
+                  cx - gleamHalf,
+                  cy - gleamHalf,
+                  gleamSize,
+                  gleamSize
+                );
+              }
+            }
+            continue;
+          }
+
+          /* Warmed / wave-touched cell: paint --bg dissolve patch anchored to
+             the pixel cell so pixel art cleanly converts into ASCII space. */
+          setAlpha(dissolve * alpha);
+          setRgbFill(bgr, bgg, bgb);
+          g.fillRect(cx - halfPatchW, cy - halfPatchH, patchW, patchH);
 
           /* magnetic lean toward pointer */
           let pullX = 0;
@@ -777,112 +994,67 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
             }
           }
 
-          /* subtle ambient shimmer for emissive highlights (lamps, screens, glints) */
-          const emPulse =
-            em === 1 ? 0.5 + 0.5 * Math.sin(s.animTime * 2.4 + k * 0.731) : 0;
-
-          /* compute adapted Colored ASCII color once for Light backing & glyphs */
+          /* adapt diorama pixel RGB for Dark Studio / Light Paper ASCII legibility */
           adaptAsciiColor(pr, pg, pb, lum, dark, adaptedRgb);
-
-          /* draw pixel-art color backing tile */
-          let backAlpha =
-            alpha * (baseBackOpacity + hClamped * hotBackBoost + emPulse * 0.08);
-          if (backAlpha > 0.68) backAlpha = 0.68;
-
-          let br = dark ? pr : adaptedRgb.r;
-          let bg = dark ? pg : adaptedRgb.g;
-          let bb = dark ? pb : adaptedRgb.b;
-          if (ringH > 0.16) {
-            const ct = clamp((ringH - 0.16) * 0.85, 0, 0.72);
-            br += (cr - br) * ct;
-            bg += (cg - bg) * ct;
-            bb += (cb - bb) * ct;
-          } else if (hClamped > 0.45) {
-            const wt = clamp((hClamped - 0.45) * 0.55, 0, 0.32);
-            br += (ar - br) * wt;
-            bg += (ag - bg) * wt;
-            bb += (ab - bb) * wt;
-          }
-
-          setAlpha(backAlpha);
-          setRgbFill(
-            clamp(Math.round(br), 0, 255),
-            clamp(Math.round(bg), 0, 255),
-            clamp(Math.round(bb), 0, 255)
-          );
-          const bx = cx + pullX * 0.35 + wavePushX;
-          const by = cy + pullY * 0.35 + wavePushY;
-          g.fillRect(bx - halfRectW, by - halfRectH, rectW, rectH);
-
-          /* compute Colored ASCII glyph color, character, and opacity */
           let gr = adaptedRgb.r;
           let gg = adaptedRgb.g;
           let gb = adaptedRgb.b;
 
-          if (em === 1) {
-            if (dark) {
-              gr = Math.min(255, gr + emPulse * 18);
-              gg = Math.min(255, gg + emPulse * 14);
-              gb = Math.min(255, gb + emPulse * 8);
-            } else {
-              gr = Math.max(0, gr - emPulse * 10);
-              gg = Math.max(0, gg - emPulse * 10);
-              gb = Math.max(0, gb - emPulse * 12);
-            }
+          const totalH = clamp(effHeat + effCrest, 0, 1);
+          const wake = clamp((totalH - COLD) / (1 - COLD), 0, 1);
+          if (dark) {
+            gr += (255 - gr) * wake * 0.22;
+            gg += (255 - gg) * wake * 0.22;
+            gb += (255 - gb) * wake * 0.18;
+          } else {
+            const deep = 1 - wake * 0.14;
+            gr *= deep;
+            gg *= deep;
+            gb *= deep;
           }
 
-          if (h > COLD) {
-            const wake = clamp((h - COLD) / (1 - COLD), 0, 1);
-            if (dark) {
-              gr += (255 - gr) * wake * 0.22;
-              gg += (255 - gg) * wake * 0.22;
-              gb += (255 - gb) * wake * 0.18;
-            } else {
-              const deep = 1 - wake * 0.14;
-              gr *= deep;
-              gg *= deep;
-              gb *= deep;
-            }
-            if (h > 0.42) {
-              const coreTint =
-                clamp((h - 0.42) / 0.58, 0, 1) * (dark ? 0.55 : 0.62);
-              gr += (ar - gr) * coreTint;
-              gg += (ag - gg) * coreTint;
-              gb += (ab - gb) * coreTint;
-            }
+          /* blend hottest hover wake core toward Signal Vermilion --accent */
+          if (effHeat > 0.42) {
+            const coreTint =
+              clamp((effHeat - 0.42) / 0.58, 0, 1) * (dark ? 0.55 : 0.62);
+            gr += (ar - gr) * coreTint;
+            gg += (ag - gg) * coreTint;
+            gb += (ab - gb) * coreTint;
           }
 
-          if (ringH > 0.14) {
-            const crestTint = clamp((ringH - 0.14) / 0.52, 0, 0.92);
+          /* glow morph wavefront crest & ring crests vivid Signal Vermilion */
+          if (effCrest > 0.08) {
+            const crestTint = clamp((effCrest - 0.08) / 0.48, 0, 0.94);
             gr += (cr - gr) * crestTint;
             gg += (cg - gg) * crestTint;
             gb += (cb - gb) * crestTint;
           }
 
-          let idx = pickAsciiGlyphIndex(lum, h, dark, RAMP_TOP);
-          if (h > COLD) {
-            idx = clamp(
-              Math.round(
-                idx + (hash(k, s.deal) - 0.5) * 2.0 * Math.min(1, h * 2)
-              ),
-              1,
-              RAMP_TOP
-            );
-          } else if (em === 1 && emPulse > 0.8 && idx < RAMP_TOP) {
-            idx += 1;
-          }
+          /* ramp density cools cleanly @ -> # -> + -> : as heat fades back to 0;
+             peak wave crests burst into dense @ # % * + shockwave characters. */
+          const wakePresence = clamp(dissolve / WAKE_DISSOLVE_MAX_ALPHA, 0, 1);
+          const baseIdx = pickAsciiGlyphIndex(lum, totalH, dark, RAMP_TOP);
+          const crestFloor =
+            effCrest > 0.25
+              ? 5 + Math.round(clamp((effCrest - 0.25) / 0.7, 0, 1) * 4)
+              : 1;
+          const coolScale = clamp(wakePresence * 1.35, 0.22, 1);
+          const cooledIdx = 1 + (baseIdx - 1) * coolScale;
+          const shimmer =
+            (hash(k, s.deal) - 0.5) * 2.0 * Math.min(1, totalH * 2);
+          const idx = clamp(
+            Math.round(Math.max(cooledIdx, crestFloor) + shimmer),
+            1,
+            RAMP_TOP
+          );
 
           const edgeFade =
             alpha >= 0.42
               ? 1
               : 0.42 + ((alpha - ALPHA_CUTOFF) / (0.42 - ALPHA_CUTOFF)) * 0.58;
-          const glyphBase = dark ? 0.9 : 0.94;
-          const glyphAlpha = clamp(
-            (glyphBase + 0.06 * alpha + hClamped * 0.08 + emPulse * 0.04) *
-              edgeFade,
-            0.35,
-            1
-          );
+          const glyphFade = Math.pow(wakePresence, 0.65);
+          const glyphBase = dark ? 0.94 : 0.96;
+          const glyphAlpha = clamp(glyphBase * glyphFade * edgeFade, 0, 1);
 
           s.visX[visCount] = cx + pullX + wavePushX;
           s.visY[visCount] = cy + pullY + wavePushY;
@@ -895,7 +1067,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
         }
       }
 
-      /* Pass 2: Draw all Colored ASCII glyphs cleanly over the backing layer */
+      /* Pass 2: Draw all Colored ASCII glyphs cleanly over the dissolve patches */
       if (visCount > 0) {
         g.font = s.font;
         g.textAlign = 'center';
@@ -909,7 +1081,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       g.globalAlpha = 1;
 
       if (
-        (visCount > 0 || s.loadSettled) &&
+        (hasArtwork || visCount > 0 || s.loadSettled) &&
         canvas.dataset.asciiWake !== 'ready'
       ) {
         canvas.dataset.asciiWake = 'ready';
@@ -1051,7 +1223,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
         s.activePoseIdx = nextIndex;
         sampleInto(nextIndex, s.activeGrid);
         s.morph = null;
-        pushRing(x, y);
+        s.heat.fill(0);
         paint();
         run();
         return;
@@ -1059,15 +1231,36 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
 
       const total = s.cols * s.rows;
       const fromGrid = s.morphFromGrid;
+      const originY = y - currentFloatY();
+      let fromSource: MorphImageSource | null;
 
       if (!s.morph) {
         copyDioramaGridBuffers(s.activeGrid, fromGrid, total);
+        fromSource = getDioramaImage(HERO_FIELDS[s.activePoseIdx].id);
       } else {
-        /* Bake exact in-flight organic wave state into morphFromGrid in place
-           before sampling the new target diorama into morphTargetGrid. */
+        /* Snapshot exact in-flight crisp stageCanvas composite into snapshotCanvas
+           and bake matching grid buffers into morphFromGrid so rapid clicks
+           transition seamlessly with zero flicker or jump. */
         const cur = s.morph;
         const curP = clamp(cur.t / cur.duration, 0, 1);
         const curFrontR = computeWaveFrontRadius(curP, cur.band, cur.maxR);
+        const rendered = renderMorphStageCanvas(cur, curFrontR);
+        if (rendered && snapshotCtx) {
+          snapshotCtx.setTransform(1, 0, 0, 1, 0, 0);
+          snapshotCtx.imageSmoothingEnabled = false;
+          snapshotCtx.clearRect(
+            0,
+            0,
+            snapshotCanvas.width,
+            snapshotCanvas.height
+          );
+          snapshotCtx.drawImage(stageCanvas, 0, 0);
+          fromSource = snapshotCanvas;
+        } else {
+          fromSource =
+            getDioramaImage(HERO_FIELDS[cur.toIdx].id) ?? cur.fromSource;
+        }
+
         const toG = cur.toGrid;
 
         for (let j = 0; j < s.rows; j++) {
@@ -1147,7 +1340,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       const undulationAmp = band * WAVE_UNDULATION_RATIO;
       const maxR = computeWaveMaxRadius(
         x,
-        y,
+        originY,
         s.stageX,
         s.stageY,
         s.stageW,
@@ -1158,7 +1351,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
 
       s.morph = {
         originX: x,
-        originY: y,
+        originY,
         t: 0,
         duration: WAVE_MORPH_DURATION,
         maxR,
@@ -1166,6 +1359,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
         band,
         undulationAmp,
         phase: Math.random() * TWO_PI,
+        fromSource,
         fromGrid,
         toIdx: nextIndex,
         toGrid: s.morphTargetGrid,
@@ -1230,7 +1424,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       s.press = { pointerId: e.pointerId, x, y, onStage };
 
       if (!onStage) {
-        const maxRingR = Math.max(260, Math.hypot(s.stageW, s.stageH) * 0.95);
+        const maxRingR = maxRingRadius();
         const ringBand = s.mobile ? 18 : 26;
         if (isNearStage(x, y, maxRingR + ringBand * 2.5)) {
           pushRing(x, y);
@@ -1406,6 +1600,10 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       disposed = true;
       stopLoop();
       unsubscribeLoad();
+      stageCanvas.width = 0;
+      stageCanvas.height = 0;
+      snapshotCanvas.width = 0;
+      snapshotCanvas.height = 0;
       delete host.dataset.ascHover;
       themeObserver.disconnect();
       headingObserver?.disconnect();
