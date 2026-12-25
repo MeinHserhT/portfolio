@@ -12,7 +12,6 @@ import { Tooltip } from './Tooltip';
 
 const NAV_HREFS = [
   { href: '#projects', key: 'projects' },
-  { href: '#tracking-lab', key: 'trackingLab' },
   { href: '#capabilities', key: 'capabilities' },
   { href: '#experience', key: 'experience' },
   { href: '#contact', key: 'contact' },

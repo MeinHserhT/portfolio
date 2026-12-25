@@ -8,7 +8,6 @@ import MotionShell from '@/components/MotionShell';
 import SmoothScroll from '@/components/SmoothScroll';
 import ToolingSection from '@/components/ToolingSection';
 import TopNav from '@/components/TopNav';
-import TrackingAuditLabSection from '@/components/TrackingAuditLabSection';
 import { getHomePath } from '@/lib/i18n-routes';
 import {
   CAPABILITY_GROUPS,
@@ -114,7 +113,6 @@ export default function PortfolioHomeView({ locale }: { locale: Locale }) {
           <HeroSection />
           <div className="max-w-[1160px] mx-auto px-4 sm:px-8">
             <FeaturedProjectsSection />
-            <TrackingAuditLabSection />
             <CapabilitiesSection />
             <ToolingSection />
             <ExperienceSection />

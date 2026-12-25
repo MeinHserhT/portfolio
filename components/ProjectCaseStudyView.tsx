@@ -142,40 +142,33 @@ export default function ProjectCaseStudyView({
                 {study.tagline}
               </p>
 
-              <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
-                {study.liveUrl && study.liveCta && (
-                  <SakugaPrimaryAnchor
-                    href={study.liveUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 rounded-[var(--radius-control)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] font-medium text-[length:var(--text-body)] transition-[background-color,color] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)]"
-                  >
-                    {study.liveCta}
-                    <span className="sr-only"> ({projectsSection.opensInNewTab})</span>
-                  </SakugaPrimaryAnchor>
-                )}
+              {((study.liveUrl && study.liveCta) || (study.repoUrl && study.repoCta)) && (
+                <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
+                  {study.liveUrl && study.liveCta && (
+                    <SakugaPrimaryAnchor
+                      href={study.liveUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 rounded-[var(--radius-control)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] font-medium text-[length:var(--text-body)] transition-[background-color,color] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)]"
+                    >
+                      {study.liveCta}
+                      <span className="sr-only"> ({projectsSection.opensInNewTab})</span>
+                    </SakugaPrimaryAnchor>
+                  )}
 
-                {study.linkToTrackingLab && (
-                  <Link
-                    href={`${homePath}#tracking-lab`}
-                    className="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 rounded-[var(--radius-control)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] font-medium text-[length:var(--text-body)] transition-[background-color,color] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)]"
-                  >
-                    {caseStudyUi.tryTrackingLabLabel}
-                  </Link>
-                )}
-
-                {study.repoUrl && study.repoCta && (
-                  <a
-                    href={study.repoUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center min-h-[44px] px-1 text-[length:var(--text-body)] font-medium text-[var(--ink)] underline decoration-[var(--border-strong)] decoration-1 underline-offset-4 hover:text-[var(--accent-text)] hover:decoration-[var(--accent-text)] hover:decoration-2 transition-[color,text-decoration-color] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)]"
-                  >
-                    {study.repoCta}
-                    <span className="sr-only"> ({projectsSection.opensInNewTab})</span>
-                  </a>
-                )}
-              </div>
+                  {study.repoUrl && study.repoCta && (
+                    <a
+                      href={study.repoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center min-h-[44px] px-1 text-[length:var(--text-body)] font-medium text-[var(--ink)] underline decoration-[var(--border-strong)] decoration-1 underline-offset-4 hover:text-[var(--accent-text)] hover:decoration-[var(--accent-text)] hover:decoration-2 transition-[color,text-decoration-color] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)]"
+                    >
+                      {study.repoCta}
+                      <span className="sr-only"> ({projectsSection.opensInNewTab})</span>
+                    </a>
+                  )}
+                </div>
+              )}
 
               <dl className="mt-10 pt-6 border-t border-[var(--border)] grid grid-cols-1 sm:grid-cols-3 gap-6">
                 <div>
