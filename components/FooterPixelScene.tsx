@@ -3,13 +3,14 @@
 import type React from 'react';
 import { useEffect, useRef } from 'react';
 import {
+  REDUCED_MOTION_TIME_SCALE,
   STATIC_SCENE_TIME,
+  createTrafficSimulation,
   ensureFooterSceneAssets,
   renderFooterPixelScene,
   type FooterSceneMetrics,
+  type FooterTrafficSimulation,
 } from '@/lib/footer-pixel-scene';
-
-const REDUCED_MOTION_TIME_SCALE = 0.45;
 
 export interface FooterPixelSceneProps {
   footerRef: React.RefObject<HTMLElement | null>;
@@ -26,6 +27,7 @@ export default function FooterPixelScene({
 }: FooterPixelSceneProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pausedRef = useRef(paused);
+  const simRef = useRef<FooterTrafficSimulation | null>(null);
   const controlsRef = useRef<{ syncPlayback: () => void } | null>(null);
 
   useEffect(() => {
@@ -93,18 +95,29 @@ export default function FooterPixelScene({
         contactBottom,
         colophonTop,
       };
+
+      if (!simRef.current) {
+        simRef.current = createTrafficSimulation(metrics);
+      }
+
       return true;
     };
 
-    const paint = () => {
+    const paint = (frameDt = 0) => {
       if (metrics.width <= 0 || metrics.height <= 0) return;
+      if (!simRef.current) {
+        simRef.current = createTrafficSimulation(metrics);
+      }
+      const effectiveDt = pausedRef.current ? 0 : frameDt;
       renderFooterPixelScene(
         displayCtx,
         bufferCanvas,
         bufferCtx,
         metrics,
         isDark,
-        elapsed
+        elapsed,
+        simRef.current,
+        effectiveDt
       );
       if (canvas.dataset.pixelScene !== 'ready') {
         canvas.dataset.pixelScene = 'ready';
@@ -123,10 +136,11 @@ export default function FooterPixelScene({
       rafId = 0;
       if (disposed || pausedRef.current || !isVisible || document.hidden) return;
       if (lastTimestamp === 0) lastTimestamp = now;
-      const dt = Math.min(0.05, Math.max(0, (now - lastTimestamp) / 1000));
+      const rawDt = Math.min(0.05, Math.max(0, (now - lastTimestamp) / 1000));
       lastTimestamp = now;
-      elapsed += dt * (reducedMotion ? REDUCED_MOTION_TIME_SCALE : 1);
-      paint();
+      const scaledDt = rawDt * (reducedMotion ? REDUCED_MOTION_TIME_SCALE : 1);
+      elapsed += scaledDt;
+      paint(scaledDt);
       rafId = requestAnimationFrame(tick);
     };
 
@@ -134,7 +148,7 @@ export default function FooterPixelScene({
       if (disposed) return;
       if (pausedRef.current || !isVisible || document.hidden) {
         stopLoop();
-        paint();
+        paint(0);
         return;
       }
       if (!rafId) {
@@ -147,7 +161,7 @@ export default function FooterPixelScene({
 
     const onResize = () => {
       if (measure()) {
-        paint();
+        paint(0);
       }
     };
 
@@ -164,7 +178,7 @@ export default function FooterPixelScene({
       const nextDark = document.documentElement.classList.contains('dark');
       if (nextDark === isDark) return;
       isDark = nextDark;
-      paint();
+      paint(0);
     });
     themeObserver.observe(document.documentElement, {
       attributes: true,
@@ -206,12 +220,12 @@ export default function FooterPixelScene({
     const measured = measure();
     const detachAssetListener = ensureFooterSceneAssets(() => {
       if (!disposed) {
-        paint();
+        paint(0);
       }
     });
 
     if (measured) {
-      paint();
+      paint(0);
     }
     syncPlayback();
 

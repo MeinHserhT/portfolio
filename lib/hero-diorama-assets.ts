@@ -1,10 +1,11 @@
 /**
  * Hero diorama asset loader, exact box-filtered RGBA grid sampler,
- * and theme-aware Colored ASCII tone/glyph helpers.
+ * cached crisp image accessor (`getDioramaImage`), and theme-aware Colored ASCII
+ * wake/tone/glyph helpers.
  *
  * Pure helpers (`adaptAsciiColor`, `pickAsciiGlyphIndex`, `isEmissiveColor`,
- * `sampleRgbaIntoDioramaGrid`) have zero DOM dependencies so they can be unit
- * tested directly in Node.
+ * `computeWakeDissolveAlpha`, `sampleRgbaIntoDioramaGrid`) have zero DOM
+ * dependencies so they can be unit tested directly in Node.
  */
 
 export type HeroFieldId = 'badminton' | 'coding' | 'cycling' | 'coffee';
@@ -61,6 +62,7 @@ type AssetStatus = 'idle' | 'loading' | 'loaded' | 'error';
 
 interface DioramaCacheEntry {
   status: AssetStatus;
+  image: HTMLImageElement | null;
   decoded: DecodedDiorama | null;
   onLoadQueue: Array<(id: HeroFieldId) => void>;
   onErrorQueue: Array<(id: HeroFieldId) => void>;
@@ -74,16 +76,16 @@ const DIORAMA_SRC_BY_ID: Readonly<Record<HeroFieldId, string>> = {
 };
 
 const _cache: Record<HeroFieldId, DioramaCacheEntry> = {
-  badminton: { status: 'idle', decoded: null, onLoadQueue: [], onErrorQueue: [] },
-  coding: { status: 'idle', decoded: null, onLoadQueue: [], onErrorQueue: [] },
-  cycling: { status: 'idle', decoded: null, onLoadQueue: [], onErrorQueue: [] },
-  coffee: { status: 'idle', decoded: null, onLoadQueue: [], onErrorQueue: [] },
+  badminton: { status: 'idle', image: null, decoded: null, onLoadQueue: [], onErrorQueue: [] },
+  coding: { status: 'idle', image: null, decoded: null, onLoadQueue: [], onErrorQueue: [] },
+  cycling: { status: 'idle', image: null, decoded: null, onLoadQueue: [], onErrorQueue: [] },
+  coffee: { status: 'idle', image: null, decoded: null, onLoadQueue: [], onErrorQueue: [] },
 };
 
 const _loadListeners = new Set<(id: HeroFieldId) => void>();
 
 function clamp01(v: number): number {
-  return v <= 0 ? 0 : v >= 1 ? 1 : v;
+  return !(v > 0) ? 0 : v >= 1 ? 1 : v;
 }
 
 function clamp255(v: number): number {
@@ -245,6 +247,33 @@ export function pickAsciiGlyphIndex(
   return idx < 1 ? 1 : idx > top ? top : idx;
 }
 
+export const WAKE_DISSOLVE_THRESHOLD = 0.04;
+export const WAKE_DISSOLVE_MAX_ALPHA = 0.92;
+
+/**
+ * Computes the `--bg` dissolve patch opacity (`0..WAKE_DISSOLVE_MAX_ALPHA`)
+ * that smoothly converts crisp pixel art into Colored ASCII space under
+ * pointer wake heat or a passing wave crest. Returns strictly `0` when both
+ * `heat` and `crest` are at or below `WAKE_DISSOLVE_THRESHOLD` so the resting
+ * diorama stays 100% razor-sharp pixel art.
+ */
+export function computeWakeDissolveAlpha(heat: number, crest = 0): number {
+  const h = clamp01(heat);
+  const c = clamp01(crest);
+  const span = 1 - WAKE_DISSOLVE_THRESHOLD;
+  const hActive =
+    h > WAKE_DISSOLVE_THRESHOLD
+      ? clamp01((h - WAKE_DISSOLVE_THRESHOLD) / span)
+      : 0;
+  const cActive =
+    c > WAKE_DISSOLVE_THRESHOLD
+      ? clamp01((c - WAKE_DISSOLVE_THRESHOLD) / span)
+      : 0;
+  const active = 1 - (1 - hActive) * (1 - cActive);
+  if (active <= 0) return 0;
+  return Math.min(WAKE_DISSOLVE_MAX_ALPHA, active * 1.4);
+}
+
 /**
  * Exact premultiplied-alpha box filter from an RGBA pixel buffer into
  * caller-owned `DioramaGridBuffers` (zero heap allocations).
@@ -391,11 +420,25 @@ export function sampleDioramaGrid(
 }
 
 export function isDioramaLoaded(id: HeroFieldId): boolean {
-  return _cache[id].status === 'loaded' && _cache[id].decoded !== null;
+  const entry = _cache[id];
+  return (
+    entry.status === 'loaded' &&
+    entry.decoded !== null &&
+    entry.image !== null
+  );
 }
 
 export function getDioramaPixels(id: HeroFieldId): DecodedDiorama | null {
   return _cache[id].decoded;
+}
+
+/**
+ * Returns the cached `HTMLImageElement` for crisp nearest-neighbor pixel-art
+ * drawing, or `null` safely in Node/SSR or before the asset finishes loading.
+ */
+export function getDioramaImage(id: HeroFieldId): HTMLImageElement | null {
+  const entry = _cache[id];
+  return entry && entry.status === 'loaded' ? entry.image : null;
 }
 
 /**
@@ -451,7 +494,7 @@ export function loadDioramaAsset(
 ): void {
   const entry = _cache[id];
 
-  if (entry.status === 'loaded' && entry.decoded) {
+  if (entry.status === 'loaded' && entry.decoded && entry.image) {
     onLoad?.(id);
     return;
   }
@@ -480,6 +523,8 @@ export function loadDioramaAsset(
       const w = img.naturalWidth || img.width;
       const h = img.naturalHeight || img.height;
       if (w <= 0 || h <= 0) {
+        entry.image = null;
+        entry.decoded = null;
         entry.status = 'error';
         flushQueues(entry, id, false);
         return;
@@ -489,6 +534,8 @@ export function loadDioramaAsset(
       offscreen.height = h;
       const ctx = offscreen.getContext('2d', { willReadFrequently: true });
       if (!ctx) {
+        entry.image = null;
+        entry.decoded = null;
         entry.status = 'error';
         flushQueues(entry, id, false);
         return;
@@ -496,6 +543,7 @@ export function loadDioramaAsset(
       ctx.clearRect(0, 0, w, h);
       ctx.drawImage(img, 0, 0, w, h);
       const imageData = ctx.getImageData(0, 0, w, h);
+      entry.image = img;
       entry.decoded = {
         width: w,
         height: h,
@@ -504,12 +552,16 @@ export function loadDioramaAsset(
       entry.status = 'loaded';
       flushQueues(entry, id, true);
     } catch {
+      entry.image = null;
+      entry.decoded = null;
       entry.status = 'error';
       flushQueues(entry, id, false);
     }
   };
 
   img.onerror = () => {
+    entry.image = null;
+    entry.decoded = null;
     entry.status = 'error';
     flushQueues(entry, id, false);
   };

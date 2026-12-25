@@ -1,26 +1,40 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  CYCLIST_LOOP_SECONDS,
+  CURB_V,
   DARK_FOOTER_PALETTE,
-  FOOTER_IMAGE_HEIGHT,
-  FOOTER_IMAGE_WIDTH,
   FOOTER_SCENE_ASSETS,
+  FOOTER_TILE_HEIGHT,
+  FOOTER_TILE_WIDTH,
   LAMP_ANCHORS,
   LAMP_POOL_V,
   LIGHT_FOOTER_PALETTE,
-  ROAD_PATH,
+  MIDSTREET_PARALLAX_FACTOR,
+  REDUCED_MOTION_TIME_SCALE,
+  ROAD_PARALLAX_FACTOR,
+  ROAD_SPEED_CSS_PX_PER_SEC,
+  SKYLINE_BASELINE_V,
+  SKYLINE_HORIZON_V,
+  SKYLINE_PARALLAX_FACTOR,
   STATIC_SCENE_TIME,
   WINDOW_ANCHORS,
-  computeCyclistPose,
-  computeFooterImagePlacement,
+  chooseHeroTargetLane,
+  computeFooterParallaxLayout,
   computeLampHaloAttenuation,
+  computeLongitudinalGap,
+  computeParallaxOffset,
   computeReadabilityScrimBands,
+  createTrafficSimulation,
   ensureFooterSceneAssets,
-  interpolateRoadPath,
-  mapSceneUvToScreen,
+  getMinOppositeLaneStaggerPx,
+  hasHeroCollision,
+  hasSideBySideBlockade,
+  sampleTopScrimAlpha,
+  sortVehiclesByDepth,
+  stepTrafficSimulation,
+  syncTrafficSimulationViewport,
   type FooterSceneMetrics,
-  type RoadPath,
+  type TrafficVehicle,
 } from '../lib/footer-pixel-scene.ts';
 
 const DESKTOP_METRICS: FooterSceneMetrics = {
@@ -37,207 +51,330 @@ const MOBILE_METRICS: FooterSceneMetrics = {
   colophonTop: 562,
 };
 
-test('computeFooterImagePlacement preserves aspect ratio and anchors street on desktop (1440x520)', () => {
-  const placement = computeFooterImagePlacement(
-    DESKTOP_METRICS,
-    FOOTER_IMAGE_WIDTH,
-    FOOTER_IMAGE_HEIGHT
-  );
+test('seamless parallax wrap offsets maintain 0.18x skyline vs 1.0x street/road ratio and wrap cleanly', () => {
+  const tileW = 800;
+  const scrollA = 420;
 
-  const expectedAspect = FOOTER_IMAGE_WIDTH / FOOTER_IMAGE_HEIGHT;
-  assert.ok(Math.abs(placement.drawW / placement.drawH - expectedAspect) < 1e-6);
-  assert.equal(placement.drawW, DESKTOP_METRICS.width);
-  assert.equal(placement.drawX, 0);
-  assert.ok(placement.drawY <= 0, 'desktop wide crop should cover top edge');
-  assert.ok(
-    placement.drawY + placement.drawH >= DESKTOP_METRICS.height,
-    'desktop wide crop should cover bottom edge'
-  );
+  const skyA = computeParallaxOffset(scrollA, SKYLINE_PARALLAX_FACTOR, tileW);
+  const streetA = computeParallaxOffset(scrollA, MIDSTREET_PARALLAX_FACTOR, tileW);
+  const roadA = computeParallaxOffset(scrollA, ROAD_PARALLAX_FACTOR, tileW);
 
-  const roadMid = interpolateRoadPath(0.5, ROAD_PATH);
-  const roadScreen = mapSceneUvToScreen(roadMid.u, roadMid.v, placement);
-  assert.ok(
-    roadScreen.y >= DESKTOP_METRICS.contactBottom && roadScreen.y <= DESKTOP_METRICS.colophonTop,
-    `expected desktop road y (${roadScreen.y}) inside [${DESKTOP_METRICS.contactBottom}, ${DESKTOP_METRICS.colophonTop}]`
+  assert.equal(ROAD_SPEED_CSS_PX_PER_SEC, 96);
+  assert.equal(REDUCED_MOTION_TIME_SCALE, 0.45);
+  assert.equal(SKYLINE_PARALLAX_FACTOR, 0.18);
+  assert.equal(MIDSTREET_PARALLAX_FACTOR, 1.0);
+  assert.equal(streetA, roadA);
+  assert.ok(Math.abs(skyA - scrollA * 0.18) < 1e-6);
+  assert.ok(Math.abs(streetA - scrollA) < 1e-6);
+
+  // Seamless periodic wrap across tile boundaries (both positive and negative inputs)
+  const skyWrap = computeParallaxOffset(
+    scrollA + tileW / SKYLINE_PARALLAX_FACTOR,
+    SKYLINE_PARALLAX_FACTOR,
+    tileW
   );
+  assert.ok(Math.abs(skyA - skyWrap) < 1e-6);
+
+  const streetWrap = computeParallaxOffset(scrollA + tileW * 7, MIDSTREET_PARALLAX_FACTOR, tileW);
+  assert.ok(Math.abs(streetA - streetWrap) < 1e-6);
+
+  const negOffset = computeParallaxOffset(-125, MIDSTREET_PARALLAX_FACTOR, tileW);
+  assert.ok(negOffset >= 0 && negOffset < tileW);
 });
 
-test('computeFooterImagePlacement zooms comfortably around street center on mobile (390x680)', () => {
-  const placement = computeFooterImagePlacement(
-    MOBILE_METRICS,
-    FOOTER_IMAGE_WIDTH,
-    FOOTER_IMAGE_HEIGHT
-  );
-
-  const expectedAspect = FOOTER_IMAGE_WIDTH / FOOTER_IMAGE_HEIGHT;
-  assert.ok(Math.abs(placement.drawW / placement.drawH - expectedAspect) < 1e-6);
-  assert.ok(placement.scale >= 1.0, `mobile scale (${placement.scale}) should avoid shrinking pixel art`);
-  assert.ok(placement.drawW > MOBILE_METRICS.width);
-  assert.ok(Math.abs(placement.drawX - (MOBILE_METRICS.width - placement.drawW) / 2) < 1e-6);
+test('computeFooterParallaxLayout frames 2 distinct road lanes, curb, and anchors cleanly across Desktop & Mobile', () => {
+  const desktop = computeFooterParallaxLayout(DESKTOP_METRICS);
+  assert.equal(desktop.pixelSize, 3);
+  assert.ok(desktop.roadTopY > DESKTOP_METRICS.contactBottom);
+  assert.ok(desktop.laneYs[0] > desktop.roadTopY);
+  assert.ok(desktop.centerlineY > desktop.laneYs[0]);
+  assert.ok(desktop.laneYs[1] > desktop.centerlineY);
+  assert.ok(desktop.laneYs[1] < DESKTOP_METRICS.colophonTop);
+  assert.ok(desktop.laneYs[1] - desktop.laneYs[0] >= 24, 'desktop lanes should be clearly separated');
+  assert.ok(desktop.heroBaseX >= 360 && desktop.heroBaseX <= 480);
   assert.ok(
-    placement.drawY < MOBILE_METRICS.contactBottom,
-    'mobile image top should stay above contactBottom so no top seam enters the corridor'
+    Math.abs(desktop.streetDrawY + desktop.streetTileH * CURB_V - desktop.roadTopY) <= 2,
+    'sidewalk curb lip should lock cleanly onto roadTopY'
   );
+  assert.ok(desktop.skylineDrawY < desktop.streetDrawY, 'skyline should rise behind shophouse roofs');
 
-  const roadMid = interpolateRoadPath(0.5, ROAD_PATH);
-  const roadScreen = mapSceneUvToScreen(roadMid.u, roadMid.v, placement);
-  assert.ok(
-    roadScreen.y >= MOBILE_METRICS.contactBottom && roadScreen.y <= MOBILE_METRICS.colophonTop,
-    `expected mobile road y (${roadScreen.y}) inside [${MOBILE_METRICS.contactBottom}, ${MOBILE_METRICS.colophonTop}]`
-  );
+  const mobile = computeFooterParallaxLayout(MOBILE_METRICS);
+  assert.equal(mobile.pixelSize, 2);
+  assert.ok(mobile.roadTopY > MOBILE_METRICS.contactBottom);
+  assert.ok(mobile.laneYs[0] > mobile.roadTopY);
+  assert.ok(mobile.centerlineY > mobile.laneYs[0]);
+  assert.ok(mobile.laneYs[1] > mobile.centerlineY);
+  assert.ok(mobile.laneYs[1] < MOBILE_METRICS.colophonTop);
+  assert.ok(mobile.laneYs[1] - mobile.laneYs[0] >= 16, 'mobile lanes should be clearly separated');
+  assert.ok(mobile.heroBaseX >= 95 && mobile.heroBaseX <= 125);
+
+  // Degenerate metrics guard
+  const zero = computeFooterParallaxLayout({
+    width: 0,
+    height: 0,
+    contactBottom: 0,
+    colophonTop: 0,
+  });
+  assert.equal(zero.width, 0);
+  assert.equal(zero.roadActiveH, 0);
 });
 
-test('computeFooterImagePlacement handles degenerate metrics safely', () => {
-  const placement = computeFooterImagePlacement(
-    { width: 0, height: 0, contactBottom: 0, colophonTop: 0 },
-    0,
-    0
-  );
-  assert.equal(placement.drawW, 0);
-  assert.equal(placement.drawH, 0);
-  assert.equal(placement.scale, 0);
-  assert.ok(Number.isFinite(placement.drawX) && Number.isFinite(placement.drawY));
+test('traffic spawner & spacing governor never create a side-by-side double-lane blockade across 90s on Desktop & Mobile', () => {
+  for (const [label, metrics] of [
+    ['desktop', DESKTOP_METRICS],
+    ['mobile', MOBILE_METRICS],
+  ] as const) {
+    for (const seed of [0x51a1904b, 0x1337c0de, 0x2026cafe]) {
+      const sim = createTrafficSimulation(metrics, seed);
+      assert.equal(
+        hasSideBySideBlockade(sim.vehicles, sim.hero.widthPx),
+        false,
+        `${label} seed=${seed} initial snapshot must not have a blockade`
+      );
+
+      const seenKinds = new Set<string>(sim.vehicles.map((v) => v.kind));
+      const dt = 1 / 60;
+      const steps = 90 * 60;
+
+      for (let i = 0; i < steps; i++) {
+        stepTrafficSimulation(sim, dt);
+        for (const v of sim.vehicles) {
+          seenKinds.add(v.kind);
+        }
+
+        assert.equal(
+          hasSideBySideBlockade(sim.vehicles, sim.hero.widthPx),
+          false,
+          `${label} seed=${seed} created side-by-side blockade at t=${sim.simTime.toFixed(2)}s`
+        );
+
+        // Also assert same-lane vehicles never overlap each other
+        for (let a = 0; a < sim.vehicles.length; a++) {
+          for (let b = a + 1; b < sim.vehicles.length; b++) {
+            if (sim.vehicles[a].lane !== sim.vehicles[b].lane) continue;
+            const gap = computeLongitudinalGap(
+              sim.vehicles[a].x,
+              sim.vehicles[a].widthPx,
+              sim.vehicles[b].x,
+              sim.vehicles[b].widthPx
+            );
+            assert.ok(
+              gap > 0,
+              `${label} same-lane vehicles overlapped at t=${sim.simTime.toFixed(2)}s (gap=${gap})`
+            );
+          }
+        }
+      }
+
+      assert.ok(seenKinds.has('scooter'), `${label} should spawn Saigon scooters`);
+      assert.ok(seenKinds.has('sedan'), `${label} should spawn urban sedans/taxis`);
+      assert.ok(seenKinds.has('bus'), `${label} should spawn iconic Saigon 51B city buses`);
+    }
+  }
 });
 
-test('mapSceneUvToScreen accurately maps LAMP_ANCHORS, WINDOW_ANCHORS, and ROAD_PATH across viewports', () => {
-  assert.equal(LAMP_ANCHORS.length, 4, 'expected 4 measured streetlamp anchors');
+test('hero moto AI detects ahead traffic, smoothly switches lanes (0 <-> 1), and achieves 0 collisions over 120s', () => {
+  // Direct unit check on chooseHeroTargetLane
+  const simCheck = createTrafficSimulation(DESKTOP_METRICS, 42);
+  simCheck.hero.laneY = 1;
+  simCheck.hero.targetLane = 1;
+  simCheck.hero.x = 432;
+  const aheadBlocker: TrafficVehicle = {
+    id: 99,
+    kind: 'sedan',
+    variant: 2,
+    lane: 1,
+    x: 432 + 120,
+    widthPx: 102,
+    baseRelSpeed: 50,
+    relSpeed: 50,
+    wheelPhase: 0,
+  };
+  const decision = chooseHeroTargetLane(simCheck.hero, [aheadBlocker], simCheck.pixelSize);
+  assert.equal(decision.targetLane, 0, 'hero AI should switch from lane 1 to open lane 0');
+  assert.equal(decision.shouldSurge, true);
 
-  const desktopPlacement = computeFooterImagePlacement(
-    DESKTOP_METRICS,
-    FOOTER_IMAGE_WIDTH,
-    FOOTER_IMAGE_HEIGHT
-  );
-  const mobilePlacement = computeFooterImagePlacement(
-    MOBILE_METRICS,
-    FOOTER_IMAGE_WIDTH,
-    FOOTER_IMAGE_HEIGHT
-  );
+  // Full 120-second high-speed simulation across Desktop & Mobile with 0 collisions
+  for (const [label, metrics] of [
+    ['desktop', DESKTOP_METRICS],
+    ['mobile', MOBILE_METRICS],
+  ] as const) {
+    const sim = createTrafficSimulation(metrics, 0x51a1904b);
+    const initialScroll = sim.worldScrollPx;
+    const dt = 1 / 60;
+    const totalSeconds = 120;
+    const totalSteps = totalSeconds * 60;
 
-  let prevU = -1;
-  for (const lamp of LAMP_ANCHORS) {
-    assert.ok(lamp.u > prevU && lamp.u <= 1, `lamp.u should increase left-to-right: ${lamp.u}`);
-    prevU = lamp.u;
-    assert.ok(lamp.v >= 0 && lamp.v < LAMP_POOL_V, `lamp.v should sit above LAMP_POOL_V: ${lamp.v}`);
-    assert.ok(lamp.radius > 0 && lamp.radius < 0.3, `lamp.radius invalid: ${lamp.radius}`);
+    let sawLane0 = false;
+    let sawLane1 = false;
+    let sawMidTransition = false;
+    let sawTurnSignal = false;
 
-    const desktopPt = mapSceneUvToScreen(lamp.u, lamp.v, desktopPlacement);
-    const desktopPool = mapSceneUvToScreen(lamp.u, LAMP_POOL_V, desktopPlacement);
-    assert.ok(desktopPt.x >= 0 && desktopPt.x <= DESKTOP_METRICS.width);
-    assert.ok(desktopPool.y > desktopPt.y);
+    for (let i = 0; i < totalSteps; i++) {
+      stepTrafficSimulation(sim, dt);
 
-    const mobilePt = mapSceneUvToScreen(lamp.u, lamp.v, mobilePlacement);
+      assert.equal(
+        hasHeroCollision(sim),
+        false,
+        `${label} hero collided at t=${sim.simTime.toFixed(2)}s (hero x=${sim.hero.x.toFixed(1)}, laneY=${sim.hero.laneY.toFixed(2)})`
+      );
+
+      if (sim.hero.laneY <= 0.05) sawLane0 = true;
+      if (sim.hero.laneY >= 0.95) sawLane1 = true;
+      if (sim.hero.laneY > 0.15 && sim.hero.laneY < 0.85) sawMidTransition = true;
+      if (sim.hero.turnSignal !== 0) sawTurnSignal = true;
+    }
+
+    assert.ok(sawLane0 && sawLane1, `${label} hero should actively use both lanes 0 and 1`);
+    assert.ok(sawMidTransition, `${label} hero should interpolate smoothly across laneY`);
+    assert.ok(sawTurnSignal, `${label} hero should blink turn signal during lane changes`);
     assert.ok(
-      mobilePt.x >= mobilePlacement.drawX &&
-        mobilePt.x <= mobilePlacement.drawX + mobilePlacement.drawW
+      sim.hero.laneChangeCount >= 8,
+      `${label} expected lively weaving (>= 8 lane changes in 120s), got ${sim.hero.laneChangeCount}`
+    );
+    assert.ok(
+      Math.abs(sim.worldScrollPx - initialScroll - totalSeconds * ROAD_SPEED_CSS_PX_PER_SEC) < 1e-2
     );
   }
+});
 
-  assert.ok(LAMP_POOL_V < ROAD_PATH.startV, 'sidewalk light pool should sit above road lane');
+test('sortVehiclesByDepth strictly orders upper-lane vehicles behind weaving hero behind lower-lane vehicles', () => {
+  const sim = createTrafficSimulation(DESKTOP_METRICS, 7);
+  sim.vehicles = [
+    {
+      id: 1,
+      kind: 'bus',
+      variant: 0,
+      lane: 1,
+      x: 600,
+      widthPx: 162,
+      baseRelSpeed: 58,
+      relSpeed: 58,
+      wheelPhase: 0,
+    },
+    {
+      id: 2,
+      kind: 'scooter',
+      variant: 0,
+      lane: 0,
+      x: 500,
+      widthPx: 60,
+      baseRelSpeed: 45,
+      relSpeed: 45,
+      wheelPhase: 0,
+    },
+  ];
+  sim.hero.laneY = 0.52;
 
+  const sorted = sortVehiclesByDepth(sim);
+  assert.equal(sorted.length, 3);
+  assert.equal(sorted[0].vehicle?.id, 2, 'lane 0 vehicle must render first (behind)');
+  assert.equal(sorted[1].isHero, true, 'mid-weave hero (laneY=0.52) must render in the middle');
+  assert.equal(sorted[2].vehicle?.id, 1, 'lane 1 vehicle must render last (in front)');
+
+  // Verify viewport resize sync updates pixelSize and heroBaseX cleanly
+  syncTrafficSimulationViewport(sim, MOBILE_METRICS);
+  assert.equal(sim.pixelSize, 2);
+  assert.ok(sim.hero.baseX < 140);
+  assert.ok(getMinOppositeLaneStaggerPx(2) < getMinOppositeLaneStaggerPx(3));
+});
+
+test('theme palettes, 4-layer seamless asset URLs, anchors, and SSR-safe loader remain consistent', () => {
+  assert.equal(DARK_FOOTER_PALETTE.bg, '#0B0E11');
+  assert.equal(LIGHT_FOOTER_PALETTE.bg, '#F7F8FA');
+  assert.equal(DARK_FOOTER_PALETTE.motoPrimary, '#E84A27');
+  assert.equal(LIGHT_FOOTER_PALETTE.motoPrimary, '#C43414');
+  assert.equal(FOOTER_TILE_WIDTH, 640);
+  assert.equal(FOOTER_TILE_HEIGHT, 180);
+  assert.equal(STATIC_SCENE_TIME, 18.4);
+
+  assert.equal(FOOTER_SCENE_ASSETS.skylineDark, '/assets/pixel-scenes/footer-skyline-dark.webp');
+  assert.equal(FOOTER_SCENE_ASSETS.skylineLight, '/assets/pixel-scenes/footer-skyline-light.webp');
+  assert.equal(FOOTER_SCENE_ASSETS.midstreetDark, '/assets/pixel-scenes/footer-midstreet-dark.webp');
+  assert.equal(
+    FOOTER_SCENE_ASSETS.midstreetLight,
+    '/assets/pixel-scenes/footer-midstreet-light.webp'
+  );
+
+  assert.equal(LAMP_ANCHORS.length, 4);
+  assert.equal(WINDOW_ANCHORS.length, 5);
+  let prevU = -1;
+  for (const lamp of LAMP_ANCHORS) {
+    assert.ok(lamp.u > prevU && lamp.u <= 1);
+    prevU = lamp.u;
+    assert.ok(lamp.v >= 0 && lamp.v < LAMP_POOL_V);
+    assert.ok(lamp.radius > 0 && lamp.radius < 0.25);
+  }
+  assert.ok(LAMP_POOL_V < CURB_V && CURB_V <= 1);
+  assert.ok(SKYLINE_HORIZON_V > 0.5 && SKYLINE_HORIZON_V < SKYLINE_BASELINE_V && SKYLINE_BASELINE_V < 1);
   for (const win of WINDOW_ANCHORS) {
     assert.ok(win.u >= 0 && win.u + win.w <= 1);
     assert.ok(win.v >= 0 && win.v + win.h <= 1);
-    assert.ok(win.w > 0 && win.h > 0);
   }
-
-  const startPt = mapSceneUvToScreen(ROAD_PATH.startU, ROAD_PATH.startV, desktopPlacement);
-  const endPt = mapSceneUvToScreen(ROAD_PATH.endU, ROAD_PATH.endV, desktopPlacement);
-  assert.ok(Math.abs(startPt.x - (desktopPlacement.drawX + ROAD_PATH.startU * desktopPlacement.drawW)) < 1e-6);
-  assert.ok(Math.abs(endPt.y - (desktopPlacement.drawY + ROAD_PATH.endV * desktopPlacement.drawH)) < 1e-6);
-});
-
-test('cyclist interpolation along ROAD_PATH moves smoothly, loops cleanly, and frames static pose', () => {
-  const p0 = interpolateRoadPath(0, ROAD_PATH);
-  const pMid = interpolateRoadPath(0.5, ROAD_PATH);
-  const p1 = interpolateRoadPath(1, ROAD_PATH);
-
-  assert.deepEqual(p0, { u: ROAD_PATH.startU, v: ROAD_PATH.startV });
-  assert.deepEqual(p1, { u: ROAD_PATH.endU, v: ROAD_PATH.endV });
-  assert.ok(Math.abs(pMid.u - (ROAD_PATH.startU + ROAD_PATH.endU) * 0.5) < 1e-6);
-  assert.ok(Math.abs(pMid.v - (ROAD_PATH.startV + ROAD_PATH.endV) * 0.5) < 1e-6);
-
-  const desktopPlacement = computeFooterImagePlacement(
-    DESKTOP_METRICS,
-    FOOTER_IMAGE_WIDTH,
-    FOOTER_IMAGE_HEIGHT
-  );
-  const mobilePlacement = computeFooterImagePlacement(
-    MOBILE_METRICS,
-    FOOTER_IMAGE_WIDTH,
-    FOOTER_IMAGE_HEIGHT
-  );
-
-  // Seamless periodic wrap modulo CYCLIST_LOOP_SECONDS
-  const poseA = computeCyclistPose(4.25, desktopPlacement, ROAD_PATH);
-  const poseB = computeCyclistPose(4.25 + CYCLIST_LOOP_SECONDS, desktopPlacement, ROAD_PATH);
-  assert.ok(Math.abs(poseA.x - poseB.x) < 1e-6);
-  assert.ok(Math.abs(poseA.y - poseB.y) < 1e-6);
-
-  // Monotonic progression within a single loop
-  const earlier = computeCyclistPose(2, desktopPlacement, ROAD_PATH);
-  const later = computeCyclistPose(14, desktopPlacement, ROAD_PATH);
-  assert.ok(later.progress > earlier.progress);
-  const expectedDir = ROAD_PATH.endU >= ROAD_PATH.startU ? 1 : -1;
-  assert.equal(Math.sign(later.x - earlier.x), expectedDir);
-
-  // Static frame keeps cyclist prominently inside both desktop and mobile viewports
-  const staticDesktop = computeCyclistPose(STATIC_SCENE_TIME, desktopPlacement, ROAD_PATH);
-  assert.ok(staticDesktop.x > 120 && staticDesktop.x < DESKTOP_METRICS.width - 120);
-  assert.ok(
-    staticDesktop.y >= DESKTOP_METRICS.contactBottom &&
-      staticDesktop.y <= DESKTOP_METRICS.colophonTop
-  );
-
-  const staticMobile = computeCyclistPose(STATIC_SCENE_TIME, mobilePlacement, ROAD_PATH);
-  assert.ok(staticMobile.x > 40 && staticMobile.x < MOBILE_METRICS.width - 40);
-  assert.ok(
-    staticMobile.y >= MOBILE_METRICS.contactBottom &&
-      staticMobile.y <= MOBILE_METRICS.colophonTop
-  );
-
-  // Diagonal right-to-left isometric road path updates facing and slope accurately
-  const diagonalPath: RoadPath = { startU: 1.0, startV: 0.76, endU: 0.0, endV: 0.88 };
-  const diagPose = computeCyclistPose(STATIC_SCENE_TIME, desktopPlacement, diagonalPath);
-  assert.equal(diagPose.facing, -1);
-  assert.ok(diagPose.slope < 0, 'right-to-left downward path should produce negative dy/dx slope');
-});
-
-test('theme palettes, asset URLs, and SSR-safe asset loader remain consistent', () => {
-  assert.equal(DARK_FOOTER_PALETTE.bg, '#0B0E11');
-  assert.equal(LIGHT_FOOTER_PALETTE.bg, '#F7F8FA');
-  assert.equal(FOOTER_SCENE_ASSETS.dark, '/assets/pixel-scenes/footer-street-dark.webp');
-  assert.equal(FOOTER_SCENE_ASSETS.light, '/assets/pixel-scenes/footer-street-light.webp');
 
   const detach = ensureFooterSceneAssets(() => {});
   assert.equal(typeof detach, 'function');
   detach();
 });
 
-test('computeReadabilityScrimBands produces wide smooth feathers while preserving an open scenic corridor', () => {
+test('WCAG AA readability scrim bands keep distant skyline legible while protecting contact ledger roofs and colophon across Desktop & Mobile', () => {
   const desktopBands = computeReadabilityScrimBands(DESKTOP_METRICS);
+  assert.ok(desktopBands.roofGuardStart - desktopBands.skylineFadeStart >= 90);
+  assert.ok(desktopBands.roofGuardEnd > desktopBands.roofGuardStart);
+  assert.ok(desktopBands.roofGuardEnd <= desktopBands.topFadeStart);
   assert.ok(desktopBands.topFadeEnd - desktopBands.topFadeStart >= 56);
   assert.ok(desktopBands.colophonFadeEnd - desktopBands.colophonFadeStart >= 28);
   assert.ok(
     desktopBands.colophonFadeStart - desktopBands.topFadeEnd >= 60,
-    'desktop corridor should leave a wide un-veiled band for sidewalk, crosswalk, and cyclist'
+    'desktop corridor should leave a wide un-veiled band for street, road, and vehicles'
   );
 
   const mobileBands = computeReadabilityScrimBands(MOBILE_METRICS);
+  assert.ok(mobileBands.roofGuardStart - mobileBands.skylineFadeStart >= 90);
+  assert.ok(mobileBands.roofGuardEnd <= mobileBands.topFadeStart);
   assert.ok(mobileBands.topFadeEnd - mobileBands.topFadeStart >= 45);
   assert.ok(mobileBands.colophonFadeEnd - mobileBands.colophonFadeStart >= 28);
   assert.ok(
     mobileBands.colophonFadeStart - mobileBands.topFadeEnd >= 40,
-    'mobile corridor should leave an open un-veiled band for sidewalk and cyclist'
+    'mobile corridor should leave an open un-veiled band for street and vehicles'
   );
-});
 
-test('computeLampHaloAttenuation softens post-scrim glow behind contact text and keeps full strength in open corridor', () => {
-  const behindLedger = computeLampHaloAttenuation(DESKTOP_METRICS.contactBottom - 40, DESKTOP_METRICS);
+  // Verify softened skyline veil (~0.50 Dark / ~0.56 Light) and full textVeil over colonial roofs
+  for (const metrics of [DESKTOP_METRICS, MOBILE_METRICS]) {
+    const bands = computeReadabilityScrimBands(metrics);
+    const skyMidY = (bands.skylineFadeStart + bands.roofGuardStart) * 0.5;
+    const roofMidY = (bands.roofGuardEnd + bands.topFadeStart) * 0.5;
+
+    for (const palette of [DARK_FOOTER_PALETTE, LIGHT_FOOTER_PALETTE]) {
+      assert.equal(sampleTopScrimAlpha(0, metrics, palette), 1);
+      assert.ok(
+        Math.abs(sampleTopScrimAlpha(skyMidY, metrics, palette) - palette.skylineScrimAlpha) < 1e-6,
+        'skyline band should hold gentle skylineScrimAlpha so Bitexco/Landmark 81/Petronas remain clearly visible'
+      );
+      assert.ok(
+        palette.skylineScrimAlpha >= 0.45 && palette.skylineScrimAlpha <= 0.62,
+        'skylineScrimAlpha should stay in visible WCAG AA sweet spot'
+      );
+      assert.ok(
+        Math.abs(sampleTopScrimAlpha(roofMidY, metrics, palette) - palette.scrimAlpha) < 1e-6,
+        'shophouse roof overlap behind Phone row should hold full WCAG AA scrimAlpha'
+      );
+      assert.equal(sampleTopScrimAlpha(bands.topFadeEnd + 2, metrics, palette), 0);
+    }
+  }
+
+  const behindLedger = computeLampHaloAttenuation(
+    DESKTOP_METRICS.contactBottom - 40,
+    DESKTOP_METRICS
+  );
   assert.equal(behindLedger.allowPostScrimGlint, false);
   assert.ok(behindLedger.intensity > 0.15 && behindLedger.intensity <= 0.35);
   assert.ok(behindLedger.radiusScale < 0.85);
 
-  const openCorridor = computeLampHaloAttenuation(MOBILE_METRICS.contactBottom + 24, MOBILE_METRICS);
+  const openCorridor = computeLampHaloAttenuation(
+    MOBILE_METRICS.contactBottom + 24,
+    MOBILE_METRICS
+  );
   assert.equal(openCorridor.allowPostScrimGlint, true);
   assert.equal(openCorridor.intensity, 1);
   assert.equal(openCorridor.radiusScale, 1);
