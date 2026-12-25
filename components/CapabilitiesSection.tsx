@@ -40,9 +40,9 @@ export default function CapabilitiesSection() {
               {items.map((group) => (
                 <li
                   key={group.id}
-                  className="reveal py-6 sm:py-8 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-8 items-baseline"
+                  className="reveal print-avoid-break py-6 sm:py-8 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-8 items-baseline"
                 >
-                  <h3 className="md:col-span-4 min-w-0 font-display font-semibold text-[length:var(--text-body)] tracking-[-0.015em] text-[var(--ink)]">
+                  <h3 className="md:col-span-4 min-w-0 font-display font-semibold text-[length:var(--text-subheading)] tracking-[-0.015em] leading-snug text-[var(--ink)]">
                     {group.category}
                   </h3>
 

@@ -181,7 +181,7 @@ export default function SmoothScroll() {
   return (
     <div
       inert={!showTop}
-      className={`fixed right-4 sm:right-6 bottom-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-6 z-30 ui-ease transition-[opacity,transform] duration-300 ease-[var(--ease-out-smooth)] ${
+      className={`print:hidden fixed right-4 sm:right-6 bottom-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-6 z-30 ui-ease transition-[opacity,transform] duration-300 ease-[var(--ease-out-smooth)] ${
         showTop ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-2 scale-[0.96]'
       }`}
     >

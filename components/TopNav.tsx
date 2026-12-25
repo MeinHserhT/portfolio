@@ -1,6 +1,9 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { getHomePath } from '@/lib/i18n-routes';
 import { type Locale } from '@/lib/portfolio-data';
 import { toggleThemeInstant } from '@/lib/motion';
 import { useLanguage } from './LanguageProvider';
@@ -9,8 +12,8 @@ import { Tooltip } from './Tooltip';
 
 const NAV_HREFS = [
   { href: '#projects', key: 'projects' },
+  { href: '#tracking-lab', key: 'trackingLab' },
   { href: '#capabilities', key: 'capabilities' },
-  { href: '#archive', key: 'archive' },
   { href: '#experience', key: 'experience' },
   { href: '#contact', key: 'contact' },
 ] as const;
@@ -91,6 +94,10 @@ function CloseIcon() {
 
 export default function TopNav() {
   const { locale, toggleLocale, copy } = useLanguage();
+  const pathname = usePathname() || '/';
+  const homePath = getHomePath(locale);
+  const isHomeRoute = pathname === '/' || pathname === '/vi';
+
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeHref, setActiveHref] = useState('');
   const [scrolled, setScrolled] = useState(false);
@@ -170,9 +177,11 @@ export default function TopNav() {
       window.removeEventListener('scroll', scheduleUpdate);
       window.removeEventListener('resize', scheduleUpdate);
     };
-  }, []);
+  }, [pathname]);
 
   useEffect(() => {
+    if (!isHomeRoute) return;
+
     const observer = new IntersectionObserver(
       (entries) =>
         entries.forEach((entry) => {
@@ -187,7 +196,9 @@ export default function TopNav() {
       if (section) observer.observe(section);
     });
     return () => observer.disconnect();
-  }, []);
+  }, [isHomeRoute, pathname]);
+
+  const effectiveActiveHref = isHomeRoute ? activeHref : '';
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -208,13 +219,15 @@ export default function TopNav() {
 
   const menuText = copy.nav.menuButtonLabel || 'Menu';
   const closeText = copy.nav.closeButtonLabel || (locale === 'vi' ? 'Đóng' : 'Close');
+  const headerElevated = scrolled || mobileMenuOpen || !isHomeRoute;
 
-  const headerElevated = scrolled || mobileMenuOpen;
+  const brandClass =
+    'inline-flex items-center min-h-11 font-display font-bold text-[1.0625rem] sm:text-[1.125rem] tracking-[-0.02em] leading-none text-[var(--ink)] hover:text-[var(--accent-text)] whitespace-nowrap shrink-0 transition-colors duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent-text)]';
 
   return (
     <>
       <header
-        className={`fixed top-0 inset-x-0 z-40 ui-ease transition-[background-color,border-color] duration-300 ease-[var(--ease-out-smooth)] ${
+        className={`print:hidden fixed top-0 inset-x-0 z-40 ui-ease transition-[background-color,border-color] duration-300 ease-[var(--ease-out-smooth)] ${
           headerElevated
             ? 'bg-[var(--nav-scrolled)] border-b border-[var(--border)]'
             : 'bg-transparent border-b border-transparent'
@@ -230,33 +243,45 @@ export default function TopNav() {
         />
 
         <div className="max-w-[1160px] mx-auto h-16 px-4 sm:px-8 flex items-center justify-between gap-2 sm:gap-6">
-          <a
-            href="#top"
-            onClick={() => setMobileMenuOpen(false)}
-            className="inline-flex items-center min-h-11 font-display font-bold text-[1.0625rem] sm:text-[1.125rem] tracking-[-0.02em] leading-none text-[var(--ink)] hover:text-[var(--accent-text)] whitespace-nowrap shrink-0 transition-colors duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent-text)]"
-          >
-            {copy.hero.name}
-          </a>
+          {isHomeRoute ? (
+            <a href="#top" onClick={() => setMobileMenuOpen(false)} className={brandClass}>
+              {copy.hero.name}
+            </a>
+          ) : (
+            <Link href={homePath} onClick={() => setMobileMenuOpen(false)} className={brandClass}>
+              {copy.hero.name}
+            </Link>
+          )}
 
           <nav
             aria-label={copy.nav.primaryLabel}
             className="hidden md:flex items-center gap-6 lg:gap-7 text-[length:var(--text-sm)] font-medium text-[var(--ink-secondary)]"
           >
             {NAV_HREFS.map((link) => {
-              const isActive = activeHref === link.href;
+              const isActive = effectiveActiveHref === link.href;
+              const navLinkClass = `relative py-2 whitespace-nowrap shrink-0 transition-colors duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent-text)] after:content-[''] after:absolute after:left-0 after:right-0 after:bottom-0 after:h-[2px] after:origin-left after:transition-transform after:duration-200 after:ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                isActive
+                  ? 'text-[var(--ink)] after:bg-[var(--accent-text)] after:scale-x-100'
+                  : 'after:bg-[var(--ink)] after:scale-x-0 hover:after:scale-x-100'
+              }`;
+
+              if (isHomeRoute || link.href === '#contact') {
+                return (
+                  <a
+                    key={link.href}
+                    href={link.href}
+                    aria-current={isActive ? 'location' : undefined}
+                    className={navLinkClass}
+                  >
+                    {copy.nav.links[link.key]}
+                  </a>
+                );
+              }
+
               return (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  aria-current={isActive ? 'location' : undefined}
-                  className={`relative py-2 whitespace-nowrap shrink-0 transition-colors duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent-text)] after:content-[''] after:absolute after:left-0 after:right-0 after:bottom-0 after:h-[2px] after:origin-left after:transition-transform after:duration-200 after:ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                    isActive
-                      ? 'text-[var(--ink)] after:bg-[var(--accent-text)] after:scale-x-100'
-                      : 'after:bg-[var(--ink)] after:scale-x-0 hover:after:scale-x-100'
-                  }`}
-                >
+                <Link key={link.href} href={`${homePath}${link.href}`} className={navLinkClass}>
                   {copy.nav.links[link.key]}
-                </a>
+                </Link>
               );
             })}
           </nav>
@@ -339,21 +364,36 @@ export default function TopNav() {
               className="border-t border-[var(--border)] bg-[var(--bg)] px-4 pt-2 pb-5 divide-y divide-[var(--border)]"
             >
               {NAV_HREFS.map((link) => {
-                const isActive = activeHref === link.href;
+                const isActive = effectiveActiveHref === link.href;
+                const mobileLinkClass = `flex items-center justify-between py-3.5 min-h-12 text-[length:var(--text-body)] font-medium transition-colors duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)] ${
+                  isActive
+                    ? 'text-[var(--ink)] pl-3 border-l-2 border-l-[var(--accent-text)]'
+                    : 'text-[var(--ink-secondary)] hover:text-[var(--ink)]'
+                }`;
+
+                if (isHomeRoute || link.href === '#contact') {
+                  return (
+                    <a
+                      key={link.href}
+                      href={link.href}
+                      aria-current={isActive ? 'location' : undefined}
+                      onClick={() => closeMenu(false)}
+                      className={mobileLinkClass}
+                    >
+                      <span>{copy.nav.links[link.key]}</span>
+                    </a>
+                  );
+                }
+
                 return (
-                  <a
+                  <Link
                     key={link.href}
-                    href={link.href}
-                    aria-current={isActive ? 'location' : undefined}
+                    href={`${homePath}${link.href}`}
                     onClick={() => closeMenu(false)}
-                    className={`flex items-center justify-between py-3.5 min-h-12 text-[length:var(--text-body)] font-medium transition-colors duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)] ${
-                      isActive
-                        ? 'text-[var(--ink)] pl-3 border-l-2 border-l-[var(--accent-text)]'
-                        : 'text-[var(--ink-secondary)] hover:text-[var(--ink)]'
-                    }`}
+                    className={mobileLinkClass}
                   >
                     <span>{copy.nav.links[link.key]}</span>
-                  </a>
+                  </Link>
                 );
               })}
             </nav>
@@ -364,7 +404,7 @@ export default function TopNav() {
       <div
         aria-hidden="true"
         onClick={() => closeMenu(true)}
-        className={`fixed inset-x-0 top-16 bottom-0 z-30 bg-black/55 md:hidden ui-ease transition-opacity duration-300 ease-[var(--ease-out-smooth)] ${
+        className={`print:hidden fixed inset-x-0 top-16 bottom-0 z-30 bg-black/55 md:hidden ui-ease transition-opacity duration-300 ease-[var(--ease-out-smooth)] ${
           mobileMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
       />

@@ -28,6 +28,11 @@ export const metadata: Metadata = {
   creator: HERO_CONTENT.name,
   alternates: {
     canonical: '/',
+    languages: {
+      en: '/',
+      vi: '/vi',
+      'x-default': '/',
+    },
   },
   robots: {
     index: true,
@@ -58,8 +63,8 @@ export const viewport: Viewport = {
   ],
 };
 
-// Apply saved theme before first paint; dark studio is the default when unset.
-const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('theme');var r=document.documentElement;if(t==='light'){r.classList.remove('dark');r.style.colorScheme='light';}else{r.classList.add('dark');r.style.colorScheme='dark';}}catch(e){}})();`;
+// Apply saved theme and route language attribute before first paint.
+const THEME_AND_LANG_INIT_SCRIPT = `(function(){try{var r=document.documentElement;var t=localStorage.getItem('theme');if(t==='light'){r.classList.remove('dark');r.style.colorScheme='light';}else{r.classList.add('dark');r.style.colorScheme='dark';}var p=location.pathname||'';r.lang=(p==='/vi'||p.indexOf('/vi/')===0)?'vi':'en';}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -69,7 +74,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       className={`${bricolage.variable} ${beVietnamPro.variable} dark scroll-smooth`}
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: THEME_AND_LANG_INIT_SCRIPT }} />
       </head>
       <body
         suppressHydrationWarning
