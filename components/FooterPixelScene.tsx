@@ -4,6 +4,7 @@ import type React from 'react';
 import { useEffect, useRef } from 'react';
 import {
   STATIC_SCENE_TIME,
+  ensureFooterSceneAssets,
   renderFooterPixelScene,
   type FooterSceneMetrics,
 } from '@/lib/footer-pixel-scene';
@@ -202,7 +203,14 @@ export default function FooterPixelScene({
       });
     }
 
-    if (measure()) {
+    const measured = measure();
+    const detachAssetListener = ensureFooterSceneAssets(() => {
+      if (!disposed) {
+        paint();
+      }
+    });
+
+    if (measured) {
       paint();
     }
     syncPlayback();
@@ -210,6 +218,7 @@ export default function FooterPixelScene({
     return () => {
       disposed = true;
       controlsRef.current = null;
+      detachAssetListener();
       stopLoop();
       themeObserver.disconnect();
       resizeObserver?.disconnect();
