@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  CLOUD_PARALLAX_FACTOR,
   CURB_V,
   DARK_FOOTER_PALETTE,
   FOOTER_SCENE_ASSETS,
@@ -8,8 +9,11 @@ import {
   FOOTER_TILE_WIDTH,
   LAMP_ANCHORS,
   LAMP_POOL_V,
+  LANE_CHANGE_DURATION_SEC,
+  LANE_CHANGE_PRE_SIGNAL_SEC,
   LIGHT_FOOTER_PALETTE,
   MIDSTREET_PARALLAX_FACTOR,
+  MOBILE_ROAD_SPEED_SCALE,
   REDUCED_MOTION_TIME_SCALE,
   ROAD_PARALLAX_FACTOR,
   ROAD_SPEED_CSS_PX_PER_SEC,
@@ -17,6 +21,7 @@ import {
   SKYLINE_HORIZON_V,
   SKYLINE_PARALLAX_FACTOR,
   STATIC_SCENE_TIME,
+  URGENT_LANE_CHANGE_DURATION_SEC,
   WINDOW_ANCHORS,
   chooseHeroTargetLane,
   computeFooterParallaxLayout,
@@ -27,6 +32,7 @@ import {
   createTrafficSimulation,
   ensureFooterSceneAssets,
   getMinOppositeLaneStaggerPx,
+  getRoadSpeedPxPerSec,
   hasHeroCollision,
   hasSideBySideBlockade,
   sampleTopScrimAlpha,
@@ -51,7 +57,7 @@ const MOBILE_METRICS: FooterSceneMetrics = {
   colophonTop: 562,
 };
 
-test('seamless parallax wrap offsets maintain 0.18x skyline vs 1.0x street/road ratio and wrap cleanly', () => {
+test('seamless parallax wrap offsets maintain 0.125x skyline vs 1.0x street/road ratio and wrap cleanly', () => {
   const tileW = 800;
   const scrollA = 420;
 
@@ -59,12 +65,19 @@ test('seamless parallax wrap offsets maintain 0.18x skyline vs 1.0x street/road 
   const streetA = computeParallaxOffset(scrollA, MIDSTREET_PARALLAX_FACTOR, tileW);
   const roadA = computeParallaxOffset(scrollA, ROAD_PARALLAX_FACTOR, tileW);
 
-  assert.equal(ROAD_SPEED_CSS_PX_PER_SEC, 96);
-  assert.equal(REDUCED_MOTION_TIME_SCALE, 0.45);
-  assert.equal(SKYLINE_PARALLAX_FACTOR, 0.18);
+  assert.equal(ROAD_SPEED_CSS_PX_PER_SEC, 164);
+  assert.equal(MOBILE_ROAD_SPEED_SCALE, 0.8);
+  assert.equal(getRoadSpeedPxPerSec(DESKTOP_METRICS.width), 164);
+  assert.ok(Math.abs(getRoadSpeedPxPerSec(MOBILE_METRICS.width) - 164 * 0.8) < 1e-6);
+  assert.equal(REDUCED_MOTION_TIME_SCALE, 0.3);
+  assert.equal(CLOUD_PARALLAX_FACTOR, 0.055);
+  assert.equal(SKYLINE_PARALLAX_FACTOR, 0.125);
   assert.equal(MIDSTREET_PARALLAX_FACTOR, 1.0);
+  assert.equal(LANE_CHANGE_DURATION_SEC, 0.54);
+  assert.equal(URGENT_LANE_CHANGE_DURATION_SEC, 0.38);
+  assert.equal(LANE_CHANGE_PRE_SIGNAL_SEC, 0.15);
   assert.equal(streetA, roadA);
-  assert.ok(Math.abs(skyA - scrollA * 0.18) < 1e-6);
+  assert.ok(Math.abs(skyA - scrollA * 0.125) < 1e-6);
   assert.ok(Math.abs(streetA - scrollA) < 1e-6);
 
   // Seamless periodic wrap across tile boundaries (both positive and negative inputs)
@@ -173,7 +186,7 @@ test('traffic spawner & spacing governor never create a side-by-side double-lane
   }
 });
 
-test('hero moto AI detects ahead traffic, smoothly switches lanes (0 <-> 1), and achieves 0 collisions over 120s', () => {
+test('hero moto AI detects ahead traffic, pre-signals, smoothly switches lanes (0 <-> 1), and achieves 0 collisions over 120s', () => {
   // Direct unit check on chooseHeroTargetLane
   const simCheck = createTrafficSimulation(DESKTOP_METRICS, 42);
   simCheck.hero.laneY = 1;
@@ -184,58 +197,138 @@ test('hero moto AI detects ahead traffic, smoothly switches lanes (0 <-> 1), and
     kind: 'sedan',
     variant: 2,
     lane: 1,
-    x: 432 + 120,
+    x: 432 + 220,
     widthPx: 102,
-    baseRelSpeed: 50,
-    relSpeed: 50,
+    baseRelSpeed: 69,
+    relSpeed: 69,
     wheelPhase: 0,
   };
   const decision = chooseHeroTargetLane(simCheck.hero, [aheadBlocker], simCheck.pixelSize);
   assert.equal(decision.targetLane, 0, 'hero AI should switch from lane 1 to open lane 0');
+  assert.equal(decision.urgent, false, 'early trigger should initiate a calm proactive weave');
   assert.equal(decision.shouldSurge, true);
 
-  // Full 120-second high-speed simulation across Desktop & Mobile with 0 collisions
+  // Full 120-second high-speed simulation across Desktop & Mobile and multiple seeds with 0 collisions
   for (const [label, metrics] of [
     ['desktop', DESKTOP_METRICS],
     ['mobile', MOBILE_METRICS],
   ] as const) {
-    const sim = createTrafficSimulation(metrics, 0x51a1904b);
-    const initialScroll = sim.worldScrollPx;
-    const dt = 1 / 60;
-    const totalSeconds = 120;
-    const totalSteps = totalSeconds * 60;
+    const expectedRoadSpeed = getRoadSpeedPxPerSec(metrics.width);
+    for (const seed of [0x51a1904b, 0x1337c0de, 0x2026cafe]) {
+      const sim = createTrafficSimulation(metrics, seed);
+      const initialScroll = sim.worldScrollPx;
+      const dt = 1 / 60;
+      const totalSeconds = 120;
+      const totalSteps = totalSeconds * 60;
 
-    let sawLane0 = false;
-    let sawLane1 = false;
-    let sawMidTransition = false;
-    let sawTurnSignal = false;
+      let sawLane0 = false;
+      let sawLane1 = false;
+      let sawMidTransition = false;
+      let sawTurnSignal = false;
+      let sawPreSignal = false;
 
-    for (let i = 0; i < totalSteps; i++) {
-      stepTrafficSimulation(sim, dt);
+      for (let i = 0; i < totalSteps; i++) {
+        stepTrafficSimulation(sim, dt);
 
-      assert.equal(
-        hasHeroCollision(sim),
-        false,
-        `${label} hero collided at t=${sim.simTime.toFixed(2)}s (hero x=${sim.hero.x.toFixed(1)}, laneY=${sim.hero.laneY.toFixed(2)})`
+        assert.equal(
+          hasHeroCollision(sim),
+          false,
+          `${label} seed=${seed} hero collided at t=${sim.simTime.toFixed(2)}s (hero x=${sim.hero.x.toFixed(1)}, laneY=${sim.hero.laneY.toFixed(2)})`
+        );
+
+        if (sim.hero.laneY <= 0.05) sawLane0 = true;
+        if (sim.hero.laneY >= 0.95) sawLane1 = true;
+        if (sim.hero.laneY > 0.15 && sim.hero.laneY < 0.85) sawMidTransition = true;
+        if (sim.hero.turnSignal !== 0) sawTurnSignal = true;
+        if (
+          sim.hero.turnSignal !== 0 &&
+          sim.hero.laneChangeDelayRemaining > 0 &&
+          Math.abs(sim.hero.laneY - sim.hero.laneFrom) < 1e-6
+        ) {
+          sawPreSignal = true;
+        }
+      }
+
+      assert.ok(sawLane0 && sawLane1, `${label} hero should actively use both lanes 0 and 1`);
+      assert.ok(sawMidTransition, `${label} hero should interpolate smoothly across laneY`);
+      assert.ok(sawTurnSignal, `${label} hero should blink turn signal during lane changes`);
+      assert.ok(sawPreSignal, `${label} hero should briefly pre-signal before gliding across lanes`);
+      assert.ok(
+        sim.hero.laneChangeCount >= 8,
+        `${label} seed=${seed} expected lively weaving (>= 8 lane changes in 120s), got ${sim.hero.laneChangeCount}`
       );
-
-      if (sim.hero.laneY <= 0.05) sawLane0 = true;
-      if (sim.hero.laneY >= 0.95) sawLane1 = true;
-      if (sim.hero.laneY > 0.15 && sim.hero.laneY < 0.85) sawMidTransition = true;
-      if (sim.hero.turnSignal !== 0) sawTurnSignal = true;
+      assert.ok(
+        Math.abs(sim.worldScrollPx - initialScroll - totalSeconds * expectedRoadSpeed) < 1e-2
+      );
     }
-
-    assert.ok(sawLane0 && sawLane1, `${label} hero should actively use both lanes 0 and 1`);
-    assert.ok(sawMidTransition, `${label} hero should interpolate smoothly across laneY`);
-    assert.ok(sawTurnSignal, `${label} hero should blink turn signal during lane changes`);
-    assert.ok(
-      sim.hero.laneChangeCount >= 8,
-      `${label} expected lively weaving (>= 8 lane changes in 120s), got ${sim.hero.laneChangeCount}`
-    );
-    assert.ok(
-      Math.abs(sim.worldScrollPx - initialScroll - totalSeconds * ROAD_SPEED_CSS_PX_PER_SEC) < 1e-2
-    );
   }
+});
+
+test('lane-change choreography pre-signals before gliding, skips delay when urgent, and keeps lateral speed well below forward speed', () => {
+  // 1) Proactive non-urgent lane change: turn signal leads lateral movement by ~0.15s
+  const calmSim = createTrafficSimulation(DESKTOP_METRICS, 101);
+  calmSim.spawnCooldown = 99;
+  calmSim.vehicles = [
+    {
+      id: 1,
+      kind: 'sedan',
+      variant: 2,
+      lane: 1,
+      x: calmSim.hero.x + 220, // edge-to-edge ~127px: inside lookahead (182) and outside urgent (88)
+      widthPx: 102,
+      baseRelSpeed: 69,
+      relSpeed: 69,
+      wheelPhase: 0,
+    },
+  ];
+
+  // After 0.08s (< 0.15s pre-signal), blinker is active while bike remains in lane 1
+  stepTrafficSimulation(calmSim, 0.08);
+  assert.equal(calmSim.hero.turnSignal, -1, 'blinker should activate immediately toward upper lane');
+  assert.equal(calmSim.hero.laneY, 1, 'bike should hold lane during pre-signal beat');
+  assert.ok(calmSim.hero.laneChangeDelayRemaining > 0);
+
+  // After another 0.25s (total 0.33s: 0.18s into 0.54s glide), bike is gliding smoothly mid-lane
+  stepTrafficSimulation(calmSim, 0.25);
+  assert.ok(
+    calmSim.hero.laneY > 0.1 && calmSim.hero.laneY < 0.9,
+    `bike should glide smoothly mid-lane after pre-signal, got laneY=${calmSim.hero.laneY.toFixed(2)}`
+  );
+
+  // After completing the remaining 0.4s, bike settles cleanly in lane 0 with blinker off
+  stepTrafficSimulation(calmSim, 0.4);
+  assert.equal(calmSim.hero.laneY, 0);
+  assert.equal(calmSim.hero.turnSignal, 0);
+
+  // 2) Urgent evasive lane change: skips pre-signal delay and swerves immediately
+  const urgentSim = createTrafficSimulation(DESKTOP_METRICS, 102);
+  urgentSim.spawnCooldown = 99;
+  urgentSim.vehicles = [
+    {
+      id: 2,
+      kind: 'sedan',
+      variant: 0,
+      lane: 1,
+      x: urgentSim.hero.x + 150, // edge-to-edge ~57px: inside urgentThreshold (88)
+      widthPx: 102,
+      baseRelSpeed: 69,
+      relSpeed: 69,
+      wheelPhase: 0,
+    },
+  ];
+  stepTrafficSimulation(urgentSim, 0.05);
+  assert.equal(urgentSim.hero.laneChangeDelayRemaining, 0, 'urgent weave must skip pre-signal delay');
+  assert.ok(urgentSim.hero.laneY < 1, 'urgent weave must begin moving laterally immediately');
+
+  // 3) Verify peak lateral speed on desktop stays well below forward road speed (< 0.6x)
+  const layout = computeFooterParallaxLayout(DESKTOP_METRICS);
+  const laneDeltaPx = layout.laneYs[1] - layout.laneYs[0];
+  const peakLateralSpeedPxPerSec = (laneDeltaPx * 1.5) / LANE_CHANGE_DURATION_SEC;
+  const forwardSpeedPxPerSec = getRoadSpeedPxPerSec(DESKTOP_METRICS.width);
+  assert.ok(
+    peakLateralSpeedPxPerSec < forwardSpeedPxPerSec * 0.6,
+    `peak lateral speed (${peakLateralSpeedPxPerSec.toFixed(1)} px/s) should stay well below forward speed (${forwardSpeedPxPerSec} px/s)`
+  );
 });
 
 test('sortVehiclesByDepth strictly orders upper-lane vehicles behind weaving hero behind lower-lane vehicles', () => {

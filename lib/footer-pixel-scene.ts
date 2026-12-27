@@ -3,8 +3,8 @@
    a brisk Saigon–Kuala Lumpur evening/morning ride in Dark and Light themes.
 
    Layers (back to front):
-   1. Sky gradient, pixel stars/moon (Dark) or drifting clouds (0.08x, Light),
-      and seamless horizontally tiled distant HCMC–KL skyline (0.18x:
+   1. Sky gradient, pixel stars/moon (Dark) or drifting clouds (0.055x, Light),
+      and seamless horizontally tiled distant HCMC–KL skyline (0.125x:
       Bitexco, Landmark 81, Petronas Twin Towers).
    2. Seamless horizontally tiled Saigon colonial street, trees, lamps, and
       patterned grey sidewalk locked to road speed (1.0x), with lockstep
@@ -279,13 +279,14 @@ export const FOOTER_SCENE_ASSETS = {
 export const FOOTER_TILE_WIDTH = 640;
 export const FOOTER_TILE_HEIGHT = 180;
 
-// Energetic Saigon cruising pace (CSS px/s for street & 2-lane asphalt road)
-export const ROAD_SPEED_CSS_PX_PER_SEC = 96;
-export const CLOUD_PARALLAX_FACTOR = 0.08;
-export const SKYLINE_PARALLAX_FACTOR = 0.18;
+// Energetic Saigon cruising pace (CSS px/s for street & 2-lane asphalt road on desktop)
+export const ROAD_SPEED_CSS_PX_PER_SEC = 164;
+export const MOBILE_ROAD_SPEED_SCALE = 0.8;
+export const CLOUD_PARALLAX_FACTOR = 0.055;
+export const SKYLINE_PARALLAX_FACTOR = 0.125;
 export const MIDSTREET_PARALLAX_FACTOR = 1.0;
 export const ROAD_PARALLAX_FACTOR = 1.0;
-export const REDUCED_MOTION_TIME_SCALE = 0.45;
+export const REDUCED_MOTION_TIME_SCALE = 0.3;
 
 // Composed static timestamp for first-frame / paused display
 export const STATIC_SCENE_TIME = 18.4;
@@ -475,6 +476,21 @@ export function computeParallaxOffset(
 }
 
 /**
+ * Returns the responsive speed multiplier (0.8x on narrow mobile viewports so
+ * perceived bike-lengths/sec stay balanced across desktop and mobile screens).
+ */
+export function getRoadSpeedScale(viewportWidth: number): number {
+  return viewportWidth > 0 && viewportWidth < MOBILE_BREAKPOINT ? MOBILE_ROAD_SPEED_SCALE : 1;
+}
+
+/**
+ * Returns the effective forward road speed in CSS px/s for the current viewport.
+ */
+export function getRoadSpeedPxPerSec(viewportWidth: number): number {
+  return ROAD_SPEED_CSS_PX_PER_SEC * getRoadSpeedScale(viewportWidth);
+}
+
+/**
  * Computes responsive integer-aligned vertical bands for the 3 parallax layers
  * (distant skyline, Saigon midstreet + sidewalk, and 2-lane asphalt road) so
  * the road, vehicles, lamps, and iconic skyline sit cleanly inside the footer
@@ -586,22 +602,22 @@ export const VEHICLE_SPECS: Readonly<Record<TrafficVehicleKind, VehicleSpriteSpe
     widthVpx: 20,
     heightVpx: 14,
     anchorYOffsetVpx: 13,
-    minRelSpeed: 42,
-    maxRelSpeed: 49,
+    minRelSpeed: 56,
+    maxRelSpeed: 66,
   },
   sedan: {
     widthVpx: 34,
     heightVpx: 15,
     anchorYOffsetVpx: 14,
-    minRelSpeed: 48,
-    maxRelSpeed: 55,
+    minRelSpeed: 64,
+    maxRelSpeed: 74,
   },
   bus: {
     widthVpx: 54,
     heightVpx: 21,
     anchorYOffsetVpx: 20,
-    minRelSpeed: 56,
-    maxRelSpeed: 62,
+    minRelSpeed: 74,
+    maxRelSpeed: 84,
   },
 };
 
@@ -614,9 +630,9 @@ export interface TrafficVehicle {
   x: number;
   /** Width in CSS pixels (widthVpx * pixelSize) */
   widthPx: number;
-  /** Base leftward approach speed relative to hero moto (CSS px/s) */
+  /** Base desktop-canonical leftward approach speed relative to hero moto (CSS px/s) */
   baseRelSpeed: number;
-  /** Effective leftward approach speed after flow-spacing governor (CSS px/s) */
+  /** Effective leftward approach speed after viewport scale & flow-spacing governor (CSS px/s) */
   relSpeed: number;
   /** Spinning wheel animation phase */
   wheelPhase: number;
@@ -633,6 +649,8 @@ export interface HeroMotoState {
   laneFrom: number;
   laneChangeProgress: number;
   laneChangeDuration: number;
+  /** Remaining pre-signal anticipation delay before lateral lane glide starts (seconds) */
+  laneChangeDelayRemaining: number;
   turnSignal: -1 | 0 | 1;
   lean: number;
   wheelPhase: number;
@@ -661,8 +679,9 @@ export interface DepthSortableEntity {
 }
 
 const DEFAULT_SIM_SEED = 0x51a1904b;
-const LANE_CHANGE_DURATION_SEC = 0.35;
-const URGENT_LANE_CHANGE_DURATION_SEC = 0.24;
+export const LANE_CHANGE_DURATION_SEC = 0.54;
+export const URGENT_LANE_CHANGE_DURATION_SEC = 0.38;
+export const LANE_CHANGE_PRE_SIGNAL_SEC = 0.15;
 
 function nextRand(sim: FooterTrafficSimulation): number {
   // Mulberry32 deterministic PRNG
@@ -686,11 +705,11 @@ function getVehicleWidthPx(kind: TrafficVehicleKind, pixelSize: number): number 
  * mathematically impossible and the hero moto always has an open weaving path.
  */
 export function getMinOppositeLaneStaggerPx(pixelSize: number): number {
-  return Math.max(Math.round(getHeroWidthPx(pixelSize) * 1.78), pixelSize === 2 ? 102 : 150);
+  return Math.max(Math.round(getHeroWidthPx(pixelSize) * 2.15), pixelSize === 2 ? 124 : 180);
 }
 
 function getMinSameLaneGapPx(pixelSize: number): number {
-  return Math.max(Math.round(getHeroWidthPx(pixelSize) * 1.35), pixelSize === 2 ? 78 : 114);
+  return Math.max(Math.round(getHeroWidthPx(pixelSize) * 1.45), pixelSize === 2 ? 84 : 124);
 }
 
 /**
@@ -755,6 +774,10 @@ export function hasHeroCollision(sim: FooterTrafficSimulation): boolean {
   return false;
 }
 
+function getHeroUrgentThresholdPx(heroWidthPx: number, pixelSize: number): number {
+  return Math.max(heroWidthPx * 0.82, pixelSize === 2 ? 46 : 68);
+}
+
 /**
  * Pure lane-selection decision for the Hero Sport Motorbike AI.
  * Scans vehicles ahead in the current lane; when a slower vehicle enters the
@@ -771,11 +794,11 @@ export function chooseHeroTargetLane(
   const heroLeft = hero.x - hero.widthPx * 0.5;
   const heroRight = hero.x + hero.widthPx * 0.5;
 
-  const triggerLookahead = Math.max(hero.widthPx * 1.65, pixelSize === 2 ? 96 : 138);
-  const urgentThreshold = Math.max(hero.widthPx * 0.85, pixelSize === 2 ? 48 : 70);
-  const rearClearMargin = pixelSize === 2 ? 22 : 30;
-  const preferredFrontMargin = Math.max(hero.widthPx * 0.95, pixelSize === 2 ? 54 : 80);
-  const strictFrontMargin = Math.max(hero.widthPx * 0.42, pixelSize === 2 ? 24 : 36);
+  const triggerLookahead = Math.max(hero.widthPx * 2.16, pixelSize === 2 ? 122 : 182);
+  const urgentThreshold = getHeroUrgentThresholdPx(hero.widthPx, pixelSize);
+  const rearClearMargin = pixelSize === 2 ? 14 : 18;
+  const preferredFrontMargin = Math.max(hero.widthPx * 1.18, pixelSize === 2 ? 68 : 100);
+  const strictFrontMargin = Math.max(hero.widthPx * 0.52, pixelSize === 2 ? 30 : 44);
 
   // Find closest approaching vehicle ahead in current lane
   let nearestAheadDist = Number.POSITIVE_INFINITY;
@@ -818,7 +841,7 @@ export function chooseHeroTargetLane(
     if (vRight > heroLeft - rearClearMargin && vLeft < heroRight + preferredFrontMargin) {
       otherPreferredClear = false;
     }
-    if (vRight > heroLeft - 14 && vLeft < heroRight + strictFrontMargin) {
+    if (vRight > heroLeft - 10 && vLeft < heroRight + strictFrontMargin) {
       otherStrictClear = false;
     }
     if (vRight > heroLeft - 6) {
@@ -837,7 +860,11 @@ export function chooseHeroTargetLane(
     };
   }
 
-  if (otherStrictClear && otherNearestAheadDist > nearestAheadDist + 24) {
+  if (
+    nearestAheadDist < urgentThreshold &&
+    otherStrictClear &&
+    otherNearestAheadDist > nearestAheadDist + 24
+  ) {
     return {
       targetLane: otherLane,
       urgent: true,
@@ -866,15 +893,16 @@ export function createTrafficSimulation(
   const px = layout.pixelSize;
   const heroWidthPx = getHeroWidthPx(px);
   const heroBaseX = layout.heroBaseX > 0 ? layout.heroBaseX : Math.round(width * 0.3);
+  const speedScale = getRoadSpeedScale(width);
 
   const sim: FooterTrafficSimulation = {
     viewportWidth: width,
     pixelSize: px,
-    worldScrollPx: STATIC_SCENE_TIME * ROAD_SPEED_CSS_PX_PER_SEC,
+    worldScrollPx: STATIC_SCENE_TIME * getRoadSpeedPxPerSec(width),
     simTime: STATIC_SCENE_TIME,
     rngState: seed | 0,
     nextVehicleId: 1,
-    spawnCooldown: 1.6,
+    spawnCooldown: 1.2,
     lastSpawnLane: 0,
     hero: {
       baseX: heroBaseX,
@@ -886,6 +914,7 @@ export function createTrafficSimulation(
       laneFrom: 1,
       laneChangeProgress: 1,
       laneChangeDuration: LANE_CHANGE_DURATION_SEC,
+      laneChangeDelayRemaining: 0,
       turnSignal: 0,
       lean: 0,
       wheelPhase: 0,
@@ -900,7 +929,7 @@ export function createTrafficSimulation(
     variant: number,
     lane: LaneIndex,
     x: number,
-    relSpeed: number
+    baseRelSpeed: number
   ): TrafficVehicle => ({
     id: sim.nextVehicleId++,
     kind,
@@ -908,8 +937,8 @@ export function createTrafficSimulation(
     lane,
     x,
     widthPx: getVehicleWidthPx(kind, px),
-    baseRelSpeed: relSpeed,
-    relSpeed,
+    baseRelSpeed,
+    relSpeed: baseRelSpeed * speedScale,
     wheelPhase: sim.nextVehicleId * 1.3,
   });
 
@@ -917,7 +946,7 @@ export function createTrafficSimulation(
   if (width >= MOBILE_BREAKPOINT) {
     const stagger = getMinOppositeLaneStaggerPx(px);
     const scooterLeftX = Math.max(72, Math.round(heroBaseX - stagger * 1.18));
-    const taxiAheadX = Math.round(heroBaseX + Math.max(255, stagger * 1.42));
+    const taxiAheadX = Math.round(heroBaseX + Math.max(295, stagger * 1.6));
     const busFarRightX = Math.round(
       taxiAheadX +
         getVehicleWidthPx('sedan', px) * 0.5 +
@@ -926,14 +955,14 @@ export function createTrafficSimulation(
     );
 
     sim.vehicles.push(
-      makeInitialVehicle('scooter', 0, 0, scooterLeftX, 45),
-      makeInitialVehicle('sedan', 2, 1, taxiAheadX, 51),
-      makeInitialVehicle('bus', 0, 0, busFarRightX, 58)
+      makeInitialVehicle('scooter', 0, 0, scooterLeftX, 60),
+      makeInitialVehicle('sedan', 2, 1, taxiAheadX, 69),
+      makeInitialVehicle('bus', 0, 0, busFarRightX, 79)
     );
     sim.lastSpawnLane = 0;
   } else {
     const stagger = getMinOppositeLaneStaggerPx(px);
-    const scooterAheadX = Math.round(heroBaseX + Math.max(136, stagger * 1.05));
+    const scooterAheadX = Math.round(heroBaseX + Math.max(148, stagger * 1.1));
     const taxiRightX = Math.round(
       scooterAheadX +
         getVehicleWidthPx('scooter', px) * 0.5 +
@@ -942,8 +971,8 @@ export function createTrafficSimulation(
     );
 
     sim.vehicles.push(
-      makeInitialVehicle('scooter', 1, 0, scooterAheadX, 45),
-      makeInitialVehicle('sedan', 2, 1, taxiRightX, 51)
+      makeInitialVehicle('scooter', 1, 0, scooterAheadX, 60),
+      makeInitialVehicle('sedan', 2, 1, taxiRightX, 69)
     );
     sim.lastSpawnLane = 1;
   }
@@ -1023,7 +1052,8 @@ function trySpawnTrafficVehicle(sim: FooterTrafficSimulation): boolean {
   const { kind, variant } = pickRandomVehicleKind(sim);
   const spec = VEHICLE_SPECS[kind];
   const widthPx = getVehicleWidthPx(kind, sim.pixelSize);
-  const relSpeed = spec.minRelSpeed + nextRand(sim) * (spec.maxRelSpeed - spec.minRelSpeed);
+  const baseRelSpeed = spec.minRelSpeed + nextRand(sim) * (spec.maxRelSpeed - spec.minRelSpeed);
+  const speedScale = getRoadSpeedScale(sim.viewportWidth);
 
   // Strongly alternate lanes (with occasional double-same-lane variation) so traffic
   // forms an authentic staggered Saigon corridor requiring rhythmic 2-lane weaving.
@@ -1040,8 +1070,8 @@ function trySpawnTrafficVehicle(sim: FooterTrafficSimulation): boolean {
       lane: targetLane,
       x: baseSpawnX,
       widthPx,
-      baseRelSpeed: relSpeed,
-      relSpeed,
+      baseRelSpeed,
+      relSpeed: baseRelSpeed * speedScale,
       wheelPhase: nextRand(sim) * Math.PI * 2,
     });
     sim.lastSpawnLane = targetLane;
@@ -1059,14 +1089,15 @@ function trySpawnTrafficVehicle(sim: FooterTrafficSimulation): boolean {
 function enforceTrafficSpacing(sim: FooterTrafficSimulation): void {
   const minSame = getMinSameLaneGapPx(sim.pixelSize);
   const minOpposite = getMinOppositeLaneStaggerPx(sim.pixelSize);
+  const speedScale = getRoadSpeedScale(sim.viewportWidth);
 
   // Sort vehicles left-to-right (smallest x first = further downstream / trailing in world)
   // Wait: vehicles move leftward (x decreases), so smaller x is further LEFT (exiting first).
   sim.vehicles.sort((a, b) => a.x - b.x);
 
-  // Reset to natural speeds before applying smooth spacing governor
+  // Reset to natural viewport-scaled speeds before applying smooth spacing governor
   for (const v of sim.vehicles) {
-    v.relSpeed = v.baseRelSpeed;
+    v.relSpeed = v.baseRelSpeed * speedScale;
   }
 
   // Forward pass (left to right): a trailing-on-screen vehicle (larger x) that
@@ -1083,7 +1114,10 @@ function enforceTrafficSpacing(sim: FooterTrafficSimulation): void {
       if (gap < cushion && rightVeh.relSpeed > leftVeh.relSpeed) {
         if (gap <= requiredGap) {
           // Match leftward speed (or slightly ease back) to strictly preserve stagger
-          rightVeh.relSpeed = Math.min(rightVeh.relSpeed, Math.max(24, leftVeh.relSpeed - 2));
+          rightVeh.relSpeed = Math.min(
+            rightVeh.relSpeed,
+            Math.max(24 * speedScale, leftVeh.relSpeed - 2 * speedScale)
+          );
         } else {
           const blend = (gap - requiredGap) / 42;
           const capped = leftVeh.relSpeed + (rightVeh.relSpeed - leftVeh.relSpeed) * blend;
@@ -1108,16 +1142,19 @@ export function stepTrafficSimulation(sim: FooterTrafficSimulation, rawDt: numbe
     const dt = Math.min(maxSubStep, remaining);
     remaining -= dt;
 
+    const speedScale = getRoadSpeedScale(sim.viewportWidth);
+    const roadSpeed = ROAD_SPEED_CSS_PX_PER_SEC * speedScale;
+
     sim.simTime += dt;
-    sim.worldScrollPx += ROAD_SPEED_CSS_PX_PER_SEC * dt;
+    sim.worldScrollPx += roadSpeed * dt;
 
     // 1. Apply spacing governor & advance all Saigon traffic vehicles leftward
     enforceTrafficSpacing(sim);
     for (const v of sim.vehicles) {
       v.x -= v.relSpeed * dt;
-      // Wheel spin reflects real world speed (ROAD_SPEED - relSpeed)
-      const worldSpeed = Math.max(18, ROAD_SPEED_CSS_PX_PER_SEC - v.relSpeed);
-      v.wheelPhase += worldSpeed * dt * 0.22;
+      // Wheel spin reflects real world speed (roadSpeed - relSpeed) without 60fps strobing
+      const worldSpeed = Math.max(24 * speedScale, roadSpeed - v.relSpeed);
+      v.wheelPhase += worldSpeed * dt * 0.2;
     }
 
     // Remove vehicles once cleanly past left edge
@@ -1128,56 +1165,105 @@ export function stepTrafficSimulation(sim: FooterTrafficSimulation, rawDt: numbe
     if (sim.spawnCooldown <= 0) {
       const spawned = trySpawnTrafficVehicle(sim);
       if (spawned) {
-        const baseInterval = sim.viewportWidth < MOBILE_BREAKPOINT ? 2.15 : 1.75;
-        sim.spawnCooldown = baseInterval + nextRand(sim) * 1.45;
+        const isMobile = sim.viewportWidth < MOBILE_BREAKPOINT;
+        const baseInterval = isMobile ? 1.3 : 1.05;
+        const jitter = isMobile ? 0.9 : 0.85;
+        sim.spawnCooldown = baseInterval + nextRand(sim) * jitter;
       } else {
-        sim.spawnCooldown = 0.35;
+        sim.spawnCooldown = 0.28;
       }
     }
 
     // 3. Smart Hero Motorbike 2-Lane Weaving Controller
     const hero = sim.hero;
-    hero.wheelPhase += ROAD_SPEED_CSS_PX_PER_SEC * dt * 0.28;
+    hero.wheelPhase += roadSpeed * dt * 0.2;
 
-    const decision = chooseHeroTargetLane(hero, sim.vehicles, sim.pixelSize);
     const isChangingLane = hero.laneChangeProgress < 1;
+    const wasPreSignaling = isChangingLane && hero.laneChangeDelayRemaining > 0;
+    const decision = chooseHeroTargetLane(hero, sim.vehicles, sim.pixelSize);
 
-    if (decision.targetLane !== hero.targetLane && (!isChangingLane || decision.urgent)) {
+    if (
+      !wasPreSignaling &&
+      decision.targetLane !== hero.targetLane &&
+      (!isChangingLane || decision.urgent)
+    ) {
       hero.laneFrom = hero.laneY;
       hero.targetLane = decision.targetLane;
       hero.laneChangeProgress = 0;
       hero.laneChangeDuration = decision.urgent
         ? URGENT_LANE_CHANGE_DURATION_SEC
         : LANE_CHANGE_DURATION_SEC;
+      hero.laneChangeDelayRemaining = decision.urgent ? 0 : LANE_CHANGE_PRE_SIGNAL_SEC;
       hero.turnSignal = decision.targetLane > hero.laneFrom ? 1 : -1;
       hero.laneChangeCount += 1;
     }
 
     if (hero.laneChangeProgress < 1) {
-      const prevLaneY = hero.laneY;
-      hero.laneChangeProgress = Math.min(
-        1,
-        hero.laneChangeProgress + dt / hero.laneChangeDuration
-      );
-      const eased = easeInOutCubic(hero.laneChangeProgress);
-      hero.laneY = hero.laneFrom + (hero.targetLane - hero.laneFrom) * eased;
-      const laneVel = (hero.laneY - prevLaneY) / Math.max(dt, 1e-4);
-      hero.lean = clamp(laneVel * 0.28, -1, 1);
+      let moveDt = dt;
 
-      if (hero.laneChangeProgress >= 1) {
-        hero.laneY = hero.targetLane;
-        hero.turnSignal = 0;
-        hero.lean = 0;
+      if (hero.laneChangeDelayRemaining > 0) {
+        // Skip remaining pre-signal immediately if an ahead obstacle in the origin lane gets close
+        const originLane = Math.round(hero.laneFrom);
+        const heroLeft = hero.x - hero.widthPx * 0.5;
+        const heroRight = hero.x + hero.widthPx * 0.5;
+        const urgentThreshold = getHeroUrgentThresholdPx(hero.widthPx, sim.pixelSize);
+        let originUrgent = false;
+
+        for (const v of sim.vehicles) {
+          if (v.lane !== originLane) continue;
+          const vLeft = v.x - v.widthPx * 0.5;
+          const vRight = v.x + v.widthPx * 0.5;
+          if (vRight > heroLeft - 6 && vLeft - heroRight < urgentThreshold) {
+            originUrgent = true;
+            break;
+          }
+        }
+
+        if (originUrgent) {
+          hero.laneChangeDelayRemaining = 0;
+          hero.laneChangeDuration = Math.min(
+            hero.laneChangeDuration,
+            URGENT_LANE_CHANGE_DURATION_SEC
+          );
+        } else {
+          const consumed = Math.min(hero.laneChangeDelayRemaining, moveDt);
+          hero.laneChangeDelayRemaining -= consumed;
+          moveDt -= consumed;
+        }
+      }
+
+      if (moveDt > 0) {
+        const prevLaneY = hero.laneY;
+        hero.laneChangeProgress = Math.min(
+          1,
+          hero.laneChangeProgress + moveDt / hero.laneChangeDuration
+        );
+        const eased = easeInOutCubic(hero.laneChangeProgress);
+        hero.laneY = hero.laneFrom + (hero.targetLane - hero.laneFrom) * eased;
+        const laneVel = (hero.laneY - prevLaneY) / Math.max(moveDt, 1e-4);
+        hero.lean = clamp(laneVel * 0.4, -1, 1);
+
+        if (hero.laneChangeProgress >= 1) {
+          hero.laneY = hero.targetLane;
+          hero.laneChangeDelayRemaining = 0;
+          hero.turnSignal = 0;
+          hero.lean = 0;
+        }
+      } else {
+        hero.laneY = hero.laneFrom;
+        hero.lean *= Math.max(0, 1 - dt * 12);
       }
     } else {
       hero.laneY = hero.targetLane;
+      hero.laneChangeDelayRemaining = 0;
       hero.turnSignal = 0;
       hero.lean *= Math.max(0, 1 - dt * 12);
     }
 
-    // Subtle throttle surge when weaving / overtaking past slower vehicles
-    hero.surging = decision.shouldSurge || hero.laneChangeProgress < 1;
-    let targetSurge = hero.surging ? 8 : Math.sin(sim.simTime * 1.15) * 3.5;
+    // Subtle throttle surge when gliding across lanes / overtaking past slower vehicles
+    const isPreSignaling = hero.laneChangeProgress < 1 && hero.laneChangeDelayRemaining > 0;
+    hero.surging = !isPreSignaling && (decision.shouldSurge || hero.laneChangeProgress < 1);
+    let targetSurge = hero.surging ? 10 : Math.sin(sim.simTime * 1.35) * 3.5;
 
     // Immediate safety fallback: never allow hero nose to clip an ahead vehicle
     const heroRightBase = hero.baseX + hero.widthPx * 0.5;
@@ -1331,7 +1417,7 @@ function drawSkyAndCelestials(
     return;
   }
 
-  // Light mode: warm soft dawn sun + slow drifting sculpted pixel clouds (0.08x)
+  // Light mode: warm soft dawn sun + slow drifting sculpted pixel clouds (0.055x)
   const sunX = Math.round(gridW * 0.8);
   const roofTopV = Math.round(layout.streetDrawY / pixelSize) + 6;
   const sunY = Math.max(10, roofTopV - 18);
@@ -2264,12 +2350,13 @@ function drawWindStreaks(
   const { width, roadTopY, roadActiveH, pixelSize } = layout;
   const [wr, wg, wb] = palette.windStreakRgb;
   const streakCount = width < MOBILE_BREAKPOINT ? 6 : 11;
+  const speedScale = getRoadSpeedScale(width);
   const speedBoost = sim.hero.surging ? 1.35 : 1.0;
 
   for (let i = 0; i < streakCount; i++) {
     const laneBandY = roadTopY + pixelSize * 2 + hash2(i, 71) * (roadActiveH - pixelSize * 5);
-    const speed = (185 + hash2(i, 83) * 110) * speedBoost;
-    const len = (5 + Math.floor(hash2(i, 97) * 9)) * pixelSize;
+    const speed = (265 + hash2(i, 83) * 150) * speedScale * speedBoost;
+    const len = (6 + Math.floor(hash2(i, 97) * 9)) * pixelSize;
     const span = width + len + 80;
     const rawX = width + 40 - posMod(sim.simTime * speed + hash2(i, 109) * span, span);
     const sx = Math.round(rawX / pixelSize) * pixelSize;
@@ -2577,10 +2664,10 @@ export function renderFooterPixelScene(
   }
   const worldScrollPx = sim.worldScrollPx;
 
-  // 1A) Base sky gradient + twinkling pixel stars/moon (Dark) or clouds (0.08x, Light)
+  // 1A) Base sky gradient + twinkling pixel stars/moon (Dark) or clouds (0.055x, Light)
   drawSkyAndCelestials(displayCtx, layout, palette, worldScrollPx, time);
 
-  // 1B) Seamless horizontally tiled distant HCMC–KL skyline (0.18x)
+  // 1B) Seamless horizontally tiled distant HCMC–KL skyline (0.125x)
   const skylineImg = getLoadedAsset(isDark ? 'skylineDark' : 'skylineLight');
   if (skylineImg) {
     drawTiledParallaxLayer(
