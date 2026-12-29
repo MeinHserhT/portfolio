@@ -199,9 +199,8 @@ export default function ProjectCaseStudyView({
             </header>
 
             <div className="py-10 sm:py-12 border-b border-[var(--border)]">
-              {study.imagePath ? (
+              {study.imagePath && study.imageAlt ? (
                 <ProjectPreviewFrame
-                  projectId={study.slug}
                   imagePath={study.imagePath}
                   alt={study.imageAlt}
                   title={study.title}

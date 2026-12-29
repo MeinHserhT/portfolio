@@ -17,11 +17,11 @@ import {
   REDUCED_MOTION_TIME_SCALE,
   ROAD_PARALLAX_FACTOR,
   ROAD_SPEED_CSS_PX_PER_SEC,
-  SKYLINE_BASELINE_V,
-  SKYLINE_HORIZON_V,
   SKYLINE_PARALLAX_FACTOR,
   STATIC_SCENE_TIME,
   URGENT_LANE_CHANGE_DURATION_SEC,
+  VEHICLE_SPECS,
+  WHEEL_SPIN_PHASE_PER_PX,
   WINDOW_ANCHORS,
   chooseHeroTargetLane,
   computeFooterParallaxLayout,
@@ -57,7 +57,7 @@ const MOBILE_METRICS: FooterSceneMetrics = {
   colophonTop: 562,
 };
 
-test('seamless parallax wrap offsets maintain 0.125x skyline vs 1.0x street/road ratio and wrap cleanly', () => {
+test('seamless parallax wrap offsets maintain 0.075x skyline vs 1.0x street/road ratio and wrap cleanly', () => {
   const tileW = 800;
   const scrollA = 420;
 
@@ -65,19 +65,40 @@ test('seamless parallax wrap offsets maintain 0.125x skyline vs 1.0x street/road
   const streetA = computeParallaxOffset(scrollA, MIDSTREET_PARALLAX_FACTOR, tileW);
   const roadA = computeParallaxOffset(scrollA, ROAD_PARALLAX_FACTOR, tileW);
 
-  assert.equal(ROAD_SPEED_CSS_PX_PER_SEC, 164);
+  assert.equal(ROAD_SPEED_CSS_PX_PER_SEC, 328);
   assert.equal(MOBILE_ROAD_SPEED_SCALE, 0.8);
-  assert.equal(getRoadSpeedPxPerSec(DESKTOP_METRICS.width), 164);
-  assert.ok(Math.abs(getRoadSpeedPxPerSec(MOBILE_METRICS.width) - 164 * 0.8) < 1e-6);
-  assert.equal(REDUCED_MOTION_TIME_SCALE, 0.3);
-  assert.equal(CLOUD_PARALLAX_FACTOR, 0.055);
-  assert.equal(SKYLINE_PARALLAX_FACTOR, 0.125);
+  assert.equal(getRoadSpeedPxPerSec(DESKTOP_METRICS.width), 328);
+  assert.ok(Math.abs(getRoadSpeedPxPerSec(MOBILE_METRICS.width) - 328 * 0.8) < 1e-6);
+  assert.equal(REDUCED_MOTION_TIME_SCALE, 0.15);
+  assert.ok(
+    REDUCED_MOTION_TIME_SCALE * ROAD_SPEED_CSS_PX_PER_SEC <= 55,
+    'reduced-motion effective road speed should stay gentle (<= 55 px/s)'
+  );
+  assert.equal(WHEEL_SPIN_PHASE_PER_PX, 0.115);
+  assert.ok(
+    ROAD_SPEED_CSS_PX_PER_SEC * (1 / 60) * WHEEL_SPIN_PHASE_PER_PX < 0.75,
+    'wheel spin step at 60fps should stay below 0.75 phase/frame to prevent 2-frame Nyquist strobing'
+  );
+  assert.equal(CLOUD_PARALLAX_FACTOR, 0.03);
+  assert.equal(SKYLINE_PARALLAX_FACTOR, 0.075);
   assert.equal(MIDSTREET_PARALLAX_FACTOR, 1.0);
-  assert.equal(LANE_CHANGE_DURATION_SEC, 0.54);
-  assert.equal(URGENT_LANE_CHANGE_DURATION_SEC, 0.38);
-  assert.equal(LANE_CHANGE_PRE_SIGNAL_SEC, 0.15);
+  assert.equal(LANE_CHANGE_DURATION_SEC, 0.46);
+  assert.equal(URGENT_LANE_CHANGE_DURATION_SEC, 0.32);
+  assert.equal(LANE_CHANGE_PRE_SIGNAL_SEC, 0.12);
+  assert.deepEqual(
+    [VEHICLE_SPECS.scooter.minRelSpeed, VEHICLE_SPECS.scooter.maxRelSpeed],
+    [90, 106]
+  );
+  assert.deepEqual(
+    [VEHICLE_SPECS.sedan.minRelSpeed, VEHICLE_SPECS.sedan.maxRelSpeed],
+    [102, 118]
+  );
+  assert.deepEqual(
+    [VEHICLE_SPECS.bus.minRelSpeed, VEHICLE_SPECS.bus.maxRelSpeed],
+    [118, 134]
+  );
   assert.equal(streetA, roadA);
-  assert.ok(Math.abs(skyA - scrollA * 0.125) < 1e-6);
+  assert.ok(Math.abs(skyA - scrollA * 0.075) < 1e-6);
   assert.ok(Math.abs(streetA - scrollA) < 1e-6);
 
   // Seamless periodic wrap across tile boundaries (both positive and negative inputs)
@@ -199,8 +220,8 @@ test('hero moto AI detects ahead traffic, pre-signals, smoothly switches lanes (
     lane: 1,
     x: 432 + 220,
     widthPx: 102,
-    baseRelSpeed: 69,
-    relSpeed: 69,
+    baseRelSpeed: 110,
+    relSpeed: 110,
     wheelPhase: 0,
   };
   const decision = chooseHeroTargetLane(simCheck.hero, [aheadBlocker], simCheck.pixelSize);
@@ -265,7 +286,7 @@ test('hero moto AI detects ahead traffic, pre-signals, smoothly switches lanes (
 });
 
 test('lane-change choreography pre-signals before gliding, skips delay when urgent, and keeps lateral speed well below forward speed', () => {
-  // 1) Proactive non-urgent lane change: turn signal leads lateral movement by ~0.15s
+  // 1) Proactive non-urgent lane change: turn signal leads lateral movement by ~0.12s
   const calmSim = createTrafficSimulation(DESKTOP_METRICS, 101);
   calmSim.spawnCooldown = 99;
   calmSim.vehicles = [
@@ -274,21 +295,21 @@ test('lane-change choreography pre-signals before gliding, skips delay when urge
       kind: 'sedan',
       variant: 2,
       lane: 1,
-      x: calmSim.hero.x + 220, // edge-to-edge ~127px: inside lookahead (182) and outside urgent (88)
+      x: calmSim.hero.x + 220, // edge-to-edge ~127px: inside lookahead (210) and outside urgent (80)
       widthPx: 102,
-      baseRelSpeed: 69,
-      relSpeed: 69,
+      baseRelSpeed: 110,
+      relSpeed: 110,
       wheelPhase: 0,
     },
   ];
 
-  // After 0.08s (< 0.15s pre-signal), blinker is active while bike remains in lane 1
+  // After 0.08s (< 0.12s pre-signal), blinker is active while bike remains in lane 1
   stepTrafficSimulation(calmSim, 0.08);
   assert.equal(calmSim.hero.turnSignal, -1, 'blinker should activate immediately toward upper lane');
   assert.equal(calmSim.hero.laneY, 1, 'bike should hold lane during pre-signal beat');
   assert.ok(calmSim.hero.laneChangeDelayRemaining > 0);
 
-  // After another 0.25s (total 0.33s: 0.18s into 0.54s glide), bike is gliding smoothly mid-lane
+  // After another 0.25s (total 0.33s: 0.21s into 0.46s glide), bike is gliding smoothly mid-lane
   stepTrafficSimulation(calmSim, 0.25);
   assert.ok(
     calmSim.hero.laneY > 0.1 && calmSim.hero.laneY < 0.9,
@@ -309,10 +330,10 @@ test('lane-change choreography pre-signals before gliding, skips delay when urge
       kind: 'sedan',
       variant: 0,
       lane: 1,
-      x: urgentSim.hero.x + 150, // edge-to-edge ~57px: inside urgentThreshold (88)
+      x: urgentSim.hero.x + 150, // edge-to-edge ~57px: inside urgentThreshold (80)
       widthPx: 102,
-      baseRelSpeed: 69,
-      relSpeed: 69,
+      baseRelSpeed: 110,
+      relSpeed: 110,
       wheelPhase: 0,
     },
   ];
@@ -373,8 +394,10 @@ test('sortVehiclesByDepth strictly orders upper-lane vehicles behind weaving her
 });
 
 test('theme palettes, 4-layer seamless asset URLs, anchors, and SSR-safe loader remain consistent', () => {
-  assert.equal(DARK_FOOTER_PALETTE.bg, '#0B0E11');
-  assert.equal(LIGHT_FOOTER_PALETTE.bg, '#F7F8FA');
+  assert.deepEqual(DARK_FOOTER_PALETTE.bgRgb, [11, 14, 17]);
+  assert.deepEqual(LIGHT_FOOTER_PALETTE.bgRgb, [247, 248, 250]);
+  assert.equal(DARK_FOOTER_PALETTE.skyStops[0], '#0B0E11');
+  assert.equal(LIGHT_FOOTER_PALETTE.skyStops[0], '#F7F8FA');
   assert.equal(DARK_FOOTER_PALETTE.motoPrimary, '#E84A27');
   assert.equal(LIGHT_FOOTER_PALETTE.motoPrimary, '#C43414');
   assert.equal(FOOTER_TILE_WIDTH, 640);
@@ -399,7 +422,6 @@ test('theme palettes, 4-layer seamless asset URLs, anchors, and SSR-safe loader 
     assert.ok(lamp.radius > 0 && lamp.radius < 0.25);
   }
   assert.ok(LAMP_POOL_V < CURB_V && CURB_V <= 1);
-  assert.ok(SKYLINE_HORIZON_V > 0.5 && SKYLINE_HORIZON_V < SKYLINE_BASELINE_V && SKYLINE_BASELINE_V < 1);
   for (const win of WINDOW_ANCHORS) {
     assert.ok(win.u >= 0 && win.u + win.w <= 1);
     assert.ok(win.v >= 0 && win.v + win.h <= 1);

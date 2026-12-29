@@ -45,7 +45,6 @@ export default function ExperienceSection() {
           title={title}
           description={description}
           stacked
-          className="mb-0 sm:mb-0"
         />
 
         <div className="print:hidden shrink-0">

@@ -165,10 +165,6 @@ export default function FooterPixelScene({
       }
     };
 
-    const onVisibilityChange = () => {
-      syncPlayback();
-    };
-
     const onMotionChange = (event: MediaQueryListEvent) => {
       reducedMotion = event.matches;
       syncPlayback();
@@ -208,7 +204,7 @@ export default function FooterPixelScene({
     }
 
     window.addEventListener('resize', onResize, { passive: true });
-    document.addEventListener('visibilitychange', onVisibilityChange);
+    document.addEventListener('visibilitychange', syncPlayback);
     motionQuery.addEventListener('change', onMotionChange);
 
     if (typeof document !== 'undefined' && document.fonts?.ready) {
@@ -238,7 +234,7 @@ export default function FooterPixelScene({
       resizeObserver?.disconnect();
       intersectionObserver?.disconnect();
       window.removeEventListener('resize', onResize);
-      document.removeEventListener('visibilitychange', onVisibilityChange);
+      document.removeEventListener('visibilitychange', syncPlayback);
       motionQuery.removeEventListener('change', onMotionChange);
     };
   }, [footerRef, contactGridRef, colophonRef]);

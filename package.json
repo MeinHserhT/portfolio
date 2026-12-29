@@ -12,12 +12,9 @@
     "clean": "next clean"
   },
   "dependencies": {
-    "clsx": "^2.1.1",
     "next": "^15.4.9",
-    "postcss": "^8.5.6",
     "react": "^19.2.1",
-    "react-dom": "^19.2.1",
-    "tailwind-merge": "^3.3.1"
+    "react-dom": "^19.2.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "4.1.11",
@@ -26,6 +23,7 @@
     "@types/react-dom": "^19",
     "eslint": "9.39.1",
     "eslint-config-next": "16.0.8",
+    "postcss": "^8.5.6",
     "tailwindcss": "4.1.11",
     "typescript": "5.9.3"
   }

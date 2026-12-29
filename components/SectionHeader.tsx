@@ -1,12 +1,10 @@
 import React from 'react';
-import { cn } from '@/lib/utils';
 
 interface SectionHeaderProps {
   id: string;
   title: string;
   description?: string;
   stacked?: boolean;
-  className?: string;
 }
 
 export default function SectionHeader({
@@ -14,15 +12,12 @@ export default function SectionHeader({
   title,
   description,
   stacked = false,
-  className,
 }: SectionHeaderProps) {
   return (
     <div
-      className={cn(
-        'reveal flex flex-col gap-4 mb-10 sm:mb-14',
-        !stacked && 'lg:flex-row lg:items-end lg:justify-between lg:gap-12',
-        className
-      )}
+      className={`reveal flex flex-col gap-4${
+        stacked ? '' : ' mb-10 sm:mb-14 lg:flex-row lg:items-end lg:justify-between lg:gap-12'
+      }`}
     >
       <div className="min-w-0 max-w-[34ch]">
         <h2
@@ -39,10 +34,9 @@ export default function SectionHeader({
 
       {description && (
         <p
-          className={cn(
-            'text-[length:var(--text-body)] leading-[1.6] text-[var(--ink-secondary)] max-w-[58ch]',
-            !stacked && 'lg:max-w-[44ch]'
-          )}
+          className={`text-[length:var(--text-body)] leading-[1.6] text-[var(--ink-secondary)] max-w-[58ch]${
+            stacked ? '' : ' lg:max-w-[44ch]'
+          }`}
         >
           {description}
         </p>

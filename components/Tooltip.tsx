@@ -87,7 +87,7 @@ export function TooltipProvider({
 
 interface TooltipProps {
   content: string;
-  side?: 'top' | 'bottom' | 'left';
+  side?: 'bottom' | 'left';
   align?: 'center' | 'end';
   children: React.ReactElement<React.HTMLAttributes<HTMLElement>>;
 }
@@ -97,13 +97,11 @@ function getPositionClasses(
   align: NonNullable<TooltipProps['align']>
 ): string {
   if (side === 'left') return 'right-full top-1/2 -translate-y-1/2 mr-2.5';
-  const vertical = side === 'top' ? 'bottom-full mb-2' : 'top-full mt-2';
   const horizontal = align === 'end' ? 'right-0' : 'left-1/2 -translate-x-1/2';
-  return `${vertical} ${horizontal}`;
+  return `top-full mt-2 ${horizontal}`;
 }
 
 const CLOSED_OFFSET_CLASS: Record<NonNullable<TooltipProps['side']>, string> = {
-  top: 'translate-y-1',
   bottom: '-translate-y-1',
   left: 'translate-x-1',
 };

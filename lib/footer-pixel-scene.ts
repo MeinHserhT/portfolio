@@ -3,8 +3,8 @@
    a brisk Saigon–Kuala Lumpur evening/morning ride in Dark and Light themes.
 
    Layers (back to front):
-   1. Sky gradient, pixel stars/moon (Dark) or drifting clouds (0.055x, Light),
-      and seamless horizontally tiled distant HCMC–KL skyline (0.125x:
+   1. Sky gradient, pixel stars/moon (Dark) or drifting clouds (0.03x, Light),
+      and seamless horizontally tiled distant HCMC–KL skyline (0.075x:
       Bitexco, Landmark 81, Petronas Twin Towers).
    2. Seamless horizontally tiled Saigon colonial street, trees, lamps, and
       patterned grey sidewalk locked to road speed (1.0x), with lockstep
@@ -21,7 +21,6 @@
 
 export interface FooterPixelPalette {
   isDark: boolean;
-  bg: string;
   bgRgb: readonly [number, number, number];
   scrimAlpha: number;
   skylineScrimAlpha: number;
@@ -90,7 +89,6 @@ export interface FooterPixelPalette {
 
 export const DARK_FOOTER_PALETTE: FooterPixelPalette = {
   isDark: true,
-  bg: '#0B0E11',
   bgRgb: [11, 14, 17],
   scrimAlpha: 0.8,
   skylineScrimAlpha: 0.5,
@@ -159,7 +157,6 @@ export const DARK_FOOTER_PALETTE: FooterPixelPalette = {
 
 export const LIGHT_FOOTER_PALETTE: FooterPixelPalette = {
   isDark: false,
-  bg: '#F7F8FA',
   bgRgb: [247, 248, 250],
   scrimAlpha: 0.89,
   skylineScrimAlpha: 0.56,
@@ -254,11 +251,9 @@ export interface FooterParallaxLayout {
   safeContactBottom: number;
   safeColophonTop: number;
   corridorH: number;
-  streetScale: number;
   streetTileW: number;
   streetTileH: number;
   streetDrawY: number;
-  skylineScale: number;
   skylineTileW: number;
   skylineTileH: number;
   skylineDrawY: number;
@@ -279,24 +274,21 @@ export const FOOTER_SCENE_ASSETS = {
 export const FOOTER_TILE_WIDTH = 640;
 export const FOOTER_TILE_HEIGHT = 180;
 
-// Energetic Saigon cruising pace (CSS px/s for street & 2-lane asphalt road on desktop)
-export const ROAD_SPEED_CSS_PX_PER_SEC = 164;
+// Brisk Saigon cruising pace (CSS px/s for street & 2-lane asphalt road on desktop)
+export const ROAD_SPEED_CSS_PX_PER_SEC = 328;
 export const MOBILE_ROAD_SPEED_SCALE = 0.8;
-export const CLOUD_PARALLAX_FACTOR = 0.055;
-export const SKYLINE_PARALLAX_FACTOR = 0.125;
+export const CLOUD_PARALLAX_FACTOR = 0.03;
+export const SKYLINE_PARALLAX_FACTOR = 0.075;
 export const MIDSTREET_PARALLAX_FACTOR = 1.0;
 export const ROAD_PARALLAX_FACTOR = 1.0;
-export const REDUCED_MOTION_TIME_SCALE = 0.3;
+export const REDUCED_MOTION_TIME_SCALE = 0.15;
+// Keeps 2-frame wheel spoke toggle below the 60fps Nyquist strobing limit (~0.63 phase/frame)
+export const WHEEL_SPIN_PHASE_PER_PX = 0.115;
 
 // Composed static timestamp for first-frame / paused display
 export const STATIC_SCENE_TIME = 18.4;
 
-// Exact measured normalized coordinates on 640x180 seamless tiles:
-// footer-skyline-*.webp (art-skyline) & footer-midstreet-*.webp (art-midstreet)
-export const SKYLINE_TOP_V = 0.0333;
-export const SKYLINE_HORIZON_V = 0.8111;
-export const SKYLINE_BASELINE_V = 0.9111;
-
+// Exact measured normalized coordinates on 640x180 seamless midstreet tiles
 export const CURB_V = 0.9944;
 export const LAMP_POOL_V = 0.9333;
 export const CROSSWALK_TILE_U = 0.435;
@@ -508,11 +500,9 @@ export function computeFooterParallaxLayout(
       safeContactBottom: 0,
       safeColophonTop: 0,
       corridorH: 0,
-      streetScale: 1,
       streetTileW: FOOTER_TILE_WIDTH,
       streetTileH: FOOTER_TILE_HEIGHT,
       streetDrawY: 0,
-      skylineScale: 1,
       skylineTileW: FOOTER_TILE_WIDTH,
       skylineTileH: FOOTER_TILE_HEIGHT,
       skylineDrawY: 0,
@@ -540,15 +530,13 @@ export function computeFooterParallaxLayout(
   const lane1Y = Math.round((roadTopY + roadActiveH * 0.83) / pixelSize) * pixelSize;
 
   // Seamless Saigon colonial street tile (native 640x180 = 2x virtual pixels) anchored cleanly at roadTopY via CURB_V
-  const streetScale = 1.0;
-  const streetTileW = Math.round(FOOTER_TILE_WIDTH * streetScale);
-  const streetTileH = Math.round(FOOTER_TILE_HEIGHT * streetScale);
+  const streetTileW = FOOTER_TILE_WIDTH;
+  const streetTileH = FOOTER_TILE_HEIGHT;
   const streetDrawY = Math.round(roadTopY - streetTileH * CURB_V);
 
   // Seamless HCMC–KL distant skyline (native 640x180) anchored right behind the colonial shophouse rooftops
-  const skylineScale = 1.0;
-  const skylineTileW = Math.round(FOOTER_TILE_WIDTH * skylineScale);
-  const skylineTileH = Math.round(FOOTER_TILE_HEIGHT * skylineScale);
+  const skylineTileW = FOOTER_TILE_WIDTH;
+  const skylineTileH = FOOTER_TILE_HEIGHT;
   const skylineBaseY = streetDrawY + Math.round(streetTileH * 0.56);
   const skylineDrawY = Math.round(skylineBaseY - skylineTileH);
 
@@ -562,11 +550,9 @@ export function computeFooterParallaxLayout(
     safeContactBottom,
     safeColophonTop,
     corridorH,
-    streetScale,
     streetTileW,
     streetTileH,
     streetDrawY,
-    skylineScale,
     skylineTileW,
     skylineTileH,
     skylineDrawY,
@@ -602,22 +588,22 @@ export const VEHICLE_SPECS: Readonly<Record<TrafficVehicleKind, VehicleSpriteSpe
     widthVpx: 20,
     heightVpx: 14,
     anchorYOffsetVpx: 13,
-    minRelSpeed: 56,
-    maxRelSpeed: 66,
+    minRelSpeed: 90,
+    maxRelSpeed: 106,
   },
   sedan: {
     widthVpx: 34,
     heightVpx: 15,
     anchorYOffsetVpx: 14,
-    minRelSpeed: 64,
-    maxRelSpeed: 74,
+    minRelSpeed: 102,
+    maxRelSpeed: 118,
   },
   bus: {
     widthVpx: 54,
     heightVpx: 21,
     anchorYOffsetVpx: 20,
-    minRelSpeed: 74,
-    maxRelSpeed: 84,
+    minRelSpeed: 118,
+    maxRelSpeed: 134,
   },
 };
 
@@ -679,9 +665,9 @@ export interface DepthSortableEntity {
 }
 
 const DEFAULT_SIM_SEED = 0x51a1904b;
-export const LANE_CHANGE_DURATION_SEC = 0.54;
-export const URGENT_LANE_CHANGE_DURATION_SEC = 0.38;
-export const LANE_CHANGE_PRE_SIGNAL_SEC = 0.15;
+export const LANE_CHANGE_DURATION_SEC = 0.46;
+export const URGENT_LANE_CHANGE_DURATION_SEC = 0.32;
+export const LANE_CHANGE_PRE_SIGNAL_SEC = 0.12;
 
 function nextRand(sim: FooterTrafficSimulation): number {
   // Mulberry32 deterministic PRNG
@@ -775,7 +761,7 @@ export function hasHeroCollision(sim: FooterTrafficSimulation): boolean {
 }
 
 function getHeroUrgentThresholdPx(heroWidthPx: number, pixelSize: number): number {
-  return Math.max(heroWidthPx * 0.82, pixelSize === 2 ? 46 : 68);
+  return Math.max(heroWidthPx * 0.95, pixelSize === 2 ? 54 : 80);
 }
 
 /**
@@ -794,7 +780,7 @@ export function chooseHeroTargetLane(
   const heroLeft = hero.x - hero.widthPx * 0.5;
   const heroRight = hero.x + hero.widthPx * 0.5;
 
-  const triggerLookahead = Math.max(hero.widthPx * 2.16, pixelSize === 2 ? 122 : 182);
+  const triggerLookahead = Math.max(hero.widthPx * 2.5, pixelSize === 2 ? 140 : 210);
   const urgentThreshold = getHeroUrgentThresholdPx(hero.widthPx, pixelSize);
   const rearClearMargin = pixelSize === 2 ? 14 : 18;
   const preferredFrontMargin = Math.max(hero.widthPx * 1.18, pixelSize === 2 ? 68 : 100);
@@ -902,7 +888,7 @@ export function createTrafficSimulation(
     simTime: STATIC_SCENE_TIME,
     rngState: seed | 0,
     nextVehicleId: 1,
-    spawnCooldown: 1.2,
+    spawnCooldown: 0.9,
     lastSpawnLane: 0,
     hero: {
       baseX: heroBaseX,
@@ -955,9 +941,9 @@ export function createTrafficSimulation(
     );
 
     sim.vehicles.push(
-      makeInitialVehicle('scooter', 0, 0, scooterLeftX, 60),
-      makeInitialVehicle('sedan', 2, 1, taxiAheadX, 69),
-      makeInitialVehicle('bus', 0, 0, busFarRightX, 79)
+      makeInitialVehicle('scooter', 0, 0, scooterLeftX, 96),
+      makeInitialVehicle('sedan', 2, 1, taxiAheadX, 110),
+      makeInitialVehicle('bus', 0, 0, busFarRightX, 126)
     );
     sim.lastSpawnLane = 0;
   } else {
@@ -971,8 +957,8 @@ export function createTrafficSimulation(
     );
 
     sim.vehicles.push(
-      makeInitialVehicle('scooter', 1, 0, scooterAheadX, 60),
-      makeInitialVehicle('sedan', 2, 1, taxiRightX, 69)
+      makeInitialVehicle('scooter', 1, 0, scooterAheadX, 96),
+      makeInitialVehicle('sedan', 2, 1, taxiRightX, 110)
     );
     sim.lastSpawnLane = 1;
   }
@@ -990,6 +976,13 @@ export function syncTrafficSimulationViewport(
 ): void {
   const layout = computeFooterParallaxLayout(metrics);
   if (layout.width <= 0) return;
+  if (
+    sim.viewportWidth === layout.width &&
+    sim.pixelSize === layout.pixelSize &&
+    sim.hero.baseX === layout.heroBaseX
+  ) {
+    return;
+  }
 
   const prevBaseX = sim.hero.baseX;
   sim.viewportWidth = layout.width;
@@ -1154,7 +1147,7 @@ export function stepTrafficSimulation(sim: FooterTrafficSimulation, rawDt: numbe
       v.x -= v.relSpeed * dt;
       // Wheel spin reflects real world speed (roadSpeed - relSpeed) without 60fps strobing
       const worldSpeed = Math.max(24 * speedScale, roadSpeed - v.relSpeed);
-      v.wheelPhase += worldSpeed * dt * 0.2;
+      v.wheelPhase += worldSpeed * dt * WHEEL_SPIN_PHASE_PER_PX;
     }
 
     // Remove vehicles once cleanly past left edge
@@ -1166,8 +1159,8 @@ export function stepTrafficSimulation(sim: FooterTrafficSimulation, rawDt: numbe
       const spawned = trySpawnTrafficVehicle(sim);
       if (spawned) {
         const isMobile = sim.viewportWidth < MOBILE_BREAKPOINT;
-        const baseInterval = isMobile ? 1.3 : 1.05;
-        const jitter = isMobile ? 0.9 : 0.85;
+        const baseInterval = isMobile ? 0.95 : 0.78;
+        const jitter = isMobile ? 0.65 : 0.58;
         sim.spawnCooldown = baseInterval + nextRand(sim) * jitter;
       } else {
         sim.spawnCooldown = 0.28;
@@ -1176,7 +1169,7 @@ export function stepTrafficSimulation(sim: FooterTrafficSimulation, rawDt: numbe
 
     // 3. Smart Hero Motorbike 2-Lane Weaving Controller
     const hero = sim.hero;
-    hero.wheelPhase += roadSpeed * dt * 0.2;
+    hero.wheelPhase += roadSpeed * dt * WHEEL_SPIN_PHASE_PER_PX;
 
     const isChangingLane = hero.laneChangeProgress < 1;
     const wasPreSignaling = isChangingLane && hero.laneChangeDelayRemaining > 0;
@@ -1417,7 +1410,7 @@ function drawSkyAndCelestials(
     return;
   }
 
-  // Light mode: warm soft dawn sun + slow drifting sculpted pixel clouds (0.055x)
+  // Light mode: warm soft dawn sun + slow drifting sculpted pixel clouds (0.03x)
   const sunX = Math.round(gridW * 0.8);
   const roofTopV = Math.round(layout.streetDrawY / pixelSize) + 6;
   const sunY = Math.max(10, roofTopV - 18);
@@ -1492,8 +1485,8 @@ function drawDarkSidewalkAndWindowFx(
   worldScrollPx: number,
   time: number
 ) {
-  const { width, streetTileW, streetTileH, streetDrawY, streetScale } = layout;
-  const step = Math.max(2, Math.round(streetScale * 2));
+  const { width, streetTileW, streetTileH, streetDrawY } = layout;
+  const step = 2;
   const [lr, lg, lb] = palette.lampGlowRgb;
   const [cr, cg, cb] = palette.lampCoreRgb;
   const [wr, wg, wb] = palette.windowGlowRgb;
@@ -1588,8 +1581,8 @@ function drawDarkLampHalos(
   worldScrollPx: number,
   time: number
 ) {
-  const { width, height, streetTileW, streetTileH, streetDrawY, streetScale } = layout;
-  const step = Math.max(2, Math.round(streetScale * 2));
+  const { width, height, streetTileW, streetTileH, streetDrawY } = layout;
+  const step = 2;
   const [lr, lg, lb] = palette.lampGlowRgb;
   const [cr, cg, cb] = palette.lampCoreRgb;
 
@@ -2350,21 +2343,22 @@ function drawWindStreaks(
   const { width, roadTopY, roadActiveH, pixelSize } = layout;
   const [wr, wg, wb] = palette.windStreakRgb;
   const streakCount = width < MOBILE_BREAKPOINT ? 6 : 11;
-  const speedScale = getRoadSpeedScale(width);
-  const speedBoost = sim.hero.surging ? 1.35 : 1.0;
+  const surgeLenBonus = sim.hero.surging ? 2 * pixelSize : 0;
+  const surgeAlpha = sim.hero.surging ? 1.18 : 1.0;
 
   for (let i = 0; i < streakCount; i++) {
     const laneBandY = roadTopY + pixelSize * 2 + hash2(i, 71) * (roadActiveH - pixelSize * 5);
-    const speed = (265 + hash2(i, 83) * 150) * speedScale * speedBoost;
-    const len = (6 + Math.floor(hash2(i, 97) * 9)) * pixelSize;
-    const span = width + len + 80;
-    const rawX = width + 40 - posMod(sim.simTime * speed + hash2(i, 109) * span, span);
+    const speedFactor = 1.65 + hash2(i, 83) * 0.8;
+    const baseLen = (7 + Math.floor(hash2(i, 97) * 9)) * pixelSize;
+    const len = baseLen + surgeLenBonus;
+    const span = width + baseLen + 2 * pixelSize + 80;
+    const rawX = width + 40 - posMod(sim.worldScrollPx * speedFactor + hash2(i, 109) * span, span);
     const sx = Math.round(rawX / pixelSize) * pixelSize;
     const sy = Math.round(laneBandY / pixelSize) * pixelSize;
 
     // Emphasize speed lines near the overtaking hero motorbike
     const nearHero = Math.abs(sx - sim.hero.x) < 160 ? 1.45 : 0.8;
-    const baseAlpha = (palette.isDark ? 0.14 : 0.24) * nearHero;
+    const baseAlpha = (palette.isDark ? 0.14 : 0.24) * nearHero * surgeAlpha;
     ctx.fillStyle = `rgba(${wr}, ${wg}, ${wb}, ${Math.min(0.42, baseAlpha).toFixed(3)})`;
     ctx.fillRect(sx, sy, len, Math.max(1, Math.round(pixelSize * 0.5)));
   }
@@ -2664,10 +2658,10 @@ export function renderFooterPixelScene(
   }
   const worldScrollPx = sim.worldScrollPx;
 
-  // 1A) Base sky gradient + twinkling pixel stars/moon (Dark) or clouds (0.055x, Light)
+  // 1A) Base sky gradient + twinkling pixel stars/moon (Dark) or clouds (0.03x, Light)
   drawSkyAndCelestials(displayCtx, layout, palette, worldScrollPx, time);
 
-  // 1B) Seamless horizontally tiled distant HCMC–KL skyline (0.125x)
+  // 1B) Seamless horizontally tiled distant HCMC–KL skyline (0.075x)
   const skylineImg = getLoadedAsset(isDark ? 'skylineDark' : 'skylineLight');
   if (skylineImg) {
     drawTiledParallaxLayer(

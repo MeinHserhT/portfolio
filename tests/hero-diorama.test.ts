@@ -13,31 +13,25 @@ import {
   isEmissiveColor,
   loadDioramaAsset,
   pickAsciiGlyphIndex,
+  pickNextHeroField,
   sampleDioramaGrid,
   sampleRgbaIntoDioramaGrid,
   type GridGeometry,
 } from '../lib/hero-diorama-assets.ts';
-import {
-  HERO_FIELDS,
-  HERO_FIELD_ASPECT,
-  pickNextHeroField,
-} from '../lib/hero-fields.ts';
 
 function rec709Lum(r: number, g: number, b: number): number {
   return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
 }
 
-test('HERO_FIELDS exposes the 4 Saigon diorama definitions with 1:1 aspect and WebP paths', () => {
-  assert.equal(HERO_FIELD_ASPECT, 1);
+test('HERO_DIORAMAS exposes the 4 Saigon diorama definitions with 1:1 aspect and WebP paths', () => {
   assert.equal(HERO_DIORAMA_ASPECT, 1);
-  assert.equal(HERO_FIELDS.length, 4);
   assert.equal(HERO_DIORAMAS.length, 4);
 
-  const ids = HERO_FIELDS.map((field) => field.id);
+  const ids = HERO_DIORAMAS.map((diorama) => diorama.id);
   assert.deepEqual(ids, ['badminton', 'coding', 'cycling', 'coffee']);
 
-  for (const field of HERO_FIELDS) {
-    assert.equal(field.src, `/assets/pixel-scenes/hero-${field.id}.webp`);
+  for (const diorama of HERO_DIORAMAS) {
+    assert.equal(diorama.src, `/assets/pixel-scenes/hero-${diorama.id}.webp`);
   }
 });
 
@@ -57,7 +51,7 @@ test('pickNextHeroField never repeats consecutive scenes and visits all 4 within
     const { nextIndex, nextBag } = pickNextHeroField(
       current,
       bag,
-      HERO_FIELDS.length,
+      HERO_DIORAMAS.length,
       rng
     );
     assert.deepEqual(bag, bagSnapshot, 'pickNextHeroField must not mutate caller bag');
@@ -73,11 +67,11 @@ test('pickNextHeroField never repeats consecutive scenes and visits all 4 within
     const { nextIndex, nextBag } = pickNextHeroField(
       current,
       bag,
-      HERO_FIELDS.length,
+      HERO_DIORAMAS.length,
       rng
     );
     assert.notEqual(nextIndex, current);
-    assert.ok(nextIndex >= 0 && nextIndex < HERO_FIELDS.length);
+    assert.ok(nextIndex >= 0 && nextIndex < HERO_DIORAMAS.length);
     current = nextIndex;
     bag = nextBag;
   }

@@ -14,9 +14,7 @@ export default function MotionShell({
 }) {
   return (
     <LanguageProvider initialLocale={initialLocale}>
-      <TooltipProvider delayDuration={320} skipDelayDuration={450}>
-        {children}
-      </TooltipProvider>
+      <TooltipProvider>{children}</TooltipProvider>
     </LanguageProvider>
   );
 }

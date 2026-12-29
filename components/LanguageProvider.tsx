@@ -11,14 +11,12 @@ import { PORTFOLIO_COPY, type Locale, type PortfolioContent } from '@/lib/portfo
 
 interface LanguageContextValue {
   locale: Locale;
-  setLocale: (locale: Locale) => void;
   toggleLocale: () => void;
   copy: PortfolioContent;
 }
 
 const LanguageContext = createContext<LanguageContextValue>({
   locale: 'en',
-  setLocale: () => {},
   toggleLocale: () => {},
   copy: PORTFOLIO_COPY.en,
 });
@@ -39,26 +37,18 @@ export function LanguageProvider({
     document.documentElement.lang = locale;
   }, [locale]);
 
-  const setLocale = useCallback(
-    (next: Locale) => {
-      if (next === locale) return;
-      const currentPath = pathname || getHomePath(locale);
-      const nextPath = switchLocalePath(currentPath, next);
-      const hash = typeof window !== 'undefined' ? window.location.hash : '';
-      router.push(`${nextPath}${hash}`, { scroll: false });
-    },
-    [locale, pathname, router]
-  );
-
   const toggleLocale = useCallback(() => {
-    setLocale(locale === 'en' ? 'vi' : 'en');
-  }, [locale, setLocale]);
+    const next: Locale = locale === 'en' ? 'vi' : 'en';
+    const currentPath = pathname || getHomePath(locale);
+    const nextPath = switchLocalePath(currentPath, next);
+    const hash = typeof window !== 'undefined' ? window.location.hash : '';
+    router.push(`${nextPath}${hash}`, { scroll: false });
+  }, [locale, pathname, router]);
 
   return (
     <LanguageContext.Provider
       value={{
         locale,
-        setLocale,
         toggleLocale,
         copy: PORTFOLIO_COPY[locale],
       }}
