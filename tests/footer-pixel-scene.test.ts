@@ -57,7 +57,7 @@ const MOBILE_METRICS: FooterSceneMetrics = {
   colophonTop: 562,
 };
 
-test('seamless parallax wrap offsets maintain 0.075x skyline vs 1.0x street/road ratio and wrap cleanly', () => {
+test('seamless parallax wrap offsets maintain 0.045x skyline vs 1.0x street/road ratio and wrap cleanly', () => {
   const tileW = 800;
   const scrollA = 420;
 
@@ -65,40 +65,40 @@ test('seamless parallax wrap offsets maintain 0.075x skyline vs 1.0x street/road
   const streetA = computeParallaxOffset(scrollA, MIDSTREET_PARALLAX_FACTOR, tileW);
   const roadA = computeParallaxOffset(scrollA, ROAD_PARALLAX_FACTOR, tileW);
 
-  assert.equal(ROAD_SPEED_CSS_PX_PER_SEC, 328);
+  assert.equal(ROAD_SPEED_CSS_PX_PER_SEC, 656);
   assert.equal(MOBILE_ROAD_SPEED_SCALE, 0.8);
-  assert.equal(getRoadSpeedPxPerSec(DESKTOP_METRICS.width), 328);
-  assert.ok(Math.abs(getRoadSpeedPxPerSec(MOBILE_METRICS.width) - 328 * 0.8) < 1e-6);
-  assert.equal(REDUCED_MOTION_TIME_SCALE, 0.15);
+  assert.equal(getRoadSpeedPxPerSec(DESKTOP_METRICS.width), 656);
+  assert.ok(Math.abs(getRoadSpeedPxPerSec(MOBILE_METRICS.width) - 656 * 0.8) < 1e-6);
+  assert.equal(REDUCED_MOTION_TIME_SCALE, 0.075);
   assert.ok(
     REDUCED_MOTION_TIME_SCALE * ROAD_SPEED_CSS_PX_PER_SEC <= 55,
     'reduced-motion effective road speed should stay gentle (<= 55 px/s)'
   );
-  assert.equal(WHEEL_SPIN_PHASE_PER_PX, 0.115);
+  assert.equal(WHEEL_SPIN_PHASE_PER_PX, 0.06);
   assert.ok(
     ROAD_SPEED_CSS_PX_PER_SEC * (1 / 60) * WHEEL_SPIN_PHASE_PER_PX < 0.75,
     'wheel spin step at 60fps should stay below 0.75 phase/frame to prevent 2-frame Nyquist strobing'
   );
-  assert.equal(CLOUD_PARALLAX_FACTOR, 0.03);
-  assert.equal(SKYLINE_PARALLAX_FACTOR, 0.075);
+  assert.equal(CLOUD_PARALLAX_FACTOR, 0.018);
+  assert.equal(SKYLINE_PARALLAX_FACTOR, 0.045);
   assert.equal(MIDSTREET_PARALLAX_FACTOR, 1.0);
-  assert.equal(LANE_CHANGE_DURATION_SEC, 0.46);
-  assert.equal(URGENT_LANE_CHANGE_DURATION_SEC, 0.32);
-  assert.equal(LANE_CHANGE_PRE_SIGNAL_SEC, 0.12);
+  assert.equal(LANE_CHANGE_DURATION_SEC, 0.34);
+  assert.equal(URGENT_LANE_CHANGE_DURATION_SEC, 0.22);
+  assert.equal(LANE_CHANGE_PRE_SIGNAL_SEC, 0.09);
   assert.deepEqual(
     [VEHICLE_SPECS.scooter.minRelSpeed, VEHICLE_SPECS.scooter.maxRelSpeed],
-    [90, 106]
+    [180, 212]
   );
   assert.deepEqual(
     [VEHICLE_SPECS.sedan.minRelSpeed, VEHICLE_SPECS.sedan.maxRelSpeed],
-    [102, 118]
+    [204, 236]
   );
   assert.deepEqual(
     [VEHICLE_SPECS.bus.minRelSpeed, VEHICLE_SPECS.bus.maxRelSpeed],
-    [118, 134]
+    [236, 268]
   );
   assert.equal(streetA, roadA);
-  assert.ok(Math.abs(skyA - scrollA * 0.075) < 1e-6);
+  assert.ok(Math.abs(skyA - scrollA * 0.045) < 1e-6);
   assert.ok(Math.abs(streetA - scrollA) < 1e-6);
 
   // Seamless periodic wrap across tile boundaries (both positive and negative inputs)
@@ -218,10 +218,10 @@ test('hero moto AI detects ahead traffic, pre-signals, smoothly switches lanes (
     kind: 'sedan',
     variant: 2,
     lane: 1,
-    x: 432 + 220,
+    x: 432 + 280,
     widthPx: 102,
-    baseRelSpeed: 110,
-    relSpeed: 110,
+    baseRelSpeed: 220,
+    relSpeed: 220,
     wheelPhase: 0,
   };
   const decision = chooseHeroTargetLane(simCheck.hero, [aheadBlocker], simCheck.pixelSize);
@@ -286,7 +286,7 @@ test('hero moto AI detects ahead traffic, pre-signals, smoothly switches lanes (
 });
 
 test('lane-change choreography pre-signals before gliding, skips delay when urgent, and keeps lateral speed well below forward speed', () => {
-  // 1) Proactive non-urgent lane change: turn signal leads lateral movement by ~0.12s
+  // 1) Proactive non-urgent lane change: turn signal leads lateral movement by ~0.09s
   const calmSim = createTrafficSimulation(DESKTOP_METRICS, 101);
   calmSim.spawnCooldown = 99;
   calmSim.vehicles = [
@@ -295,29 +295,29 @@ test('lane-change choreography pre-signals before gliding, skips delay when urge
       kind: 'sedan',
       variant: 2,
       lane: 1,
-      x: calmSim.hero.x + 220, // edge-to-edge ~127px: inside lookahead (210) and outside urgent (80)
+      x: calmSim.hero.x + 280, // edge-to-edge ~187px: inside lookahead (260) and outside urgent (105)
       widthPx: 102,
-      baseRelSpeed: 110,
-      relSpeed: 110,
+      baseRelSpeed: 220,
+      relSpeed: 220,
       wheelPhase: 0,
     },
   ];
 
-  // After 0.08s (< 0.12s pre-signal), blinker is active while bike remains in lane 1
-  stepTrafficSimulation(calmSim, 0.08);
+  // After 0.06s (< 0.09s pre-signal), blinker is active while bike remains in lane 1
+  stepTrafficSimulation(calmSim, 0.06);
   assert.equal(calmSim.hero.turnSignal, -1, 'blinker should activate immediately toward upper lane');
   assert.equal(calmSim.hero.laneY, 1, 'bike should hold lane during pre-signal beat');
   assert.ok(calmSim.hero.laneChangeDelayRemaining > 0);
 
-  // After another 0.25s (total 0.33s: 0.21s into 0.46s glide), bike is gliding smoothly mid-lane
-  stepTrafficSimulation(calmSim, 0.25);
+  // After another 0.2s (total 0.26s: 0.17s into 0.34s glide), bike is gliding smoothly mid-lane
+  stepTrafficSimulation(calmSim, 0.2);
   assert.ok(
     calmSim.hero.laneY > 0.1 && calmSim.hero.laneY < 0.9,
     `bike should glide smoothly mid-lane after pre-signal, got laneY=${calmSim.hero.laneY.toFixed(2)}`
   );
 
-  // After completing the remaining 0.4s, bike settles cleanly in lane 0 with blinker off
-  stepTrafficSimulation(calmSim, 0.4);
+  // After completing the remaining 0.3s, bike settles cleanly in lane 0 with blinker off
+  stepTrafficSimulation(calmSim, 0.3);
   assert.equal(calmSim.hero.laneY, 0);
   assert.equal(calmSim.hero.turnSignal, 0);
 
@@ -330,10 +330,10 @@ test('lane-change choreography pre-signals before gliding, skips delay when urge
       kind: 'sedan',
       variant: 0,
       lane: 1,
-      x: urgentSim.hero.x + 150, // edge-to-edge ~57px: inside urgentThreshold (80)
+      x: urgentSim.hero.x + 170, // edge-to-edge ~77px: inside urgentThreshold (105)
       widthPx: 102,
-      baseRelSpeed: 110,
-      relSpeed: 110,
+      baseRelSpeed: 220,
+      relSpeed: 220,
       wheelPhase: 0,
     },
   ];
