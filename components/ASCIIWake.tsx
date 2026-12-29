@@ -3,6 +3,8 @@
 import type React from 'react';
 import { useEffect, useRef } from 'react';
 import {
+  HERO_DIORAMAS,
+  HERO_DIORAMA_ASPECT,
   WAKE_DISSOLVE_MAX_ALPHA,
   WAKE_DISSOLVE_THRESHOLD,
   adaptAsciiColor,
@@ -13,6 +15,7 @@ import {
   isDioramaLoaded,
   loadDioramaAsset,
   pickAsciiGlyphIndex,
+  pickNextHeroField,
   preloadAllDioramas,
   sampleDioramaGrid,
   subscribeDioramaLoad,
@@ -20,11 +23,6 @@ import {
   type GridGeometry,
   type RgbColor,
 } from '@/lib/hero-diorama-assets';
-import {
-  HERO_FIELDS,
-  HERO_FIELD_ASPECT,
-  pickNextHeroField,
-} from '@/lib/hero-fields';
 import {
   WAVE_BAND_DESKTOP,
   WAVE_BAND_MOBILE,
@@ -298,9 +296,9 @@ function computeStageBox(
   const availH = Math.max(0, bottom - top);
   if (availW <= 0 || availH <= 0) return { x: left, y: top, width: 0, height: 0 };
 
-  const fitByHeight = availW / availH > HERO_FIELD_ASPECT;
-  const height = Math.floor(fitByHeight ? availH : availW / HERO_FIELD_ASPECT);
-  const width = Math.floor(fitByHeight ? height * HERO_FIELD_ASPECT : availW);
+  const fitByHeight = availW / availH > HERO_DIORAMA_ASPECT;
+  const height = Math.floor(fitByHeight ? availH : availW / HERO_DIORAMA_ASPECT);
+  const width = Math.floor(fitByHeight ? height * HERO_DIORAMA_ASPECT : availW);
   if (width <= 0 || height <= 0) {
     return { x: Math.round(left), y: Math.round(top), width: 0, height: 0 };
   }
@@ -444,7 +442,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
     };
 
     const sampleInto = (idx: number, target: DioramaGridBuffers): boolean =>
-      sampleDioramaGrid(HERO_FIELDS[idx].id, s.geom, target);
+      sampleDioramaGrid(HERO_DIORAMAS[idx].id, s.geom, target);
 
     /* smooth vertical breathing float (+/-2.5px desktop, scaled 0.45x under reduced motion) */
     const currentFloatY = () => {
@@ -468,16 +466,13 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       y >= s.stageY - margin &&
       y <= s.stageY + s.stageH + margin;
 
-    /* living motion runs while visible and active tab; pauses cleanly off-screen or hidden */
-    const isSettled = () => false;
-
     /* composites outgoing and incoming crisp pixel-art dioramas across the organic Path2D wavefront */
     const renderMorphStageCanvas = (
       morph: MorphState,
       frontR: number
     ): boolean => {
       if (!stageCtx || s.stageW <= 0 || s.stageH <= 0) return false;
-      const toImg = getDioramaImage(HERO_FIELDS[morph.toIdx].id);
+      const toImg = getDioramaImage(HERO_DIORAMAS[morph.toIdx].id);
       const fromSource = morph.fromSource;
       if (!fromSource && !toImg) return false;
 
@@ -668,7 +663,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
 
       const sampled = sampleInto(s.activePoseIdx, s.activeGrid);
       if (sampled) s.loadSettled = true;
-      canvas.dataset.asciiPose = HERO_FIELDS[s.activePoseIdx].id;
+      canvas.dataset.asciiPose = HERO_DIORAMAS[s.activePoseIdx].id;
 
       return true;
     };
@@ -781,7 +776,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
           hasArtwork = true;
         }
       } else {
-        const activeImg = getDioramaImage(HERO_FIELDS[s.activePoseIdx].id);
+        const activeImg = getDioramaImage(HERO_DIORAMAS[s.activePoseIdx].id);
         if (activeImg) {
           g.drawImage(
             activeImg,
@@ -1212,10 +1207,10 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       const { nextIndex, nextBag } = pickNextHeroField(
         currentPoseIdx,
         s.shuffleBag,
-        HERO_FIELDS.length
+        HERO_DIORAMAS.length
       );
       s.shuffleBag = nextBag;
-      const nextId = HERO_FIELDS[nextIndex].id;
+      const nextId = HERO_DIORAMAS[nextIndex].id;
       canvas.dataset.asciiPose = nextId;
       loadDioramaAsset(nextId);
 
@@ -1236,7 +1231,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
 
       if (!s.morph) {
         copyDioramaGridBuffers(s.activeGrid, fromGrid, total);
-        fromSource = getDioramaImage(HERO_FIELDS[s.activePoseIdx].id);
+        fromSource = getDioramaImage(HERO_DIORAMAS[s.activePoseIdx].id);
       } else {
         /* Snapshot exact in-flight crisp stageCanvas composite into snapshotCanvas
            and bake matching grid buffers into morphFromGrid so rapid clicks
@@ -1258,7 +1253,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
           fromSource = snapshotCanvas;
         } else {
           fromSource =
-            getDioramaImage(HERO_FIELDS[cur.toIdx].id) ?? cur.fromSource;
+            getDioramaImage(HERO_DIORAMAS[cur.toIdx].id) ?? cur.fromSource;
         }
 
         const toG = cur.toGrid;
@@ -1369,11 +1364,10 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
 
     const releasePointer = () => {
       delete host.dataset.ascHover;
-      const wasInside = s.inside;
       s.inside = false;
       s.lx = NaN;
       s.ly = NaN;
-      if (wasInside || !isSettled()) run();
+      run();
     };
 
     const onPointerMove = (e: PointerEvent) => {
@@ -1467,14 +1461,14 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
     const onResize = () => {
       if (build()) {
         paint();
-        if (!isSettled()) run();
+        run();
       }
     };
 
     const onVisibilityChange = () => {
       if (document.hidden) {
         stopLoop();
-      } else if (s.visible && !isSettled()) {
+      } else if (s.visible) {
         run();
       }
     };
@@ -1532,7 +1526,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
           s.visible = entry.isIntersecting;
           if (!s.visible) {
             stopLoop();
-          } else if (!document.hidden && !isSettled()) {
+          } else if (!document.hidden) {
             run();
           }
         },
@@ -1545,12 +1539,12 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
     const unsubscribeLoad = subscribeDioramaLoad((loadedId) => {
       if (disposed || !s.cols || !s.rows) return;
       let dirty = false;
-      if (HERO_FIELDS[s.activePoseIdx].id === loadedId) {
+      if (HERO_DIORAMAS[s.activePoseIdx].id === loadedId) {
         sampleInto(s.activePoseIdx, s.activeGrid);
         s.loadSettled = true;
         dirty = true;
       }
-      if (s.morph && HERO_FIELDS[s.morph.toIdx].id === loadedId) {
+      if (s.morph && HERO_DIORAMAS[s.morph.toIdx].id === loadedId) {
         sampleInto(s.morph.toIdx, s.morph.toGrid);
         dirty = true;
       }
@@ -1576,7 +1570,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
     }
 
     const built = build(true);
-    const defaultId = HERO_FIELDS[s.activePoseIdx].id;
+    const defaultId = HERO_DIORAMAS[s.activePoseIdx].id;
     const onDefaultSettled = () => {
       if (disposed) return;
       s.loadSettled = true;

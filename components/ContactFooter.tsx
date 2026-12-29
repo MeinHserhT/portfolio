@@ -213,7 +213,6 @@ export default function ContactFooter() {
             <SectionHeader
               id="contact-heading"
               stacked
-              className="mb-0 sm:mb-0"
               title={contactSection.title}
               description={contactSection.description}
             />

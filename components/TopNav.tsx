@@ -216,8 +216,6 @@ export default function TopNav() {
     setIsDark(nextDark);
   };
 
-  const menuText = copy.nav.menuButtonLabel || 'Menu';
-  const closeText = copy.nav.closeButtonLabel || (locale === 'vi' ? 'Đóng' : 'Close');
   const headerElevated = scrolled || mobileMenuOpen || !isHomeRoute;
 
   const brandClass =
@@ -346,7 +344,7 @@ export default function TopNav() {
               className="md:hidden inline-flex items-center justify-center gap-1.5 min-h-11 px-2.5 rounded-[var(--radius-control)] bg-transparent text-[var(--ink)] text-[length:var(--text-sm)] font-medium hover:bg-[var(--surface-hover)] touch-manipulation select-none will-change-transform ui-ease transition-[background-color,color] duration-200 ease-[var(--ease-out-smooth)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)]"
             >
               {mobileMenuOpen ? <CloseIcon /> : <MenuIcon />}
-              <span>{mobileMenuOpen ? closeText : menuText}</span>
+              <span>{mobileMenuOpen ? copy.nav.closeButtonLabel : copy.nav.menuButtonLabel}</span>
             </button>
           </div>
         </div>

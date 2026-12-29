@@ -5,7 +5,6 @@ import {
   attachSakugaButton,
   type SakugaButtonVariant,
 } from '@/lib/sakuga-vfx';
-import { cn } from '@/lib/utils';
 
 interface UseSakugaButtonOptions {
   variant?: SakugaButtonVariant;
@@ -72,7 +71,7 @@ export function SakugaPrimaryAnchor({
   }, []);
 
   return (
-    <span className={cn('relative isolate inline-flex', wrapperClassName)}>
+    <span className={`relative isolate inline-flex${wrapperClassName ? ` ${wrapperClassName}` : ''}`}>
       <canvas
         ref={backCanvasRef}
         aria-hidden="true"
@@ -81,10 +80,9 @@ export function SakugaPrimaryAnchor({
       <a
         ref={anchorRef}
         data-sakuga-scroll-delay={scrollDelayMs ? String(scrollDelayMs) : undefined}
-        className={cn(
-          'relative z-10 touch-manipulation select-none will-change-transform',
-          className
-        )}
+        className={`relative z-10 touch-manipulation select-none will-change-transform${
+          className ? ` ${className}` : ''
+        }`}
         {...rest}
       >
         {children}

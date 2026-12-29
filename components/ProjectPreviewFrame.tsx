@@ -2,37 +2,21 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
-import { cn } from '@/lib/utils';
 import type { Locale } from '@/lib/portfolio-data';
 
 interface ProjectPreviewFrameProps {
-  projectId: string;
-  imagePath?: string;
-  alt?: string;
-  title?: string;
+  imagePath: string;
+  alt: string;
+  title: string;
   locale?: Locale;
-  loadingLabel?: string;
-  errorLabel?: string;
+  loadingLabel: string;
+  errorLabel: string;
   className?: string;
 }
-
-const PREVIEW_DEFAULTS: Record<string, { src: string; alt: string; testId: string }> = {
-  tabflow: {
-    src: '/assets/projects/tabflow.webp',
-    alt: 'TabFlow board with three saved tab groups, links sub-grouped by domain, and YouTube videos showing their durations',
-    testId: 'preview-tabflow',
-  },
-  xiangqi: {
-    src: '/assets/projects/xiangqi.webp',
-    alt: 'Xiangqi Master board at the start of a game against the medium AI, with the Elo and game mode panel on the right',
-    testId: 'preview-xiangqi',
-  },
-};
 
 type FrameStatus = 'loading' | 'loaded' | 'error';
 
 export default function ProjectPreviewFrame({
-  projectId,
   imagePath,
   alt,
   title,
@@ -41,11 +25,6 @@ export default function ProjectPreviewFrame({
   errorLabel,
   className,
 }: ProjectPreviewFrameProps) {
-  const fallback = PREVIEW_DEFAULTS[projectId] ?? PREVIEW_DEFAULTS.tabflow;
-  const src = imagePath ?? fallback.src;
-  const resolvedAlt = alt ?? fallback.alt;
-  const label = title ?? projectId;
-
   const imgRef = useRef<HTMLImageElement>(null);
   const [status, setStatus] = useState<FrameStatus>('loading');
 
@@ -58,19 +37,7 @@ export default function ProjectPreviewFrame({
     } else {
       setStatus('loading');
     }
-  }, [src]);
-
-  const loadingText = loadingLabel
-    ? `${loadingLabel}: ${label}`
-    : locale === 'vi'
-      ? `Đang tải ảnh xem trước của ${label}`
-      : `Loading preview image for ${label}`;
-
-  const errorHeading =
-    errorLabel ??
-    (locale === 'vi'
-      ? `Không tải được ảnh xem trước của ${label}`
-      : `Preview unavailable for ${label}`);
+  }, [imagePath]);
 
   const errorDetail =
     locale === 'vi'
@@ -79,12 +46,10 @@ export default function ProjectPreviewFrame({
 
   return (
     <div
-      data-testid={fallback.testId}
       aria-busy={status === 'loading'}
-      className={cn(
-        'relative w-full aspect-[16/9] overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface-subtle)]',
-        className
-      )}
+      className={`relative w-full aspect-[16/9] overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface-subtle)]${
+        className ? ` ${className}` : ''
+      }`}
     >
       {status === 'loading' && (
         <div
@@ -93,7 +58,9 @@ export default function ProjectPreviewFrame({
         />
       )}
 
-      {status === 'loading' && <span className="sr-only">{loadingText}</span>}
+      {status === 'loading' && (
+        <span className="sr-only">{`${loadingLabel}: ${title}`}</span>
+      )}
 
       {status === 'error' ? (
         <div
@@ -105,7 +72,7 @@ export default function ProjectPreviewFrame({
             className="block w-8 h-[2px] bg-[var(--accent)] mb-1"
           />
           <p className="font-display font-semibold text-[length:var(--text-body)] text-[var(--ink)]">
-            {errorHeading}
+            {errorLabel}
           </p>
           <p className="text-[length:var(--text-sm)] leading-[1.5] text-[var(--ink-secondary)] max-w-[44ch]">
             {errorDetail}
@@ -114,8 +81,8 @@ export default function ProjectPreviewFrame({
       ) : (
         <Image
           ref={imgRef}
-          src={src}
-          alt={resolvedAlt}
+          src={imagePath}
+          alt={alt}
           width={1600}
           height={900}
           sizes="(max-width: 1024px) 100vw, 660px"

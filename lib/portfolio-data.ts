@@ -3,9 +3,7 @@ import type { ProjectSlug } from './i18n-routes.ts';
 export type Locale = 'en' | 'vi';
 
 export interface FeaturedProject {
-  id: ProjectSlug;
   slug: ProjectSlug;
-  index: string;
   title: string;
   period: string;
   stack: string[];
@@ -21,7 +19,6 @@ export interface FeaturedProject {
 
 export interface CapabilityGroup {
   id: string;
-  index: string;
   category: string;
   skills: string[];
   description: string;
@@ -164,9 +161,7 @@ export const HERO_CONTENT = {
 
 export const FEATURED_PROJECTS: FeaturedProject[] = [
   {
-    id: 'tabflow',
     slug: 'tabflow',
-    index: '01',
     title: 'TabFlow (SaveTab)',
     period: '2026 · Web Application',
     stack: ['Next.js', 'React', 'TypeScript', '@dnd-kit', 'Zustand', 'Firebase'],
@@ -186,9 +181,7 @@ export const FEATURED_PROJECTS: FeaturedProject[] = [
       'TabFlow board with three saved tab groups, links sub-grouped by domain, and YouTube videos showing their durations',
   },
   {
-    id: 'xiangqi',
     slug: 'xiangqi',
-    index: '02',
     title: 'Cờ Tướng - Xiangqi Master',
     period: '2026 · Real-Time Multiplayer Game',
     stack: ['Next.js', 'React', 'TypeScript', 'WebSockets', 'Firebase'],
@@ -212,7 +205,6 @@ export const FEATURED_PROJECTS: FeaturedProject[] = [
 export const CAPABILITY_GROUPS: CapabilityGroup[] = [
   {
     id: 'web-development',
-    index: '01',
     category: 'Web Development',
     skills: ['Next.js', 'React', 'TypeScript', 'Tailwind CSS', 'WebSockets'],
     description:
@@ -220,7 +212,6 @@ export const CAPABILITY_GROUPS: CapabilityGroup[] = [
   },
   {
     id: 'technical-consulting',
-    index: '02',
     category: 'Technical Consulting',
     skills: ['Google Ads', 'GTM', 'GA4', 'Consent Mode v2', 'Tag Auditing'],
     description:
@@ -228,7 +219,6 @@ export const CAPABILITY_GROUPS: CapabilityGroup[] = [
   },
   {
     id: 'ai-workflow-automation',
-    index: '03',
     category: 'AI Workflow Tools',
     skills: ['AI Agent Tooling', 'Bookmarklets', 'DOM Scripts', 'Workflow Automation'],
     description:
@@ -475,9 +465,7 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
       openCaseStudyAriaPrefix: 'Đọc bài phân tích kiến trúc của',
       items: [
         {
-          id: 'tabflow',
           slug: 'tabflow',
-          index: '01',
           title: 'TabFlow (SaveTab)',
           period: '2026 · Ứng dụng web',
           stack: ['Next.js', 'React', 'TypeScript', '@dnd-kit', 'Zustand', 'Firebase'],
@@ -497,9 +485,7 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
             'Bảng TabFlow với ba nhóm tab đã lưu, liên kết gom theo tên miền và danh sách video YouTube kèm thời lượng',
         },
         {
-          id: 'xiangqi',
           slug: 'xiangqi',
-          index: '02',
           title: 'Cờ Tướng - Xiangqi Master',
           period: '2026 · Cờ trực tuyến thời gian thực',
           stack: ['Next.js', 'React', 'TypeScript', 'WebSockets', 'Firebase'],
@@ -527,7 +513,6 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
       items: [
         {
           id: 'web-development',
-          index: '01',
           category: 'Phát triển Web',
           skills: ['Next.js', 'React', 'TypeScript', 'Tailwind CSS', 'WebSockets'],
           description:
@@ -535,7 +520,6 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
         },
         {
           id: 'technical-consulting',
-          index: '02',
           category: 'Tư vấn & Tracking',
           skills: ['Google Ads', 'GTM', 'GA4', 'Consent Mode v2', 'Debug thẻ'],
           description:
@@ -543,7 +527,6 @@ export const PORTFOLIO_COPY: Record<Locale, PortfolioContent> = {
         },
         {
           id: 'ai-workflow-automation',
-          index: '03',
           category: 'Tự động hóa AI',
           skills: ['AI Agent Tooling', 'Bookmarklets', 'DOM Scripts', 'Tự động hóa'],
           description:

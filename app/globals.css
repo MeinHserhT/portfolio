@@ -32,7 +32,6 @@
   --accent-fg: #FFFFFF;
   --accent-text: #B82E10;
   --nav-scrolled: #F7F8FA;
-  --error: #B42318;
   --success: #136B3A;
 }
 
@@ -52,7 +51,6 @@
   --accent-fg: #0B0E11;
   --accent-text: #FF7A59;
   --nav-scrolled: #0B0E11;
-  --error: #FF7A70;
   --success: #52D18A;
 }
 
@@ -72,24 +70,8 @@
 
   a[href],
   button:not(:disabled),
-  summary,
-  select:not(:disabled),
-  label[for],
-  label:has(> input[type='checkbox'], > input[type='radio']),
   [role='button']:not([aria-disabled='true']),
-  [role='link'],
-  [role='tab'],
-  [role='menuitem'],
-  [role='option'],
-  [role='switch'],
-  input[type='checkbox'],
-  input[type='radio'],
-  input[type='file'],
-  input[type='submit'],
-  input[type='button'],
-  input[type='reset'],
-  input[type='range'],
-  input[type='color'] {
+  [role='link'] {
     cursor: pointer;
   }
 
@@ -292,7 +274,6 @@ section[data-asc-hover='true'] {
     --accent-text: #B82E10;
     --accent-fg: #FFFFFF;
     --success: #136B3A;
-    --error: #B42318;
   }
 
   html,

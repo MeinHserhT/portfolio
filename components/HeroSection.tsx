@@ -40,7 +40,7 @@ export default function HeroSection() {
         </CanvasErrorBoundary>
       </div>
 
-      <div className="hero-inner max-w-[1160px] mx-auto px-4 sm:px-8 pt-28 sm:pt-36 pb-16 sm:pb-24 lg:pt-36 lg:pb-10 min-h-svh flex flex-col justify-end lg:justify-center">
+      <div className="max-w-[1160px] mx-auto px-4 sm:px-8 pt-28 sm:pt-36 pb-16 sm:pb-24 lg:pt-36 lg:pb-10 min-h-svh flex flex-col justify-end lg:justify-center">
         <div className="w-full">
           <h1
             id="hero-heading"
