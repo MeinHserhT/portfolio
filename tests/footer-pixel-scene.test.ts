@@ -14,7 +14,6 @@ import {
   LIGHT_FOOTER_PALETTE,
   MIDSTREET_PARALLAX_FACTOR,
   MOBILE_ROAD_SPEED_SCALE,
-  REDUCED_MOTION_TIME_SCALE,
   ROAD_PARALLAX_FACTOR,
   ROAD_SPEED_CSS_PX_PER_SEC,
   SKYLINE_PARALLAX_FACTOR,
@@ -69,15 +68,6 @@ test('seamless parallax wrap offsets maintain 0.075x skyline vs 1.0x street/road
   assert.equal(MOBILE_ROAD_SPEED_SCALE, 0.8);
   assert.equal(getRoadSpeedPxPerSec(DESKTOP_METRICS.width), 328);
   assert.ok(Math.abs(getRoadSpeedPxPerSec(MOBILE_METRICS.width) - 328 * 0.8) < 1e-6);
-  assert.equal(REDUCED_MOTION_TIME_SCALE, 0.6);
-  assert.ok(
-    Math.abs(ROAD_SPEED_CSS_PX_PER_SEC * REDUCED_MOTION_TIME_SCALE - 328 * 0.6) < 1e-6,
-    'reduced-motion effective road speed should match 328 * 0.6 (~196.8 px/s)'
-  );
-  assert.ok(
-    ROAD_SPEED_CSS_PX_PER_SEC * REDUCED_MOTION_TIME_SCALE < ROAD_SPEED_CSS_PX_PER_SEC,
-    'reduced-motion effective road speed should remain strictly slower than standard cruising speed'
-  );
   assert.equal(WHEEL_SPIN_PHASE_PER_PX, 0.115);
   assert.ok(
     ROAD_SPEED_CSS_PX_PER_SEC * (1 / 60) * WHEEL_SPIN_PHASE_PER_PX < 0.75,

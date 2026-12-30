@@ -31,7 +31,7 @@ export const SAKUGA_HERO_SCROLL_DELAY_MS = 180;
 
 export type SakugaButtonVariant = 'primary' | 'secondary';
 
-export interface SakugaButtonOptions {
+interface SakugaButtonOptions {
   variant: SakugaButtonVariant;
   /** Keep front-canvas particles anchored in viewport coordinates (for position: fixed controls). */
   fixed?: boolean;
@@ -154,15 +154,13 @@ function resolveSecondaryTickAnchor(
 type DrawCallback = (
   ctx: CanvasRenderingContext2D,
   progress: number,
-  elapsed: number,
-  dt: number
+  elapsed: number
 ) => void;
 
 interface Particle {
   t: number;
   life: number;
   fixed: boolean;
-  dead?: boolean;
   draw: DrawCallback;
 }
 
@@ -253,7 +251,7 @@ class SakugaRuntime {
     life: number,
     draw: DrawCallback,
     options?: { layer?: Layer; fixed?: boolean }
-  ): Particle {
+  ): void {
     const layer = options?.layer ?? this.front;
     const particle: Particle = {
       t: 0,
@@ -264,7 +262,6 @@ class SakugaRuntime {
     if (layer.isFront) this.ensureFront();
     layer.live.push(particle);
     this.start();
-    return particle;
   }
 
   later(ms: number, fn: () => void): void {
@@ -314,7 +311,7 @@ class SakugaRuntime {
       if (layer.live.length === 0 && !layer.dirty) continue;
 
       if (!layer.canvas || !layer.ctx) {
-        layer.live = layer.live.filter((p) => !p.dead && (p.t += dt) < p.life);
+        layer.live = layer.live.filter((p) => (p.t += dt) < p.life);
         layer.dirty = layer.live.length > 0;
         continue;
       }
@@ -332,7 +329,7 @@ class SakugaRuntime {
         const width = Math.round(rect.width * this.dpr);
         const height = Math.round(rect.height * this.dpr);
         if (width <= 0 || height <= 0) {
-          layer.live = layer.live.filter((p) => !p.dead && (p.t += dt) < p.life);
+          layer.live = layer.live.filter((p) => (p.t += dt) < p.life);
           layer.dirty = layer.live.length > 0;
           continue;
         }
@@ -348,11 +345,11 @@ class SakugaRuntime {
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
 
-      layer.live = layer.live.filter((p) => !p.dead && (p.t += dt) < p.life);
+      layer.live = layer.live.filter((p) => (p.t += dt) < p.life);
       for (const p of layer.live) {
         ctx.save();
         if (!p.fixed) ctx.translate(-ox, -oy);
-        p.draw(ctx, p.t / p.life, p.t, dt);
+        p.draw(ctx, p.t / p.life, p.t);
         ctx.restore();
       }
 

@@ -1,6 +1,5 @@
 'use client';
 
-import React from 'react';
 import Link from 'next/link';
 import { getProjectPath } from '@/lib/i18n-routes';
 import { useLanguage } from './LanguageProvider';
@@ -41,14 +40,18 @@ export default function FeaturedProjectsSection() {
           return (
             <article
               key={project.slug}
-              className={`reveal print-avoid-break grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start${
-                isReversed
-                  ? ' bg-[var(--surface)] border-y border-[var(--border)] py-8 px-5 sm:py-12 sm:px-8 lg:py-14 lg:px-10'
-                  : ''
-              }`}
+              className={[
+                'reveal print-avoid-break grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start',
+                isReversed &&
+                  'bg-[var(--surface)] border-y border-[var(--border)] py-8 px-5 sm:py-12 sm:px-8 lg:py-14 lg:px-10',
+              ]
+                .filter(Boolean)
+                .join(' ')}
             >
               <figure
-                className={`lg:col-span-7 min-w-0${isReversed ? ' lg:order-2' : ''}`}
+                className={['lg:col-span-7 min-w-0', isReversed && 'lg:order-2']
+                  .filter(Boolean)
+                  .join(' ')}
               >
                 <Link
                   href={caseStudyHref}
@@ -72,9 +75,12 @@ export default function FeaturedProjectsSection() {
               </figure>
 
               <div
-                className={`lg:col-span-5 min-w-0 grid grid-cols-1 md:grid-cols-12 lg:grid-cols-1 gap-6 md:gap-8 lg:gap-5${
-                  isReversed ? ' lg:order-1' : ''
-                }`}
+                className={[
+                  'lg:col-span-5 min-w-0 grid grid-cols-1 md:grid-cols-12 lg:grid-cols-1 gap-6 md:gap-8',
+                  isReversed && 'lg:order-1',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
               >
                 <div className="md:col-span-5 lg:col-span-1 min-w-0 space-y-3">
                   <h3 className="font-display font-semibold text-[length:var(--text-subheading)] tracking-[-0.015em] leading-snug text-[var(--ink)]">

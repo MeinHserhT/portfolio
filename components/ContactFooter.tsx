@@ -242,7 +242,7 @@ export default function ContactFooter() {
                     type="button"
                     onClick={handleCopyEmail}
                     aria-label={contactSection.copyEmailAriaLabel}
-                    className={`print:hidden inline-flex items-center gap-1.5 min-h-[36px] px-2.5 rounded-[var(--radius-control)] border text-[0.75rem] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)] ${
+                    className={`inline-flex items-center gap-1.5 min-h-[36px] px-2.5 rounded-[var(--radius-control)] border text-[0.75rem] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)] ${
                       emailCopied
                         ? 'border-[var(--success)] text-[var(--success)] bg-[var(--surface)]'
                         : 'border-[var(--border-strong)] text-[var(--ink-secondary)] bg-[var(--surface)] hover:text-[var(--ink)] hover:border-[var(--accent-text)]'
@@ -332,7 +332,7 @@ export default function ContactFooter() {
         </div>
 
         {/* Dedicated scenic corridor between the contact ledger and colophon */}
-        <div aria-hidden="true" className="print:hidden h-28 sm:h-36 lg:h-40" />
+        <div aria-hidden="true" className="h-28 sm:h-36 lg:h-40" />
 
         <div
           ref={colophonRef}
@@ -342,7 +342,7 @@ export default function ContactFooter() {
             © {CONTACT_DETAILS.copyrightYear} {hero.name} · {CONTACT_DETAILS.location}
           </p>
 
-          <div className="print:hidden flex flex-wrap items-center gap-x-5 gap-y-1">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
             <button
               type="button"
               onClick={() => window.print()}

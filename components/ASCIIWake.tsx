@@ -60,9 +60,7 @@ import {
      art remain razor-sharp on either side of the glowing ASCII shockwave.
    - Clicking outside the diorama emits an expanding organic ring wave that
      briefly converts touched diorama cells into shimmering Colored ASCII.
-   - Pauses cleanly to 0% CPU whenever off-screen or in a hidden tab; honors
-     prefers-reduced-motion with calm float, pull = 0, push = 0, and instant
-     clean diorama swaps. */
+   - Pauses cleanly to 0% CPU whenever off-screen or in a hidden tab. */
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
@@ -98,13 +96,12 @@ const CONTENT_GUTTER = 32;
 const TOP_NAV_HEIGHT = 68;
 const MAX_RINGS = 8;
 const MAX_STAMP_STEPS = 64;
-const REDUCED_MOTION_TIME_SCALE = 0.45;
 const TAP_SLOP = 8;
 const TWO_PI = Math.PI * 2;
 const INTERACTIVE_SELECTOR =
   'a, button, [role="button"], input, textarea, select';
 
-export interface AsciiWakeProps {
+interface AsciiWakeProps {
   sectionRef?: React.RefObject<HTMLElement | null>;
 }
 
@@ -321,7 +318,7 @@ function isInteractiveTarget(target: EventTarget | null): boolean {
   return Boolean(el?.closest(INTERACTIVE_SELECTOR));
 }
 
-export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
+function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
   const cv = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -333,7 +330,6 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
     const g = canvas.getContext('2d');
     if (!g) return;
 
-    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     let disposed = false;
 
     const stageCanvas = document.createElement('canvas');
@@ -346,7 +342,6 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       H: 0,
       mobile: false,
       dark: true,
-      reducedMotion: motionQuery.matches,
       visible: true,
       loadSettled: false,
       bgRgb: [11, 14, 17] as [number, number, number],
@@ -444,10 +439,9 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
     const sampleInto = (idx: number, target: DioramaGridBuffers): boolean =>
       sampleDioramaGrid(HERO_DIORAMAS[idx].id, s.geom, target);
 
-    /* smooth vertical breathing float (+/-2.5px desktop, scaled 0.45x under reduced motion) */
+    /* smooth vertical breathing float (+/-2.5px desktop, +/-1.8px mobile) */
     const currentFloatY = () => {
-      const baseAmp = s.mobile ? 1.8 : 2.5;
-      const amp = s.reducedMotion ? baseAmp * REDUCED_MOTION_TIME_SCALE : baseAmp;
+      const amp = s.mobile ? 1.8 : 2.5;
       return Math.sin(s.animTime * 1.45) * amp;
     };
 
@@ -722,7 +716,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       /* smooth vertical breathing float */
       const floatY = currentFloatY();
 
-      const maxPull = s.reducedMotion ? 0 : s.mobile ? 9 : 14;
+      const maxPull = s.mobile ? 9 : 14;
       const lean = (PULL / 100) * s.near;
       const rad = radius();
       const far = rad * 2;
@@ -759,11 +753,9 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       if (morph) {
         morphP = clamp(morph.t / morph.duration, 0, 1);
         morphFrontR = computeWaveFrontRadius(morphP, morph.band, morph.maxR);
-        morphMaxPush = s.reducedMotion
-          ? 0
-          : s.mobile
-            ? WAVE_CREST_PUSH_MOBILE
-            : WAVE_CREST_PUSH_DESKTOP;
+        morphMaxPush = s.mobile
+          ? WAVE_CREST_PUSH_MOBILE
+          : WAVE_CREST_PUSH_DESKTOP;
 
         if (renderMorphStageCanvas(morph, morphFrontR)) {
           g.drawImage(
@@ -797,7 +789,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       const halfPatchH = patchH * 0.5;
       const gleamSize = Math.max(1.5, Math.min(2.4, s.cw * 0.42));
       const gleamHalf = gleamSize * 0.5;
-      const restGleamCap = s.reducedMotion ? 0.12 : dark ? 0.22 : 0.14;
+      const restGleamCap = dark ? 0.22 : 0.14;
 
       let lastR = -1;
       let lastG = -1;
@@ -889,10 +881,8 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
             }
             if (alpha <= ALPHA_CUTOFF) continue;
             ringH += waveCell.crest;
-            if (morphMaxPush > 0) {
-              wavePushX = waveCell.pushX;
-              wavePushY = waveCell.pushY;
-            }
+            wavePushX = waveCell.pushX;
+            wavePushY = waveCell.pushY;
           } else {
             alpha = active.alpha[k];
             if (alpha <= ALPHA_CUTOFF) continue;
@@ -976,7 +966,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
           /* magnetic lean toward pointer */
           let pullX = 0;
           let pullY = 0;
-          if (lean > 0.002 && maxPull > 0) {
+          if (lean > 0.002) {
             const dx = s.hx - cx;
             const dy = s.hy - cy;
             const d2 = dx * dx + dy * dy;
@@ -1101,7 +1091,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
         }
         const dt = Math.min(0.05, Math.max(0, (t - prev) / 1000));
         prev = t;
-        s.animTime += dt * (s.reducedMotion ? REDUCED_MOTION_TIME_SCALE : 1);
+        s.animTime += dt;
 
         /* smooth exponential wake cooling */
         const keep = Math.exp((-dt * 3) / TRAIL);
@@ -1213,16 +1203,6 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       const nextId = HERO_DIORAMAS[nextIndex].id;
       canvas.dataset.asciiPose = nextId;
       loadDioramaAsset(nextId);
-
-      if (s.reducedMotion) {
-        s.activePoseIdx = nextIndex;
-        sampleInto(nextIndex, s.activeGrid);
-        s.morph = null;
-        s.heat.fill(0);
-        paint();
-        run();
-        return;
-      }
 
       const total = s.cols * s.rows;
       const fromGrid = s.morphFromGrid;
@@ -1473,14 +1453,6 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       }
     };
 
-    const onMotionChange = (e: MediaQueryListEvent) => {
-      s.reducedMotion = e.matches;
-      paint();
-      if (s.visible && !document.hidden) {
-        run();
-      }
-    };
-
     /* theme flip re-adapts palette and ASCII colors live without re-sampling */
     const themeObserver = new MutationObserver(() => {
       if (document.documentElement.classList.contains('dark') === s.dark) return;
@@ -1561,7 +1533,6 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
     host.addEventListener('pointercancel', onPointerCancel, { passive: true });
     window.addEventListener('resize', onResize, { passive: true });
     document.addEventListener('visibilitychange', onVisibilityChange);
-    motionQuery.addEventListener('change', onMotionChange);
 
     if (typeof document !== 'undefined' && document.fonts?.ready) {
       document.fonts.ready.then(() => {
@@ -1610,7 +1581,6 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
       host.removeEventListener('pointercancel', onPointerCancel);
       window.removeEventListener('resize', onResize);
       document.removeEventListener('visibilitychange', onVisibilityChange);
-      motionQuery.removeEventListener('change', onMotionChange);
     };
   }, [sectionRef]);
 
@@ -1618,7 +1588,7 @@ export function AsciiWake({ sectionRef }: AsciiWakeProps = {}) {
     <canvas
       ref={cv}
       aria-hidden="true"
-      className="asc-canvas pointer-events-none select-none w-full h-full opacity-0 data-[ascii-wake=ready]:opacity-100 transition-opacity duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+      className="asc-canvas pointer-events-none select-none w-full h-full opacity-0 data-[ascii-wake=ready]:opacity-100 transition-opacity duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]"
     />
   );
 }

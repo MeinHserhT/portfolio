@@ -8,11 +8,11 @@
  * dependencies so they can be unit tested directly in Node.
  */
 
-export type HeroFieldId = 'badminton' | 'coding' | 'cycling' | 'coffee';
+type HeroFieldId = 'badminton' | 'coding' | 'cycling' | 'coffee';
 
 export const HERO_DIORAMA_ASPECT = 1;
 
-export interface HeroDioramaDefinition {
+interface HeroDioramaDefinition {
   readonly id: HeroFieldId;
   readonly src: string;
 }
@@ -98,7 +98,7 @@ export interface DioramaGridBuffers {
   emissive: Uint8Array;
 }
 
-export interface DecodedDiorama {
+interface DecodedDiorama {
   readonly width: number;
   readonly height: number;
   readonly data: Uint8ClampedArray;
@@ -120,12 +120,9 @@ interface DioramaCacheEntry {
   onErrorQueue: Array<(id: HeroFieldId) => void>;
 }
 
-const DIORAMA_SRC_BY_ID: Readonly<Record<HeroFieldId, string>> = {
-  badminton: '/assets/pixel-scenes/hero-badminton.webp',
-  coding: '/assets/pixel-scenes/hero-coding.webp',
-  cycling: '/assets/pixel-scenes/hero-cycling.webp',
-  coffee: '/assets/pixel-scenes/hero-coffee.webp',
-};
+const DIORAMA_SRC_BY_ID = Object.fromEntries(
+  HERO_DIORAMAS.map(({ id, src }) => [id, src])
+) as Readonly<Record<HeroFieldId, string>>;
 
 const _cache: Record<HeroFieldId, DioramaCacheEntry> = {
   badminton: { status: 'idle', image: null, decoded: null, onLoadQueue: [], onErrorQueue: [] },
