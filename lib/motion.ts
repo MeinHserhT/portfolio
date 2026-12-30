@@ -24,9 +24,9 @@ export function toggleThemeInstant(nextDark?: boolean): boolean {
   return targetDark;
 }
 
-export const SMOOTH_SCROLL_MIN_MS = 750;
-export const SMOOTH_SCROLL_MAX_MS = 1600;
-export const SMOOTH_SCROLL_MS_PER_PX = 0.22;
+const SMOOTH_SCROLL_MIN_MS = 750;
+const SMOOTH_SCROLL_MAX_MS = 1600;
+const SMOOTH_SCROLL_MS_PER_PX = 0.22;
 
 export function easeInOutCubic(t: number): number {
   const clamped = Math.min(1, Math.max(0, t));
@@ -35,7 +35,7 @@ export function easeInOutCubic(t: number): number {
     : 1 - (-2 * clamped + 2) ** 3 / 2;
 }
 
-// Explicit user-clicked anchor navigation keeps gradual scrolling even when OS animation effects are off.
+// Duration scales smoothly with scroll distance for anchor navigation.
 export function computeScrollDuration(distancePx: number): number {
   const distance = Math.abs(distancePx);
   if (distance < 2) return 0;
@@ -54,7 +54,7 @@ export function clampScrollDestination(
   return Math.min(maxScroll, Math.max(0, targetTop));
 }
 
-export const ANCHOR_SCROLL_MAX_DELAY_MS = 600;
+const ANCHOR_SCROLL_MAX_DELAY_MS = 600;
 
 export function parseAnchorScrollDelay(raw: string | undefined): number {
   if (!raw) return 0;

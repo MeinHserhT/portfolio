@@ -3,7 +3,6 @@
 import type React from 'react';
 import { useEffect, useRef } from 'react';
 import {
-  REDUCED_MOTION_TIME_SCALE,
   STATIC_SCENE_TIME,
   createTrafficSimulation,
   ensureFooterSceneAssets,
@@ -12,7 +11,7 @@ import {
   type FooterTrafficSimulation,
 } from '@/lib/footer-pixel-scene';
 
-export interface FooterPixelSceneProps {
+interface FooterPixelSceneProps {
   footerRef: React.RefObject<HTMLElement | null>;
   contactGridRef: React.RefObject<HTMLDivElement | null>;
   colophonRef: React.RefObject<HTMLDivElement | null>;
@@ -47,8 +46,6 @@ export default function FooterPixelScene({
     const bufferCtx = bufferCanvas.getContext('2d');
     if (!bufferCtx) return;
 
-    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let reducedMotion = motionQuery.matches;
     let disposed = false;
     let rafId = 0;
     let lastTimestamp = 0;
@@ -138,9 +135,8 @@ export default function FooterPixelScene({
       if (lastTimestamp === 0) lastTimestamp = now;
       const rawDt = Math.min(0.05, Math.max(0, (now - lastTimestamp) / 1000));
       lastTimestamp = now;
-      const scaledDt = rawDt * (reducedMotion ? REDUCED_MOTION_TIME_SCALE : 1);
-      elapsed += scaledDt;
-      paint(scaledDt);
+      elapsed += rawDt;
+      paint(rawDt);
       rafId = requestAnimationFrame(tick);
     };
 
@@ -163,11 +159,6 @@ export default function FooterPixelScene({
       if (measure()) {
         paint(0);
       }
-    };
-
-    const onMotionChange = (event: MediaQueryListEvent) => {
-      reducedMotion = event.matches;
-      syncPlayback();
     };
 
     const themeObserver = new MutationObserver(() => {
@@ -205,7 +196,6 @@ export default function FooterPixelScene({
 
     window.addEventListener('resize', onResize, { passive: true });
     document.addEventListener('visibilitychange', syncPlayback);
-    motionQuery.addEventListener('change', onMotionChange);
 
     if (typeof document !== 'undefined' && document.fonts?.ready) {
       document.fonts.ready.then(() => {
@@ -235,7 +225,6 @@ export default function FooterPixelScene({
       intersectionObserver?.disconnect();
       window.removeEventListener('resize', onResize);
       document.removeEventListener('visibilitychange', syncPlayback);
-      motionQuery.removeEventListener('change', onMotionChange);
     };
   }, [footerRef, contactGridRef, colophonRef]);
 
@@ -243,7 +232,7 @@ export default function FooterPixelScene({
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="footer-pixel-canvas pointer-events-none select-none absolute inset-0 w-full h-full z-0 opacity-0 data-[pixel-scene=ready]:opacity-100 transition-opacity duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+      className="footer-pixel-canvas pointer-events-none select-none absolute inset-0 w-full h-full z-0 opacity-0 data-[pixel-scene=ready]:opacity-100 transition-opacity duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]"
     />
   );
 }

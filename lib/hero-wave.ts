@@ -12,10 +12,7 @@ export const WAVE_UNDULATION_RATIO = 0.28;
 export const WAVE_RING_UNDULATION_RATIO = 0.24;
 export const WAVE_HEAT_INJECT = 0.78;
 
-export interface WaveCellSample {
-  dist: number;
-  effFrontR: number;
-  delta: number; // dist - effFrontR (>0 ahead/old pose, <0 behind/new pose)
+interface WaveCellSample {
   mu: number; // 0..1 smoothstep transition from old pose (0) to new pose (1)
   crest: number; // 0..0.95 Signal Vermilion crest glow strength
   pushX: number; // radial displacement X in px
@@ -34,9 +31,6 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
 
 export function createWaveCellSample(): WaveCellSample {
   return {
-    dist: 0,
-    effFrontR: 0,
-    delta: 0,
     mu: 0,
     crest: 0,
     pushX: 0,
@@ -44,7 +38,7 @@ export function createWaveCellSample(): WaveCellSample {
   };
 }
 
-export function easeWaveProgress(p: number): number {
+function easeWaveProgress(p: number): number {
   const clamped = clamp01(p);
   return 1 - Math.pow(1 - clamped, 2.4);
 }
@@ -139,10 +133,6 @@ export function evaluateWaveCell(
   );
   const effFrontR = frontR + offset;
   const delta = dist - effFrontR;
-
-  out.dist = dist;
-  out.effFrontR = effFrontR;
-  out.delta = delta;
 
   if (band <= 0) {
     out.mu = delta <= 0 ? 1 : 0;

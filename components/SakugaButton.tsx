@@ -40,7 +40,7 @@ export function useSakugaButton<T extends HTMLElement>({
   );
 }
 
-export interface SakugaPrimaryAnchorProps
+interface SakugaPrimaryAnchorProps
   extends React.ComponentPropsWithoutRef<'a'> {
   wrapperClassName?: string;
   /** Optional delay (ms) read by SmoothScroll so the impact hit lands before scrolling. */

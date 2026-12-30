@@ -19,7 +19,7 @@
    6. DOM-measured WCAG AA (>= 4.5:1) cosine readability scrim over contact
       ledger and colophon bar + attenuated post-scrim streetlamp halos (Dark). */
 
-export interface FooterPixelPalette {
+interface FooterPixelPalette {
   isDark: boolean;
   bgRgb: readonly [number, number, number];
   scrimAlpha: number;
@@ -230,13 +230,13 @@ export interface FooterSceneMetrics {
   colophonTop: number;
 }
 
-export interface LampAnchor {
+interface LampAnchor {
   readonly u: number;
   readonly v: number;
   readonly radius: number;
 }
 
-export interface WindowAnchor {
+interface WindowAnchor {
   readonly u: number;
   readonly v: number;
   readonly w: number;
@@ -244,7 +244,7 @@ export interface WindowAnchor {
   readonly phase: number;
 }
 
-export interface FooterParallaxLayout {
+interface FooterParallaxLayout {
   pixelSize: number;
   width: number;
   height: number;
@@ -281,7 +281,6 @@ export const CLOUD_PARALLAX_FACTOR = 0.03;
 export const SKYLINE_PARALLAX_FACTOR = 0.075;
 export const MIDSTREET_PARALLAX_FACTOR = 1.0;
 export const ROAD_PARALLAX_FACTOR = 1.0;
-export const REDUCED_MOTION_TIME_SCALE = 0.6;
 // Keeps 2-frame wheel spoke toggle below the 60fps Nyquist strobing limit (~0.63 phase/frame)
 export const WHEEL_SPIN_PHASE_PER_PX = 0.115;
 
@@ -291,7 +290,7 @@ export const STATIC_SCENE_TIME = 18.4;
 // Exact measured normalized coordinates on 640x180 seamless midstreet tiles
 export const CURB_V = 0.9944;
 export const LAMP_POOL_V = 0.9333;
-export const CROSSWALK_TILE_U = 0.435;
+const CROSSWALK_TILE_U = 0.435;
 
 export const LAMP_ANCHORS: readonly LampAnchor[] = [
   { u: 0.1492, v: 0.6528, radius: 0.048 },
@@ -411,7 +410,7 @@ function getLoadedAsset(key: AssetKey): HTMLImageElement | null {
 
 // == PURE MATH & GEOMETRY HELPERS =========================
 
-export function getFooterPalette(isDark: boolean): FooterPixelPalette {
+function getFooterPalette(isDark: boolean): FooterPixelPalette {
   return isDark ? DARK_FOOTER_PALETTE : LIGHT_FOOTER_PALETTE;
 }
 
@@ -471,7 +470,7 @@ export function computeParallaxOffset(
  * Returns the responsive speed multiplier (0.8x on narrow mobile viewports so
  * perceived bike-lengths/sec stay balanced across desktop and mobile screens).
  */
-export function getRoadSpeedScale(viewportWidth: number): number {
+function getRoadSpeedScale(viewportWidth: number): number {
   return viewportWidth > 0 && viewportWidth < MOBILE_BREAKPOINT ? MOBILE_ROAD_SPEED_SCALE : 1;
 }
 
@@ -566,10 +565,10 @@ export function computeFooterParallaxLayout(
 
 // == PURE SAIGON 2-LANE TRAFFIC & WEAVING AI ENGINE =======
 
-export type LaneIndex = 0 | 1;
-export type TrafficVehicleKind = 'scooter' | 'sedan' | 'bus';
+type LaneIndex = 0 | 1;
+type TrafficVehicleKind = 'scooter' | 'sedan' | 'bus';
 
-export interface VehicleSpriteSpec {
+interface VehicleSpriteSpec {
   readonly widthVpx: number;
   readonly heightVpx: number;
   readonly anchorYOffsetVpx: number;
@@ -577,7 +576,7 @@ export interface VehicleSpriteSpec {
   readonly maxRelSpeed: number;
 }
 
-export const HERO_MOTO_SPEC = {
+const HERO_MOTO_SPEC = {
   widthVpx: 28,
   heightVpx: 17,
   anchorYOffsetVpx: 16,
@@ -624,7 +623,7 @@ export interface TrafficVehicle {
   wheelPhase: number;
 }
 
-export interface HeroMotoState {
+interface HeroMotoState {
   baseX: number;
   x: number;
   surgeX: number;
@@ -657,7 +656,7 @@ export interface FooterTrafficSimulation {
   vehicles: TrafficVehicle[];
 }
 
-export interface DepthSortableEntity {
+interface DepthSortableEntity {
   readonly isHero: boolean;
   readonly laneY: number;
   readonly x: number;
@@ -1549,7 +1548,7 @@ function drawDarkSidewalkAndWindowFx(
   }
 }
 
-export interface LampHaloAttenuation {
+interface LampHaloAttenuation {
   intensity: number;
   radiusScale: number;
   allowPostScrimGlint: boolean;
@@ -2448,7 +2447,7 @@ function drawAtmosphericParticles(
 
 // == LAYER 6: WCAG AA COSINE READABILITY SCRIM ============
 
-export interface ReadabilityScrimBands {
+interface ReadabilityScrimBands {
   skylineFadeStart: number;
   roofGuardStart: number;
   roofGuardEnd: number;
@@ -2545,7 +2544,7 @@ export function sampleTopScrimAlpha(
   return 0;
 }
 
-export function paintReadabilityScrim(
+function paintReadabilityScrim(
   ctx: CanvasRenderingContext2D,
   metrics: FooterSceneMetrics,
   palette: FooterPixelPalette

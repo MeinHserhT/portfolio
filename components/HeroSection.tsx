@@ -33,7 +33,7 @@ export default function HeroSection() {
     >
       <div
         aria-hidden="true"
-        className="print:hidden pointer-events-none select-none absolute inset-0 -z-10 overflow-hidden"
+        className="pointer-events-none select-none absolute inset-0 -z-10 overflow-hidden"
       >
         <CanvasErrorBoundary>
           <ASCIIWake sectionRef={sectionRef} />
@@ -71,19 +71,19 @@ export default function HeroSection() {
               </p>
             </div>
 
-            <div className="print:hidden shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <div className="shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
               <SakugaPrimaryAnchor
                 href="#projects"
                 scrollDelayMs={SAKUGA_HERO_SCROLL_DELAY_MS}
                 wrapperClassName="w-full sm:w-auto"
-                className="inline-flex items-center justify-center min-h-12 px-7 rounded-[var(--radius-control)] bg-[var(--accent)] text-[var(--accent-fg)] font-medium text-[length:var(--text-body)] whitespace-nowrap hover:bg-[var(--accent-hover)] transition-[background-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)] w-full sm:w-auto"
+                className="inline-flex items-center justify-center min-h-12 px-7 rounded-[var(--radius-control)] bg-[var(--accent)] text-[var(--accent-fg)] font-medium text-[length:var(--text-body)] whitespace-nowrap hover:bg-[var(--accent-hover)] transition-[background-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)] w-full sm:w-auto"
               >
                 {hero.primaryCta}
               </SakugaPrimaryAnchor>
 
               <a
                 href="#contact"
-                className="inline-flex items-center justify-center min-h-12 px-6 rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--bg)]/85 text-[var(--ink)] font-medium text-[length:var(--text-body)] whitespace-nowrap hover:bg-[var(--surface-hover)] hover:border-[var(--ink)] transition-[background-color,border-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)] w-full sm:w-auto"
+                className="inline-flex items-center justify-center min-h-12 px-6 rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--bg)]/85 text-[var(--ink)] font-medium text-[length:var(--text-body)] whitespace-nowrap hover:bg-[var(--surface-hover)] hover:border-[var(--ink)] transition-[background-color,border-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-text)] w-full sm:w-auto"
               >
                 {hero.secondaryCta}
               </a>

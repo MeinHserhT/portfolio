@@ -1,18 +1,18 @@
 import { PROJECT_SLUGS, type ProjectSlug } from './i18n-routes.ts';
 import type { Locale } from './portfolio-data.ts';
 
-export interface ArchitectureLayer {
+interface ArchitectureLayer {
   layer: string;
   detail: string;
 }
 
-export interface EngineeringDecision {
+interface EngineeringDecision {
   title: string;
   decision: string;
   tradeoff: string;
 }
 
-export interface ProjectCaseStudy {
+interface ProjectCaseStudy {
   slug: ProjectSlug;
   index: string;
   title: string;

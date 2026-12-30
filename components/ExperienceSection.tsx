@@ -1,6 +1,5 @@
 'use client';
 
-import React from 'react';
 import { useLanguage } from './LanguageProvider';
 import SectionHeader from './SectionHeader';
 

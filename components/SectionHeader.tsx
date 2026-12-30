@@ -1,5 +1,3 @@
-import React from 'react';
-
 interface SectionHeaderProps {
   id: string;
   title: string;

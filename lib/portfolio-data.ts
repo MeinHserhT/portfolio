@@ -2,7 +2,7 @@ import type { ProjectSlug } from './i18n-routes.ts';
 
 export type Locale = 'en' | 'vi';
 
-export interface FeaturedProject {
+interface FeaturedProject {
   slug: ProjectSlug;
   title: string;
   period: string;
@@ -17,14 +17,14 @@ export interface FeaturedProject {
   imageAlt: string;
 }
 
-export interface CapabilityGroup {
+interface CapabilityGroup {
   id: string;
   category: string;
   skills: string[];
   description: string;
 }
 
-export interface ToolingItem {
+interface ToolingItem {
   id: string;
   index: string;
   title: string;
@@ -37,7 +37,7 @@ export interface ToolingItem {
   ctaLabel: string;
 }
 
-export interface ExperienceItem {
+interface ExperienceItem {
   id: string;
   organization: string;
   role: string;
@@ -47,7 +47,7 @@ export interface ExperienceItem {
   highlights: string[];
 }
 
-export interface EducationItem {
+interface EducationItem {
   institution: string;
   degree: string;
   period: string;
@@ -159,7 +159,7 @@ export const HERO_CONTENT = {
   secondaryCta: 'Start a conversation',
 };
 
-export const FEATURED_PROJECTS: FeaturedProject[] = [
+const FEATURED_PROJECTS: FeaturedProject[] = [
   {
     slug: 'tabflow',
     title: 'TabFlow (SaveTab)',
@@ -226,7 +226,7 @@ export const CAPABILITY_GROUPS: CapabilityGroup[] = [
   },
 ];
 
-export const TOOLING_ITEMS: ToolingItem[] = [
+const TOOLING_ITEMS: ToolingItem[] = [
   {
     id: 'omnitool',
     index: '01',

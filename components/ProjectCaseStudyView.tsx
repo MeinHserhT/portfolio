@@ -3,10 +3,11 @@ import { getCaseStudy, getNextCaseStudy } from '@/lib/case-studies';
 import { getHomePath, getProjectPath, type ProjectSlug } from '@/lib/i18n-routes';
 import { PORTFOLIO_COPY, type Locale } from '@/lib/portfolio-data';
 import ContactFooter from './ContactFooter';
-import MotionShell from './MotionShell';
+import { LanguageProvider } from './LanguageProvider';
 import ProjectPreviewFrame from './ProjectPreviewFrame';
 import { SakugaPrimaryAnchor } from './SakugaButton';
 import SmoothScroll from './SmoothScroll';
+import { TooltipProvider } from './Tooltip';
 import TopNav from './TopNav';
 
 function OmnitoolFlowDiagram({ locale }: { locale: Locale }) {
@@ -93,7 +94,8 @@ export default function ProjectCaseStudyView({
   const { caseStudyUi, projectsSection } = copy;
 
   return (
-    <MotionShell initialLocale={locale}>
+    <LanguageProvider initialLocale={locale}>
+      <TooltipProvider>
       <div
         id="top"
         className="min-h-screen overflow-x-clip bg-[var(--bg)] text-[var(--ink)] selection:bg-[var(--accent)] selection:text-[var(--accent-fg)]"
@@ -340,6 +342,7 @@ export default function ProjectCaseStudyView({
         <ContactFooter />
         <SmoothScroll />
       </div>
-    </MotionShell>
+      </TooltipProvider>
+    </LanguageProvider>
   );
 }

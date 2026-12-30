@@ -7,7 +7,7 @@
   --font-sans: var(--font-be-vietnam), system-ui, -apple-system, sans-serif;
 }
 
-/* Light mode tokens, 3-size body scale, and architectural radii */
+/* Light mode tokens, 4-size body scale, and architectural radii */
 :root {
   --text-heading: clamp(1.625rem, 2.8vw, 2.25rem);
   --text-subheading: clamp(1.1875rem, 1.5vw, 1.375rem);
@@ -99,23 +99,6 @@ html.theme-switching *::after {
   animation-duration: 0.001ms !important;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  ::before,
-  ::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    scroll-behavior: auto !important;
-  }
-
-  /* Keep explicit user-triggered toggle/disclosure ease-out transitions (.ui-ease). */
-  *:not(.ui-ease),
-  *:not(.ui-ease)::before,
-  *:not(.ui-ease)::after {
-    transition-duration: 0.01ms !important;
-  }
-}
-
 @keyframes rise {
   from {
     opacity: 0;
@@ -123,20 +106,15 @@ html.theme-switching *::after {
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .rise {
-    animation: rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
+.rise {
+  animation: rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Scroll timelines are independent of duration overrides, so gate under no-preference */
 @supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .reveal {
-      animation: rise linear both;
-      animation-timeline: view();
-      animation-range: entry 0px entry 150px;
-    }
+  .reveal {
+    animation: rise linear both;
+    animation-timeline: view();
+    animation-range: entry 0px entry 150px;
   }
 }
 
@@ -264,7 +242,6 @@ section[data-asc-hover='true'] {
     --bg: #FFFFFF;
     --surface: #FFFFFF;
     --surface-subtle: #F6F8FA;
-    --surface-hover: #F6F8FA;
     --ink: #0E1318;
     --ink-secondary: #24292F;
     --ink-muted: #57606A;
@@ -273,7 +250,6 @@ section[data-asc-hover='true'] {
     --accent: #C43414;
     --accent-text: #B82E10;
     --accent-fg: #FFFFFF;
-    --success: #136B3A;
   }
 
   html,
@@ -290,17 +266,13 @@ section[data-asc-hover='true'] {
     display: block !important;
   }
 
-  header,
   canvas,
-  .asc-canvas,
-  .footer-pixel-canvas,
   .hero-section,
   #projects figure,
   footer#contact {
     display: none !important;
   }
 
-  .rise,
   .reveal {
     animation: none !important;
     opacity: 1 !important;
